@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* ============================================================
+   এজাক্স ডিজাইন-টোকেন — "কালি ও পিতল"
+   নিয়ম: এই ফাইলই রঙের একমাত্র উৎস; কম্পোনেন্টে হার্ডকোড রঙ নিষিদ্ধ
+   কনট্রাস্ট লক্ষ্য: WCAG AA (4.5:1 সাধারণ টেক্সট)
+   ============================================================ */
+
+:root {
+  /* কালি — গাঢ় কালি-সবুজ (AI-জোন/হেডার/প্রাইমারি টেক্সট) */
+  --ink-900: #0b1f1a;
+  --ink-800: #10312a;
+  --ink-700: #17453b;
+
+  /* পিতল — সোনালি অ্যাকসেন্ট (বাটন, ফোকাস, হাইলাইট) */
+  --brass-500: #c9a227;
+  --brass-400: #d9b84a;
+  --brass-100: #f7edd3;
+
+  /* কাগজ — হালকা পটভূমি (মূল অ্যাপ-স্ক্রিন) */
+  --paper-50: #faf8f2;
+  --paper-100: #f3efe4;
+  --line-200: #e4dfcf;
+
+  /* সেমান্টিক */
+  --ok-500: #1f9d6b;
+  --warn-500: #d97706;
+  --err-500: #c2410c;
+}
+
+@theme inline {
+  --color-ink-900: var(--ink-900);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-brass-500: var(--brass-500);
+  --color-brass-400: var(--brass-400);
+  --color-brass-100: var(--brass-100);
+  --color-paper-50: var(--paper-50);
+  --color-paper-100: var(--paper-100);
+  --color-line-200: var(--line-200);
+  --color-ok-500: var(--ok-500);
+  --color-warn-500: var(--warn-500);
+  --color-err-500: var(--err-500);
+  --font-bangla: var(--font-hind-siliguri);
+  --font-latin: var(--font-inter);
+}
+
+/* বাংলা-টাইপোগ্রাফি নিয়ম: পড়ার আরাম (লাইন-হাইট 1.7) + সংখ্যা tabular */
+html {
+  line-height: 1.7;
+}
+
+body {
+  background: var(--paper-50);
+  color: var(--ink-900);
+  font-family: var(--font-hind-siliguri), var(--font-inter), system-ui, sans-serif;
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ফোকাস-রিং: পিতল, দৃশ্যমান (কীবোর্ড-ব্যবহারকারীর জন্য) */
+:focus-visible {
+  outline: 2px solid var(--brass-500);
+  outline-offset: 2px;
+}
+

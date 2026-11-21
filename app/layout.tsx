@@ -1,0 +1,47 @@
+import type { Metadata, Viewport } from "next";
+import { Hind_Siliguri, Inter } from "next/font/google";
+import { getLocale } from "@/lib/i18n";
+import "./globals.css";
+
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  weight: ["400", "500", "600", "700"],
+  subsets: ["bengali", "latin"],
+  display: "swap",
+});
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Ajax — AI platform for your service business",
+  description:
+    "Appointments, bookings, and business management for service merchants.",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1f1a",
+  width: "device-width",
+  initialScale: 1,
+};
+
+// ভাষা-প্রিফারেন্স cookie থেকে আসে — route blocking দরকার (Next 16 cache components)
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+  return (
+    <html
+      lang={locale}
+      className={`${hindSiliguri.variable} ${inter.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}
+
+
