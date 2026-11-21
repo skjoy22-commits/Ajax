@@ -37,9 +37,12 @@ export default async function MerchantHome() {
         <code className="nums mt-3 block rounded-lg bg-paper-100 px-3 py-2 text-sm text-ink-900">
           {link}
         </code>
-        <p className="mt-2 text-xs text-ink-700">
-          (QR ডাউনলোড — Task 4-এ আসছে)
-        </p>
+        <a
+          href={`/merchant/qr?slug=${merchant.slug}`}
+          className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line-200 bg-white px-3 text-sm text-ink-900 hover:bg-paper-100"
+        >
+          QR ডাউনলোড (PNG)
+        </a>
       </section>
 
       {/* সার্ভিস তালিকা */}
