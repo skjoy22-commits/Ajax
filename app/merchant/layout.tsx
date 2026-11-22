@@ -25,8 +25,11 @@ export default async function MerchantLayout({
     { href: "/merchant/services", label: "সার্ভিস" },
     { href: "/merchant/bookings", label: "বুকিং" },
     { href: "/merchant/inbox", label: "ইনবক্স" },
+    { href: "/merchant/decisions", label: "ডিসিশন" },
     { href: "/merchant/contacts", label: "কনট্যাক্ট" },
-    { href: "/merchant/booking-settings", label: "সেটিংস" },
+    { href: "/merchant/billing", label: "বিলিং" },
+    { href: "/merchant/booking-settings", label: "বুকিং সেটিংস" },
+    { href: "/merchant/settings", label: "সেটিংস" },
   ];
 
   return (
