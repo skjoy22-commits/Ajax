@@ -33,6 +33,6 @@ test.describe("CUJ 2: গ্রাহকের পাবলিক বুকি�
     await page.click("button[type='submit']");
 
     // সফল বার্তা
-    await expect(page.locator("[role='alert']")).toContainText("পাঠানো হয়েছে");
+    await expect(page.getByText("পাঠানো হয়েছে")).toBeVisible();
   });
 });

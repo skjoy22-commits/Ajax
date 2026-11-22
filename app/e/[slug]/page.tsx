@@ -88,7 +88,7 @@ export default async function EnquiryPage({
               <textarea id="body" name="body" required rows={4} className="mt-1 w-full rounded-lg border border-line-200 px-3 py-2 text-ink-900" />
             </div>
             {sp.err ? <p className="text-sm text-err-500">পাঠানো যায়নি — আবার চেষ্টা করুন।</p> : null}
-            <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
+            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
               পাঠান
             </button>
           </form>

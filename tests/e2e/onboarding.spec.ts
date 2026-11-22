@@ -1,26 +1,37 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
-test.describe("CUJ 1: মার্চেন্ট অনবোর্ডিং ফ্লো", () => {
-  test("লগইন পেজ সঠিকভাবে লোড হয় ও ইমেইল ইনপুট নেয়", async ({ page }) => {
+// নোট: OTP-ইমেইল রেট-লিমিট (Supabase ২/ঘণ্টা) এড়াতে লগইন e2e পাসওয়ার্ড-
+// ফলব্যাক দিয়ে চলে (ডেমো অ্যাকাউন্ট skjoy22@gmail.com, DB-সেট পাসওয়ার্ড)।
+const DEMO_EMAIL = "skjoy22@gmail.com";
+const DEMO_PASSWORD = "ajax-demo-2026";
+
+test.describe("CUJ 1: মার্চেন্ট লগইন ও অনবোর্ডিং", () => {
+  test("লগইন পেজ লোড হয় — ইমেইল-OTP + পাসওয়ার্ড ফলব্যাক দুটোই দৃশ্যমান", async ({ page }) => {
     await page.goto("/login");
 
-    await expect(page.locator("h1")).toContainText("সাইন-ইন");
+    await expect(page.locator("h1")).toContainText("লগইন");
     const emailInput = page.locator("input[name='email']");
     await expect(emailInput).toBeVisible();
 
-    await emailInput.fill("merchant-test@example.com");
-    await page.click("button[type='submit']");
-
-    // ওটিপি ভেরিফাই স্টেপ দৃশ্যমান
-    await expect(page.locator("input[name='token']")).toBeVisible();
+    // পাসওয়ার্ড-ফলব্যাক ফর্মও থাকতে হবে (রেট-লিমিটের বিকল্প পথ)
+    await expect(page.locator("input[name='pw-email']")).toBeVisible();
+    await expect(page.locator("input[name='pw-password']")).toBeVisible();
   });
 
-  test("অনবোর্ডিং পেজ ফর্ম ভ্যালিডেশন রক্ষা করে", async ({ page }) => {
-    await page.goto("/onboarding");
+  test("পাসওয়ার্ড-লগইন → অনবোর্ডিং ফর্ম (নাম/সার্ভিস/দাম) দৃশ্যমান", async ({ page }) => {
+    await page.goto("/login");
+    await page.fill("input[name='pw-email']", DEMO_EMAIL);
+    await page.fill("input[name='pw-password']", DEMO_PASSWORD);
+    await Promise.all([
+      page.waitForURL("**/merchant", { timeout: 30000 }),
+      page.click("button:has-text('পাসওয়ার্ড দিয়ে লগইন')"),
+    ]);
 
+    await page.goto("/onboarding");
     // ফর্ম ফিল্ডগুলো যাচাই
     await expect(page.locator("input[name='name']")).toBeVisible();
     await expect(page.locator("input[name='service']")).toBeVisible();
     await expect(page.locator("input[name='price']")).toBeVisible();
+    await expect(page.locator("input[name='duration']")).toBeVisible();
   });
 });

@@ -16,9 +16,10 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    // মোবাইল ভিউ: iPhone 14 ভিউপোর্ট chromium-এই — webkit Windows-এ চলে না
     {
-      name: "Mobile Safari",
-      use: { ...devices["iPhone 14"] },
+      name: "mobile",
+      use: { ...devices["Pixel 7"] },
     },
   ],
   webServer: {
