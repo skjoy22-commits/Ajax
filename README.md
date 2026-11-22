@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# এজাক্স (Ajax) — সার্ভিস-বণিকদের জন্য AI-ন্যাটিভ প্ল্যাটফর্ম
 
-## Getting Started
+বাংলাদেশি সার্ভিস-ব্যবসার (পার্লার, কোচিং, ক্লিনিক, ইভেন্ট, স্যালুন) মালিকদের জন্য অ্যাপয়েন্টমেন্ট ও ব্যবসা-পরিচালনা SaaS।
 
-First, run the development server:
+## মূল বৈশিষ্ট্য
+
+1. **মার্চেন্ট ড্যাশবোর্ড (`/merchant`):**
+   - সার্ভিস ক্যাটালগ ও মূল্য মোড (Fixed / Range)।
+   - স্লট ও বুকিং ঘণ্টা ব্যবস্থাপনা।
+   - বুকিং ট্রানজিশন ও ক্যালেন্ডার ভিউ (`/merchant/bookings`)।
+   - ইনবক্স ও গ্রাহক মেসেজিং (`/merchant/inbox`)।
+   - মিত্র AI ডিসিশন ডেস্ক (`/merchant/decisions`)।
+   - bKash/Nagad ম্যানুয়াল বিলিং ভেরিফিকেশন (`/merchant/billing`)।
+   - মিত্র Pause মাস্টার সুইচ (`/merchant/settings`)।
+   - ডোমেন ও QR কোড জেনারেটর (`/merchant/qr`)।
+
+2. **পাবলিক ফেস:**
+   - গ্রাহক বুকিং পেজ (`/b/[slug]`)।
+   - গ্রাহক যোগাযোগ ও এনকোয়ারি পেজ (`/e/[slug]`)।
+
+3. **চ্যাটবট ডিপার্টমেন্ট ইন্টিগ্রেশন API (`/api/integration`):**
+   - `GET /api/integration/services` — সার্ভিস ও রেট তালিকা।
+   - `GET /api/integration/policies` — কাজের সময়, অগ্রিম ও ক্যানসেল নীতি।
+   - `POST /api/integration/reply` — গ্রাহকের চ্যাটে AI উত্তর পাঠানো (PDPA 2026 কনসেন্ট ও মাস্টার সুইচ যাচাইকৃত)।
+   - `POST /api/integration/receipt` — প্রতি উত্তরের টোকেন ও ক্রেডিট খরচের অডিট রসিদ।
+
+4. **ডিজাইন ও ভাষা:**
+   - "কালি ও পিতল" থিম (#0B1F1A + #C9A227)।
+   - বাংলা (Hind Siliguri) + ইংরেজি (Inter) দ্বিভাষিক সাপোর্ট।
+   - মোবাইল-প্রথম ও PWA শেল।
+
+## লোকাল ডেভেলপমেন্ট
 
 ```bash
+# ডিপেন্ডেন্সি ইনস্টল
+npm install
+
+# ডেভেলপমেন্ট সার্ভার
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# টেস্ট রান
+npx vitest run
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

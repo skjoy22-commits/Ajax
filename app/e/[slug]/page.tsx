@@ -29,16 +29,16 @@ export default async function EnquiryPage({
   const supabase = await createClient();
   const { data: merchant } = await supabase
     .from("public_merchants")
-    .select("name")
+    .select("id, name")
     .eq("slug", slug)
     .maybeSingle();
+
+  if (!merchant) redirect("/404");
 
   const { data: services } = await supabase
     .from("public_services")
     .select("id, name")
-    .eq("merchant_id", (await supabase.from("public_merchants").select("id").eq("slug", slug).maybeSingle()).data?.id ?? "");
-
-  if (!merchant) redirect("/404");
+    .eq("merchant_id", merchant.id);
 
   return (
     <main className="mx-auto max-w-md px-4 py-10">
