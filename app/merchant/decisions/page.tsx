@@ -128,7 +128,7 @@ export default async function DecisionsPage({
               className="rounded-2xl border border-line-200 bg-white p-6 shadow-sm"
             >
               <div className="flex items-start justify-between gap-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-brass-500">
+                <span className="text-xs font-semibold uppercase tracking-wider text-brass-700">
                   {d.status === "waiting"
                     ? "অনুমোদন প্রয়োজন"
                     : d.status === "answered"

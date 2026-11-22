@@ -168,8 +168,9 @@ export default async function BillingPage({
         <form action={submitPayment} className="mt-6 max-w-md space-y-4">
           <input type="hidden" name="plan_id" value={selectedPlan} />
           <div>
-            <label className="text-sm font-medium text-ink-900">নির্বাচিত প্ল্যান</label>
+            <label htmlFor="plan-display" className="text-sm font-medium text-ink-900">নির্বাচিত প্ল্যান</label>
             <input
+              id="plan-display"
               type="text"
               disabled
               value={selectedPlan.toUpperCase()}

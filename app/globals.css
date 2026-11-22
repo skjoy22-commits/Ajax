@@ -14,6 +14,7 @@
 
   /* পিতল — সোনালি অ্যাকসেন্ট (বাটন, ফোকাস, হাইলাইট) */
   --brass-500: #c9a227;
+  --brass-700: #7a5e00;
   --brass-400: #d9b84a;
   --brass-100: #f7edd3;
 
@@ -24,6 +25,7 @@
 
   /* সেমান্টিক */
   --ok-500: #1f9d6b;
+  --ok-600: #147a4f;
   --warn-500: #d97706;
   --err-500: #c2410c;
 }
@@ -33,12 +35,14 @@
   --color-ink-800: var(--ink-800);
   --color-ink-700: var(--ink-700);
   --color-brass-500: var(--brass-500);
+  --color-brass-700: var(--brass-700);
   --color-brass-400: var(--brass-400);
   --color-brass-100: var(--brass-100);
   --color-paper-50: var(--paper-50);
   --color-paper-100: var(--paper-100);
   --color-line-200: var(--line-200);
   --color-ok-500: var(--ok-500);
+  --color-ok-600: var(--ok-600);
   --color-warn-500: var(--warn-500);
   --color-err-500: var(--err-500);
   --font-bangla: var(--font-hind-siliguri);

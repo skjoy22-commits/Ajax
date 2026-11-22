@@ -102,7 +102,7 @@ export default async function MerchantHome() {
           </p>
           <a
             href="/merchant/bookings"
-            className="mt-2 block text-xs font-medium text-brass-500 hover:underline"
+            className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             ক্যালেন্ডার দেখুন →
           </a>
@@ -127,7 +127,7 @@ export default async function MerchantHome() {
           </p>
           <a
             href="/merchant/decisions"
-            className="mt-2 block text-xs font-medium text-brass-500 hover:underline"
+            className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             অনুমোদন দিন →
           </a>
@@ -142,7 +142,7 @@ export default async function MerchantHome() {
           </p>
           <a
             href="/merchant/inbox"
-            className="mt-2 block text-xs font-medium text-brass-500 hover:underline"
+            className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             ইনবক্স খুলুন →
           </a>
@@ -173,7 +173,7 @@ export default async function MerchantHome() {
                 href={bookingLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-9 items-center text-xs font-medium text-brass-500 hover:underline"
+                className="inline-flex min-h-9 items-center text-xs font-medium text-brass-700 hover:underline"
               >
                 প্রিভিউ দেখুন ↗
               </a>
@@ -190,7 +190,7 @@ export default async function MerchantHome() {
                 href={enquiryLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-9 items-center text-xs font-medium text-brass-500 hover:underline"
+                className="inline-flex min-h-9 items-center text-xs font-medium text-brass-700 hover:underline"
               >
                 প্রিভিউ দেখুন ↗
               </a>
@@ -205,7 +205,7 @@ export default async function MerchantHome() {
           <h2 className="text-base font-semibold text-ink-900">আজকের সূচি</h2>
           <a
             href="/merchant/bookings"
-            className="text-xs font-medium text-brass-500 hover:underline"
+            className="text-xs font-medium text-brass-700 hover:underline"
           >
             সব দেখুন →
           </a>
@@ -260,7 +260,7 @@ export default async function MerchantHome() {
                   <span className="text-xs text-ink-700 block">মডেল: {r.model}</span>
                 </div>
                 <div className="text-right">
-                  <span className="nums font-mono text-xs font-semibold text-ok-500">
+                  <span className="nums font-mono text-xs font-semibold text-ok-600">
                     -{r.credits} ক্রেডিট
                   </span>
                   <span className="nums block text-[10px] text-ink-700">

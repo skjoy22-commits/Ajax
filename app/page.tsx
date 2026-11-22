@@ -85,7 +85,7 @@ export default async function Home() {
                 <span className="h-3 w-3 rounded-full bg-ok-500" />
                 <span className="ml-2 font-mono text-xs text-ink-700">ajax.app/b/glamour-parlor</span>
               </div>
-              <span className="rounded-md bg-ok-500/10 px-2.5 py-0.5 text-xs font-semibold text-ok-500">
+              <span className="rounded-md bg-ok-500/10 px-2.5 py-0.5 text-xs font-semibold text-ok-600">
                 লাইভ স্লট বুকিং প্রিভিউ
               </span>
             </div>
@@ -141,7 +141,7 @@ export default async function Home() {
         <section className="border-t border-line-200 bg-white py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-brass-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-brass-700">
                 {t(d, "features.eyebrow")}
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-4xl">
@@ -205,7 +205,7 @@ export default async function Home() {
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-brass-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-brass-700">
                 {t(d, "steps.eyebrow")}
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-4xl">
@@ -215,7 +215,7 @@ export default async function Home() {
 
             <div className="mt-12 grid gap-8 md:grid-cols-3">
               <div className="rounded-2xl border border-line-200 bg-white p-7 shadow-sm">
-                <span className="nums text-3xl font-black text-brass-500">
+                <span className="nums text-3xl font-black text-brass-700">
                   {t(d, "steps.s1.num")}
                 </span>
                 <h3 className="mt-3 text-lg font-bold text-ink-900">
@@ -227,7 +227,7 @@ export default async function Home() {
               </div>
 
               <div className="rounded-2xl border border-line-200 bg-white p-7 shadow-sm">
-                <span className="nums text-3xl font-black text-brass-500">
+                <span className="nums text-3xl font-black text-brass-700">
                   {t(d, "steps.s2.num")}
                 </span>
                 <h3 className="mt-3 text-lg font-bold text-ink-900">
@@ -239,7 +239,7 @@ export default async function Home() {
               </div>
 
               <div className="rounded-2xl border border-line-200 bg-white p-7 shadow-sm">
-                <span className="nums text-3xl font-black text-brass-500">
+                <span className="nums text-3xl font-black text-brass-700">
                   {t(d, "steps.s3.num")}
                 </span>
                 <h3 className="mt-3 text-lg font-bold text-ink-900">
@@ -257,7 +257,7 @@ export default async function Home() {
         <section className="border-t border-line-200 bg-white py-16 sm:py-24">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="text-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-brass-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-brass-700">
                 {t(d, "pricing.eyebrow")}
               </span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-4xl">
