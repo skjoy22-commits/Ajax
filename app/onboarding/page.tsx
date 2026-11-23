@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 async function createMerchant(formData: FormData) {
   "use server";
@@ -59,44 +60,46 @@ export default async function OnboardingPage({
   searchParams: Promise<{ err?: string }>;
 }) {
   const sp = await searchParams;
+  const locale = await getLocale();
+  const dict = getDict(locale);
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md rounded-2xl border border-line-200 bg-white p-6 shadow-sm">
         <h1 className="text-xl font-semibold text-ink-900">
-          আপনার ব্যবসা সেট করুন
+          {t(dict, "ob.title")}
         </h1>
         <p className="mt-1 text-sm text-ink-800">
-          ৩টা তথ্য — তারপর বুকিং-লিংক তৈরি। পরে সব বদলানো যাবে।
+          {t(dict, "ob.intro")}
         </p>
         <form action={createMerchant} className="mt-5 space-y-4">
           <div>
             <label htmlFor="name" className="text-sm font-medium text-ink-900">
-              ব্যবসার নাম
+              {t(dict, "ob.nameLabel")}
             </label>
             <input
               id="name"
               name="name"
               required
-              placeholder="যেমন: মিস বিউটি পার্লার"
+              placeholder={t(dict, "ob.namePh")}
               className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
             />
           </div>
           <div>
             <label htmlFor="service" className="text-sm font-medium text-ink-900">
-              প্রথম সার্ভিস
+              {t(dict, "ob.serviceLabel")}
             </label>
             <input
               id="service"
               name="service"
               required
-              placeholder="যেমন: Bridal makeup"
+              placeholder={t(dict, "ob.servicePh")}
               className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
             />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
               <label htmlFor="price" className="text-sm font-medium text-ink-900">
-                দাম (৳)
+                {t(dict, "ob.priceLabel")}
               </label>
               <input
                 id="price"
@@ -110,7 +113,7 @@ export default async function OnboardingPage({
             </div>
             <div className="flex-1">
               <label htmlFor="duration" className="text-sm font-medium text-ink-900">
-                সময় (মিনিট)
+                {t(dict, "ob.durationLabel")}
               </label>
               <input
                 id="duration"
@@ -123,9 +126,9 @@ export default async function OnboardingPage({
               />
             </div>
           </div>
-          {sp.err ? <p className="text-sm text-err-500">{sp.err}</p> : null}
+          {sp.err ? <p className="text-sm text-err-500">{sp.err === "missing" ? t(dict, "ob.errMissing") : sp.err}</p> : null}
           <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
-            তৈরি করুন
+            {t(dict, "ob.create")}
           </button>
         </form>
       </div>

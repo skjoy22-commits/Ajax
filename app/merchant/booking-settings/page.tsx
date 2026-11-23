@@ -1,8 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-
-const DAYS = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"];
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -60,17 +59,20 @@ export default async function BookingSettingsPage() {
 
   const byDay = new Map((hours ?? []).map((h) => [h.weekday, h]));
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h1 className="text-lg font-semibold text-ink-900">বুকিং-সেটিংস</h1>
+        <h1 className="text-lg font-semibold text-ink-900">{t(dict, "bset.title")}</h1>
         <p className="mt-1 text-sm text-ink-800">
-          খোলার সময়ের ভেতরেই গ্রাহক ও মিত্র ফাঁকা স্লট দেখবে। বন্ধ করতে চাইলে
-          দিনের টিক তুলে দিন।
+          {t(dict, "bset.intro")}
         </p>
         <form action={saveSettings} className="mt-5 space-y-4">
-          {DAYS.map((day, weekday) => {
+          {[0, 1, 2, 3, 4, 5, 6].map((weekday) => {
             const h = byDay.get(weekday);
+            const day = t(dict, `bset.d${weekday}`);
             return (
               <div
                 key={weekday}
@@ -83,7 +85,7 @@ export default async function BookingSettingsPage() {
                     defaultChecked={Boolean(h)}
                     className="h-4 w-4"
                   />
-                  {day}বার
+                  {day}
                 </label>
                 <input
                   type="time"
@@ -91,7 +93,7 @@ export default async function BookingSettingsPage() {
                   defaultValue={h?.start_time ?? "10:00"}
                   className="min-h-11 nums rounded-lg border border-line-200 px-2 text-ink-900"
                 />
-                <span className="text-sm text-ink-800">থেকে</span>
+                <span className="text-sm text-ink-800">{t(dict, "bset.from")}</span>
                 <input
                   type="time"
                   name={`end-${weekday}`}
@@ -105,7 +107,7 @@ export default async function BookingSettingsPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="slot_minutes" className="text-sm font-medium text-ink-900">
-                স্লট-দৈর্ঘ্য (মিনিট)
+                {t(dict, "bset.slotLen")}
               </label>
               <input
                 id="slot_minutes"
@@ -119,7 +121,7 @@ export default async function BookingSettingsPage() {
             </div>
             <div>
               <label htmlFor="advance_percent" className="text-sm font-medium text-ink-900">
-                অগ্রিম (%)
+                {t(dict, "bset.advance")}
               </label>
               <input
                 id="advance_percent"
@@ -133,12 +135,12 @@ export default async function BookingSettingsPage() {
             </div>
             <div>
               <label htmlFor="cancel_policy" className="text-sm font-medium text-ink-900">
-                cancel-নীতি (মিত্র এটা পড়ে উত্তর দেবে)
+                {t(dict, "bset.cancelPolicy")}
               </label>
               <input
                 id="cancel_policy"
                 name="cancel_policy"
-                placeholder="৪৮ ঘণ্টা আগে বাতিলে অগ্রিম ফেরত"
+                placeholder={t(dict, "bset.cancelPolicyPh")}
                 defaultValue={merchant.cancel_policy}
                 className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
               />
@@ -146,7 +148,7 @@ export default async function BookingSettingsPage() {
           </div>
 
           <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400 sm:w-auto sm:px-6">
-            সেভ করুন
+            {t(dict, "bset.save")}
           </button>
         </form>
       </section>

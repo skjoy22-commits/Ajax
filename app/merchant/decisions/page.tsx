@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -82,15 +83,19 @@ export default async function DecisionsPage({
   const { data: decisions } = await query;
   const rows = decisions ?? [];
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+  const il = intlLocale(locale);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-ink-900">
-            মিত্র ডিসিশন ডেস্ক
+            {t(dict, "dec.title")}
           </h1>
           <p className="text-sm text-ink-800">
-            যেখানে চ্যাটবটের সরাসরি উত্তর দেওয়ার অনুমতি নেই, সেই সিদ্ধান্তগুলো আপনার কাছে আসে।
+            {t(dict, "dec.intro")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -105,12 +110,12 @@ export default async function DecisionsPage({
               }`}
             >
               {f === "waiting"
-                ? "অপেক্ষমাণ"
+                ? t(dict, "dec.fWaiting")
                 : f === "answered"
-                ? "অনুমোদিত/উত্তর"
+                ? t(dict, "dec.fAnswered")
                 : f === "deferred"
-                ? "স্থগিত"
-                : "সব"}
+                ? t(dict, "dec.fDeferred")
+                : t(dict, "dec.fAll")}
             </a>
           ))}
         </div>
@@ -119,7 +124,7 @@ export default async function DecisionsPage({
       <div className="space-y-4">
         {rows.length === 0 ? (
           <div className="rounded-2xl border border-line-200 bg-white p-8 text-center text-sm text-ink-800">
-            কোনো ডিসিশন কার্ড নেই।
+            {t(dict, "dec.empty")}
           </div>
         ) : (
           rows.map((d) => (
@@ -130,13 +135,13 @@ export default async function DecisionsPage({
               <div className="flex items-start justify-between gap-4">
                 <span className="text-xs font-semibold uppercase tracking-wider text-brass-700">
                   {d.status === "waiting"
-                    ? "অনুমোদন প্রয়োজন"
+                    ? t(dict, "dec.needApproval")
                     : d.status === "answered"
-                    ? "উত্তর সম্পন্ন"
-                    : "স্থগিত"}
+                    ? t(dict, "dec.answeredLabel")
+                    : t(dict, "dec.deferredLabel")}
                 </span>
                 <span className="nums text-xs text-ink-700">
-                  {new Date(d.created_at).toLocaleString("bn-BD")}
+                  {new Date(d.created_at).toLocaleString(il)}
                 </span>
               </div>
 
@@ -146,7 +151,7 @@ export default async function DecisionsPage({
 
               {d.answer ? (
                 <div className="mt-3 rounded-lg bg-paper-100 p-3 text-sm text-ink-900">
-                  <span className="font-semibold text-ink-700">আপনার উত্তর: </span>
+                  <span className="font-semibold text-ink-700">{t(dict, "dec.yourAnswer")}</span>
                   {d.answer}
                 </div>
               ) : null}
@@ -164,7 +169,7 @@ export default async function DecisionsPage({
                       name="answer"
                       rows={2}
                       required
-                      placeholder="আপনার উত্তর বা সিদ্ধান্ত লিখুন..."
+                      placeholder={t(dict, "dec.answerPh")}
                       className="w-full rounded-lg border border-line-200 px-3 py-2 text-sm text-ink-900 focus:outline-none"
                     />
                     <div className="flex items-center gap-3">
@@ -172,14 +177,14 @@ export default async function DecisionsPage({
                         type="submit"
                         className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-brass-500 px-4 text-sm font-medium text-ink-900 hover:bg-brass-400"
                       >
-                        অনুমোদন ও উত্তর পাঠান
+                        {t(dict, "dec.approveSend")}
                       </button>
                       <button
                         type="submit"
                         formAction={deferDecision}
                         className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-line-200 bg-white px-4 text-sm font-medium text-ink-900 hover:bg-paper-100"
                       >
-                        স্থগিত রাখুন
+                        {t(dict, "dec.deferBtn")}
                       </button>
                     </div>
                   </form>

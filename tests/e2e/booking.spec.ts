@@ -25,7 +25,7 @@ test.describe("CUJ 2: গ্রাহকের পাবলিক বুকি�
   test("পাবলিক এনকোয়ারি পেজ (/e/[slug]) সফলভাবে বার্তা গ্রহণ করে", async ({ page }) => {
     await page.goto("/e/shop-a");
 
-    await expect(page.locator("h1")).toContainText("যোগাযোগ");
+    await expect(page.locator("h1")).toContainText("Contact");
     await page.fill("input[name='name']", "রহিম শেখ");
     await page.fill("input[name='phone']", "01811111111");
     await page.fill("textarea[name='body']", "আপনাদের ব্রাইডাল মেকআপের প্যাকেজ সম্পর্কে জানতে চাই।");
@@ -33,6 +33,6 @@ test.describe("CUJ 2: গ্রাহকের পাবলিক বুকি�
     await page.click("button[type='submit']");
 
     // সফল বার্তা
-    await expect(page.getByText("পাঠানো হয়েছে")).toBeVisible();
+    await expect(page.getByText("Sent ✓")).toBeVisible();
   });
 });

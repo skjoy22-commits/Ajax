@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 // নোট: OTP-ইমেইল রেট-লিমিট (Supabase ২/ঘণ্টা) এড়াতে লগইন e2e পাসওয়ার্ড-
 // ফলব্যাক দিয়ে চলে (ডেমো অ্যাকাউন্ট skjoy22@gmail.com, DB-সেট পাসওয়ার্ড)।
@@ -9,7 +9,7 @@ test.describe("CUJ 1: মার্চেন্ট লগইন ও অনবো�
   test("লগইন পেজ লোড হয় — ইমেইল-OTP + পাসওয়ার্ড ফলব্যাক দুটোই দৃশ্যমান", async ({ page }) => {
     await page.goto("/login");
 
-    await expect(page.locator("h1")).toContainText("লগইন");
+    await expect(page.locator("h1")).toContainText("Log in");
     const emailInput = page.locator("input[name='email']");
     await expect(emailInput).toBeVisible();
 
@@ -24,7 +24,7 @@ test.describe("CUJ 1: মার্চেন্ট লগইন ও অনবো�
     await page.fill("input[name='pw-password']", DEMO_PASSWORD);
     await Promise.all([
       page.waitForURL("**/merchant", { timeout: 30000 }),
-      page.click("button:has-text('পাসওয়ার্ড দিয়ে লগইন')"),
+      page.click("button:has-text('Log in with password')"),
     ]);
 
     await page.goto("/onboarding");

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -59,41 +60,44 @@ export default async function ServicesPage() {
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: true });
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h1 className="text-lg font-semibold text-ink-900">সার্ভিস যোগ করুন</h1>
+        <h1 className="text-lg font-semibold text-ink-900">{t(dict, "svc.addTitle")}</h1>
         <form action={addService} className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="name" className="text-sm font-medium text-ink-900">
-              নাম
+              {t(dict, "svc.nameLabel")}
             </label>
             <input
               id="name"
               name="name"
               required
-              placeholder="যেমন: Gold facial"
+              placeholder={t(dict, "svc.namePh")}
               className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
             />
           </div>
           <div>
             <label htmlFor="price_mode" className="text-sm font-medium text-ink-900">
-              দাম-মোড
+              {t(dict, "svc.priceMode")}
             </label>
             <select
               id="price_mode"
               name="price_mode"
               className="min-h-11 mt-1 w-full rounded-lg border border-line-200 bg-white px-3 text-ink-900"
             >
-              <option value="fixed">Fixed price</option>
-              <option value="starts">Starts from</option>
-              <option value="range">A range</option>
-              <option value="quote">On quote</option>
+              <option value="fixed">{t(dict, "svc.modeFixed")}</option>
+              <option value="starts">{t(dict, "svc.modeStarts")}</option>
+              <option value="range">{t(dict, "svc.modeRange")}</option>
+              <option value="quote">{t(dict, "svc.modeQuote")}</option>
             </select>
           </div>
           <div>
             <label htmlFor="duration_min" className="text-sm font-medium text-ink-900">
-              সময় (মিনিট)
+              {t(dict, "svc.durationLabel")}
             </label>
             <input
               id="duration_min"
@@ -107,7 +111,7 @@ export default async function ServicesPage() {
           </div>
           <div>
             <label htmlFor="price_min" className="text-sm font-medium text-ink-900">
-              দাম (৳) — On quote হলে খালি
+              {t(dict, "svc.priceLabel")}
             </label>
             <input
               id="price_min"
@@ -119,7 +123,7 @@ export default async function ServicesPage() {
           </div>
           <div>
             <label htmlFor="price_max" className="text-sm font-medium text-ink-900">
-              সর্বোচ্চ (শুধু Range-এ)
+              {t(dict, "svc.priceMaxLabel")}
             </label>
             <input
               id="price_max"
@@ -131,14 +135,14 @@ export default async function ServicesPage() {
           </div>
           <div className="sm:col-span-2">
             <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400 sm:w-auto sm:px-6">
-              যোগ করুন
+              {t(dict, "svc.add")}
             </button>
           </div>
         </form>
       </section>
 
       <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-ink-900">তালিকা</h2>
+        <h2 className="text-lg font-semibold text-ink-900">{t(dict, "svc.listTitle")}</h2>
         {services && services.length > 0 ? (
           <ul className="mt-3 divide-y divide-line-200">
             {services.map((s) => (
@@ -157,14 +161,14 @@ export default async function ServicesPage() {
                     value={s.active ? "0" : "1"}
                   />
                   <button className="min-h-11 cursor-pointer rounded-lg border border-line-200 bg-white px-3 text-sm text-ink-900 hover:bg-paper-100">
-                    {s.active ? "বন্ধ করুন" : "চালু করুন"}
+                    {s.active ? t(dict, "svc.deactivate") : t(dict, "svc.activate")}
                   </button>
                 </form>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-ink-800">এখনো কিছু নেই।</p>
+          <p className="mt-2 text-sm text-ink-800">{t(dict, "svc.empty")}</p>
         )}
       </section>
     </div>

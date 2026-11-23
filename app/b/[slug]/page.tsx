@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 async function getStore(slug: string) {
   const supabase = await createClient();
@@ -71,6 +72,10 @@ export default async function BookingPage({
   const sp = await searchParams;
   const { supabase, merchant } = await getStore(slug);
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+  const il = intlLocale(locale);
+
   const { data: services, error: svcErr } = await supabase
     .from("public_services")
     .select("id, name, price_mode, price_min, price_max, duration_min")
@@ -129,12 +134,12 @@ export default async function BookingPage({
     <main className="mx-auto max-w-md px-4 py-8">
       {sp.booked ? (
         <div role="alert" tabIndex={-1} className="mb-6 rounded-2xl border border-ok-500/40 bg-ok-500/10 p-5">
-          <p className="font-semibold text-ok-500">বুকিং কনফার্ম ✓</p>
+          <p className="font-semibold text-ok-600">{t(dict, "b.bookedTitle")}</p>
           <p className="mt-1 text-sm text-ink-900">
-            {decodeURIComponent(sp.svc || "")} — <span className="nums">{new Date(decodeURIComponent(sp.at || "")).toLocaleString("bn-BD")}</span>
+            {decodeURIComponent(sp.svc || "")} — <span className="nums">{new Date(decodeURIComponent(sp.at || "")).toLocaleString(il)}</span>
           </p>
           <p className="mt-1 text-sm text-ink-800">
-            {decodeURIComponent(sp.name || "")}, আপনাকে স্বাগতম! রিমাইন্ডার পাঠানো হবে।
+            {decodeURIComponent(sp.name || "")}, {t(dict, "b.welcome")}
           </p>
         </div>
       ) : null}
@@ -143,26 +148,26 @@ export default async function BookingPage({
         <div role="alert" tabIndex={-1} className="mb-6 rounded-2xl border border-err-500/40 bg-err-500/10 p-4">
           <p className="font-semibold text-err-500">
             {sp.err === "slot_taken"
-              ? "সময়টা এইমাত্র নেওয়া হলো — অন্য স্লট বাছুন।"
+              ? t(dict, "b.errSlotTaken")
               : sp.err === "missing"
-                ? "নাম ও মোবাইল নম্বর দিন।"
-                : "সমস্যা হয়েছে — আবার চেষ্টা করুন।"}
+                ? t(dict, "b.errMissing")
+                : t(dict, "b.errGeneric")}
           </p>
           {sp.slot ? (
             <a href={`/b/${slug}?date=${sp.slot.slice(0, 10)}`} className="text-sm text-ink-800 underline">
-              ঐ দিনের অন্য স্লট দেখুন
+              {t(dict, "b.otherSlots")}
             </a>
           ) : null}
         </div>
       ) : null}
 
       <header className="mb-6">
-        <p className="text-sm font-semibold text-ink-700">বুকিং</p>
+        <p className="text-sm font-semibold text-ink-700">{t(dict, "b.eyebrow")}</p>
         <h1 className="text-2xl font-bold text-ink-900">{merchant.name}</h1>
       </header>
 
       <section className="mb-6">
-        <h2 className="mb-2 text-sm font-semibold text-ink-900">১. সার্ভিস বাছুন</h2>
+        <h2 className="mb-2 text-sm font-semibold text-ink-900">{t(dict, "b.step1")}</h2>
         <div className="space-y-2">
           {services?.length ? (
             services.map((s) => (
@@ -176,21 +181,21 @@ export default async function BookingPage({
                 <span className="font-medium text-ink-900">{s.name}</span>
                 <span className="nums block text-sm text-ink-800">
                   {s.price_mode === "quote"
-                    ? "দাম জানতে চাইবে"
+                    ? t(dict, "b.onQuote")
                     : `৳${Number(s.price_min)}${s.price_max ? `–৳${Number(s.price_max)}` : ""}`}{" "}
-                  · {s.duration_min} মিনিট
+                  · {s.duration_min} {t(dict, "b.minutes")}
                 </span>
               </a>
             ))
           ) : (
-            <p className="text-sm text-ink-800">এখনো কোনো সার্ভিস নেই।</p>
+            <p className="text-sm text-ink-800">{t(dict, "b.noServices")}</p>
           )}
         </div>
       </section>
 
       {svc ? (
         <section className="mb-6">
-          <h2 className="mb-2 text-sm font-semibold text-ink-900">২. দিন ও সময়</h2>
+          <h2 className="mb-2 text-sm font-semibold text-ink-900">{t(dict, "b.step2")}</h2>
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
             {days.map((d) => (
               <a
@@ -219,16 +224,16 @@ export default async function BookingPage({
               ))}
             </div>
           ) : (
-            <p className="text-sm text-ink-800">এই দিনে ফাঁকা স্লট নেই — অন্য দিন দেখুন।</p>
+            <p className="text-sm text-ink-800">{t(dict, "b.noSlots")}</p>
           )}
         </section>
       ) : null}
 
       {svc && sp.slot ? (
         <section className="rounded-2xl border border-line-200 bg-white p-6">
-          <h2 className="mb-3 text-sm font-semibold text-ink-900">৩. আপনার তথ্য</h2>
+          <h2 className="mb-3 text-sm font-semibold text-ink-900">{t(dict, "b.step3")}</h2>
           <p className="nums mb-3 rounded-lg bg-paper-100 px-3 py-2 text-sm text-ink-900">
-            {svc.name} · {sp.slot.slice(11, 16)} · {new Date(sp.slot).toLocaleDateString("bn-BD")}
+            {svc.name} · {sp.slot.slice(11, 16)} · {new Date(sp.slot).toLocaleDateString(il)}
           </p>
           <form action={confirmBooking} className="space-y-4">
             <input type="hidden" name="slug" value={slug} />
@@ -236,15 +241,15 @@ export default async function BookingPage({
             <input type="hidden" name="service_name" value={svc.name} />
             <input type="hidden" name="start_at" value={sp.slot} />
             <div>
-              <label htmlFor="name" className="text-sm font-medium text-ink-900">নাম</label>
+              <label htmlFor="name" className="text-sm font-medium text-ink-900">{t(dict, "b.nameLabel")}</label>
               <input id="name" name="name" required className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900" />
             </div>
             <div>
-              <label htmlFor="phone" className="text-sm font-medium text-ink-900">মোবাইল নম্বর</label>
-              <input id="phone" name="phone" inputMode="tel" required placeholder="01XXXXXXXXX" className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900" />
+              <label htmlFor="phone" className="text-sm font-medium text-ink-900">{t(dict, "b.phoneLabel")}</label>
+              <input id="phone" name="phone" inputMode="tel" required placeholder={t(dict, "b.phonePh")} className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900" />
             </div>
-            <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
-              বুকিং কনফার্ম করুন
+            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
+              {t(dict, "b.confirm")}
             </button>
           </form>
         </section>

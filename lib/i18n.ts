@@ -24,3 +24,8 @@ export function getDict(locale: Locale): Dict {
 export function t(dict: Dict, key: string): string {
   return dict[key] ?? key;
 }
+
+/** toLocaleString/toLocaleTimeString-এর জন্য লোকেল-সচেতন ট্যাগ */
+export function intlLocale(locale: Locale): string {
+  return locale === "bn" ? "bn-BD" : "en-GB";
+}

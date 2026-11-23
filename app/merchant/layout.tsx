@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 export default async function MerchantLayout({
   children,
@@ -20,16 +21,19 @@ export default async function MerchantLayout({
 
   if (!merchant) redirect("/onboarding");
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+
   const nav = [
-    { href: "/merchant", label: "হোম" },
-    { href: "/merchant/services", label: "সার্ভিস" },
-    { href: "/merchant/bookings", label: "বুকিং" },
-    { href: "/merchant/inbox", label: "ইনবক্স" },
-    { href: "/merchant/decisions", label: "ডিসিশন" },
-    { href: "/merchant/contacts", label: "কনট্যাক্ট" },
-    { href: "/merchant/billing", label: "বিলিং" },
-    { href: "/merchant/booking-settings", label: "বুকিং সেটিংস" },
-    { href: "/merchant/settings", label: "সেটিংস" },
+    { href: "/merchant", label: t(dict, "nav.home") },
+    { href: "/merchant/services", label: t(dict, "nav.services") },
+    { href: "/merchant/bookings", label: t(dict, "nav.bookings") },
+    { href: "/merchant/inbox", label: t(dict, "nav.inbox") },
+    { href: "/merchant/decisions", label: t(dict, "nav.decisions") },
+    { href: "/merchant/contacts", label: t(dict, "nav.contacts") },
+    { href: "/merchant/billing", label: t(dict, "nav.billing") },
+    { href: "/merchant/booking-settings", label: t(dict, "nav.bookingSettings") },
+    { href: "/merchant/settings", label: t(dict, "nav.settings") },
   ];
 
   return (
@@ -38,7 +42,7 @@ export default async function MerchantLayout({
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brass-500 text-sm font-bold text-ink-900">
-              এ
+              {t(dict, "common.brandMark")}
             </span>
             <span className="font-semibold">{merchant.name}</span>
           </div>
@@ -51,7 +55,7 @@ export default async function MerchantLayout({
             }}
           >
             <button className="cursor-pointer rounded-lg border border-paper-50/30 px-3 py-1.5 text-sm hover:bg-white/10">
-              লগআউট
+              {t(dict, "nav.logout")}
             </button>
           </form>
         </div>

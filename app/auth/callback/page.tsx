@@ -1,42 +1,10 @@
-"use client";
+import { getLocale, getDict, t } from "@/lib/i18n";
+import CallbackClient from "./callback-client";
 
-import { useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
-
-// ম্যাজিক-লিংক কলব্যাক: ইমেইলের লিংক এখানেই ফেরে (implicit flow —
-// টোকেন URL-ফ্র্যাগমেন্টে থাকে, তাই ব্রাউজার-ক্লায়েন্টেই সেশন ধরতে হয়)।
-// createBrowserClient নিজেই URL-এর টোকেন পড়ে কুকিতে সেশন বসায়।
-export default function AuthCallbackPage() {
-  useEffect(() => {
-    let tries = 0;
-    const timer = setInterval(async () => {
-      tries += 1;
-      try {
-        const { data } = await createClient().auth.getSession();
-        if (data.session) {
-          clearInterval(timer);
-          window.location.replace("/merchant");
-          return;
-        }
-      } catch {
-        // retry
-      }
-      if (tries >= 10) {
-        clearInterval(timer);
-        window.location.replace(
-          "/login?err=" +
-            encodeURIComponent(
-              "লিংক কাজ করেনি বা মেয়াদ শেষ — আবার ইমেইল দিয়ে কোড/লিংক নিন"
-            )
-        );
-      }
-    }, 350);
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <p className="text-sm text-ink-800">লগইন হচ্ছে…</p>
-    </main>
-  );
+// ম্যাজিক-লিংক কলব্যাক পেজ (server) — লোকেল-অনুযায়ী স্ট্রিং ক্লায়েন্টে পাঠায়।
+export default async function AuthCallbackPage() {
+  const locale = await getLocale();
+  const dict = getDict(locale);
+  const failUrl = `/login?err=${encodeURIComponent(t(dict, "login.callbackFail"))}`;
+  return <CallbackClient loadingText={t(dict, "login.callbackLoading")} failUrl={failUrl} />;
 }

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { canTransition } from "@/lib/bookings";
+import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -41,13 +42,6 @@ function dayStr(offset: number) {
   return d.toISOString().slice(0, 10);
 }
 
-const STATUS_BN: Record<string, string> = {
-  pending: "অপেক্ষমাণ",
-  confirmed: "কনফার্মড",
-  cancelled: "বাতিল",
-  done: "সম্পন্ন",
-};
-
 export default async function BookingsPage({
   searchParams,
 }: {
@@ -79,11 +73,15 @@ export default async function BookingsPage({
   const total = rows.reduce((s, b) => s + Number(b.advance_due || 0), 0);
   const days = Array.from({ length: 7 }, (_, i) => dayStr(i));
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+  const il = intlLocale(locale);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-ink-900">
-          বুকিং — <span className="nums">{date}</span>
+          {t(dict, "bk.title")} — <span className="nums">{date}</span>
         </h1>
         <div className="flex gap-1.5">
           {days.map((d) => (
@@ -103,7 +101,8 @@ export default async function BookingsPage({
       </div>
 
       <p className="nums text-sm text-ink-800">
-        {rows.length} বুকিং · অগ্রিম-যোগ ৳{total}
+        {rows.length} {t(dict, "bk.count")} · {t(dict, "bk.advanceTotal")}
+        {total.toLocaleString(il)}
       </p>
 
       {rows.length ? (
@@ -119,7 +118,7 @@ export default async function BookingsPage({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="nums font-semibold text-ink-900">
-                      {new Date(b.start_at).toLocaleTimeString("bn-BD", {
+                      {new Date(b.start_at).toLocaleTimeString(il, {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
@@ -131,17 +130,17 @@ export default async function BookingsPage({
                       <span className="nums">{cust?.phone ?? ""}</span>
                     </p>
                     <p className="nums text-sm text-ink-800">
-                      অগ্রিম-ডিউ: ৳{Number(b.advance_due)}
+                      {t(dict, "dash.dueLabel")}{Number(b.advance_due)}
                     </p>
                   </div>
                   <span
                     className={`rounded-md px-2 py-0.5 text-sm ${
                       b.status === "done"
-                        ? "bg-ok-500/10 text-ok-500"
+                        ? "bg-ok-500/10 text-ok-600"
                         : "bg-brass-100 text-ink-900"
                     }`}
                   >
-                    {STATUS_BN[b.status] ?? b.status}
+                    {t(dict, `common.${b.status}`)}
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -152,7 +151,7 @@ export default async function BookingsPage({
                       <input type="hidden" name="from" value={b.status} />
                       <input type="hidden" name="date" value={date} />
                       <button className="min-h-11 cursor-pointer rounded-lg bg-ok-500 px-3 text-sm font-medium text-white hover:opacity-90">
-                        হয়ে গেছে (বিল)
+                        {t(dict, "bk.doneBtn")}
                       </button>
                     </form>
                   ) : null}
@@ -163,7 +162,7 @@ export default async function BookingsPage({
                       <input type="hidden" name="from" value={b.status} />
                       <input type="hidden" name="date" value={date} />
                       <button className="min-h-11 cursor-pointer rounded-lg border border-line-200 bg-white px-3 text-sm text-err-500 hover:bg-paper-100">
-                        বাতিল
+                        {t(dict, "bk.cancelBtn")}
                       </button>
                     </form>
                   ) : null}
@@ -176,7 +175,7 @@ export default async function BookingsPage({
 
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-line-200 bg-white p-6 text-sm text-ink-800">
-          এই দিনে কোনো বুকিং নেই।
+          {t(dict, "bk.noDay")}
         </p>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -45,16 +46,18 @@ async function toggleMitra(formData: FormData) {
 export default async function SettingsPage() {
   const { merchant } = await getMerchant();
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold text-ink-900">স্টোর ও সিস্টেম সেটিংস</h1>
+        <h1 className="text-xl font-semibold text-ink-900">{t(dict, "set.title")}</h1>
         <p className="text-sm text-ink-800">
-          আপনার দোকানের প্রোফাইল, AI চ্যাটবট নিয়ন্ত্রণ এবং ইন্টিগ্রেশন কি।
+          {t(dict, "set.intro")}
         </p>
       </div>
 
-      {/* মিত্র মাস্টার Pause সুইচ (Rollback Control) */}
       <section className="rounded-2xl border border-line-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -65,13 +68,11 @@ export default async function SettingsPage() {
                 }`}
               />
               <h2 className="text-base font-semibold text-ink-900">
-                মিত্র (AI চ্যাটবট) মাস্টার সুইচ
+                {t(dict, "set.pauseTitle")}
               </h2>
             </div>
             <p className="mt-1 text-sm text-ink-800">
-              {merchant.mitra_paused
-                ? "মিত্র বর্তমানে সাময়িকভাবে স্থগিত (Paused) আছে। কোনো গ্রাহকের মেসেজে স্বয়ংক্রিয় উত্তর যাবে না।"
-                : "মিত্র সক্রিয় আছে এবং অনুমোদিত নীতি অনুযায়ী গ্রাহকদের উত্তর দিচ্ছে।"}
+              {merchant.mitra_paused ? t(dict, "set.pausedDesc") : t(dict, "set.activeDesc")}
             </p>
           </div>
           <form action={toggleMitra}>
@@ -88,19 +89,18 @@ export default async function SettingsPage() {
                   : "bg-err-500 text-white hover:bg-err-500/90"
               }`}
             >
-              {merchant.mitra_paused ? "মিত্র চালু করুন" : "মিত্র পজ (Pause) করুন"}
+              {merchant.mitra_paused ? t(dict, "set.resumeBtn") : t(dict, "set.pauseBtn")}
             </button>
           </form>
         </div>
       </section>
 
-      {/* স্টোর প্রোফাইল */}
       <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-ink-900">দোকানের তথ্য</h2>
+        <h2 className="text-base font-semibold text-ink-900">{t(dict, "set.storeTitle")}</h2>
         <form action={updateStore} className="mt-4 max-w-md space-y-4">
           <div>
             <label htmlFor="name" className="text-sm font-medium text-ink-900">
-              দোকানের নাম
+              {t(dict, "set.nameLabel")}
             </label>
             <input
               id="name"
@@ -111,7 +111,7 @@ export default async function SettingsPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-ink-900">স্টোর স্লাগ (ইউনিক URL)</label>
+            <label className="text-sm font-medium text-ink-900">{t(dict, "set.slugLabel")}</label>
             <input
               disabled
               value={merchant.slug}
@@ -119,7 +119,7 @@ export default async function SettingsPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-ink-900">মালিকের ইমেইল</label>
+            <label className="text-sm font-medium text-ink-900">{t(dict, "set.ownerLabel")}</label>
             <input
               disabled
               value={merchant.owner_email}
@@ -130,18 +130,17 @@ export default async function SettingsPage() {
             type="submit"
             className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-brass-500 px-4 text-sm font-medium text-ink-900 hover:bg-brass-400"
           >
-            পরিবর্তন সংরক্ষণ করুন
+            {t(dict, "set.save")}
           </button>
         </form>
       </section>
 
-      {/* চ্যাটবট ইন্টিগ্রেশন কী */}
       <section className="rounded-2xl border border-line-200 bg-white p-6">
         <h2 className="text-base font-semibold text-ink-900">
-          চ্যাটবট ইন্টিগ্রেশন কী (Merchant Key)
+          {t(dict, "set.keyTitle")}
         </h2>
         <p className="mt-1 text-sm text-ink-800">
-          চ্যাটবট ডিপার্টমেন্ট আমাদের API-তে যুক্ত হতে এই গোপন কি ব্যবহার করবে।
+          {t(dict, "set.keyDesc")}
         </p>
         <div className="mt-4 max-w-lg">
           <code className="nums block overflow-x-auto rounded-lg bg-paper-100 p-3 font-mono text-xs text-ink-900">
@@ -150,17 +149,16 @@ export default async function SettingsPage() {
         </div>
       </section>
 
-      {/* অন্যান্য সেটিংস লিংক */}
       <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-ink-900">বুকিং ও পলিসি সেটিংস</h2>
+        <h2 className="text-base font-semibold text-ink-900">{t(dict, "set.bookingTitle")}</h2>
         <p className="mt-1 text-sm text-ink-800">
-          কাজের সময়সূচি, সাপ্তাহিক ছুটি, স্লটের সময় ও অগ্রিম পেমেন্ট নীতি পরিবর্তন করতে:
+          {t(dict, "set.bookingIntro")}
         </p>
         <a
           href="/merchant/booking-settings"
           className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-line-200 bg-paper-100 px-4 text-sm font-medium text-ink-900 hover:bg-white"
         >
-          বুকিং সেটিংস-এ যান →
+          {t(dict, "set.goBooking")}
         </a>
       </section>
     </div>

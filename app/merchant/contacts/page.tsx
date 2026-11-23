@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { getLocale, getDict, t } from "@/lib/i18n";
 
 export default async function ContactsPage() {
   const supabase = await createClient();
@@ -20,10 +21,13 @@ export default async function ContactsPage() {
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false });
 
+  const locale = await getLocale();
+  const dict = getDict(locale);
+
   return (
     <div className="space-y-4">
       <h1 className="text-lg font-semibold text-ink-900">
-        কনট্যাক্ট ({customers?.length ?? 0})
+        {t(dict, "ct.title")} ({customers?.length ?? 0})
       </h1>
       <ul className="divide-y divide-line-200 rounded-2xl border border-line-200 bg-white">
         {(customers ?? []).map((c) => (
@@ -34,7 +38,7 @@ export default async function ContactsPage() {
         ))}
         {!customers?.length ? (
           <li className="px-4 py-6 text-sm text-ink-800">
-            এখনো কোনো কনট্যাক্ট নেই।
+            {t(dict, "ct.empty")}
           </li>
         ) : null}
       </ul>
