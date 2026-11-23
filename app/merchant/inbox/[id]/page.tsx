@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
 
 async function getMerchant() {
@@ -63,9 +64,9 @@ export default async function ThreadPage({
 
   return (
     <div className="space-y-4">
-      <a href="/merchant/inbox" className="text-sm text-ink-800 underline">
+      <Link href="/merchant/inbox" className="text-sm text-ink-800 underline">
         {t(dict, "ib.back")}
-      </a>
+      </Link>
       <div className="rounded-2xl border border-line-200 bg-white p-4">
         <p className="font-semibold text-ink-900">{cust?.name ?? t(dict, "common.customer")}</p>
         <p className="nums text-sm text-ink-800">{cust?.phone}</p>

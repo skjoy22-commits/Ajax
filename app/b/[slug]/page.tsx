@@ -76,7 +76,7 @@ export default async function BookingPage({
   const dict = getDict(locale);
   const il = intlLocale(locale);
 
-  const { data: services, error: svcErr } = await supabase
+  const { data: services } = await supabase
     .from("public_services")
     .select("id, name, price_mode, price_min, price_max, duration_min")
     .eq("merchant_id", merchant.id)
@@ -117,6 +117,7 @@ export default async function BookingPage({
       const s = new Date(date + "T" + hh + ":" + mm + ":00Z");
       const e = new Date(s.getTime() + slotMin * 60000);
       const clash = busy.some(([bs, be]) => s.getTime() < be && e.getTime() > bs);
+      // eslint-disable-next-line react-hooks/purity -- RSC: ফাঁকা-স্লট দেখাতে "এখন" দরকার (request-time)
       if (!clash && s.getTime() > Date.now())
         slots.push({ iso: s.toISOString(), label: hh + ":" + mm });
     }

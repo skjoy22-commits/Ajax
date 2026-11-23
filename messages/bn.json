@@ -255,5 +255,13 @@
     "set.bookingTitle":  "বুকিং ও পলিসি সেটিংস",
     "set.bookingIntro":  "কাজের সময়সূচি, সাপ্তাহিক ছুটি, স্লটের সময় ও অগ্রিম পেমেন্ট নীতি পরিবর্তন করতে:",
     "set.goBooking":  "বুকিং সেটিংস-এ যান →",
-    "common.brandMark":  "এ"
+    "common.brandMark":  "এ",
+    "bill.adminQueue":  "অ্যাডমিন: যাচাই-কিউ",
+    "bill.adminIntro":  "যাচাইয়ের অপেক্ষায় থাকা TrxID জমা।",
+    "bill.noPending":  "কোনো অপেক্ষমাণ জমা নেই।",
+    "bill.approve":  "অনুমোদন (৩০ দিন)",
+    "bill.reject":  "বাতিল",
+    "bill.merchant":  "মার্চেন্ট",
+    "bill.renewSoon":  "আপনার প্ল্যানের মেয়াদ ৭ দিনের মধ্যে শেষ — রিমাইন্ডার চালু রাখতে এখনই রিনিউ করুন।",
+    "bill.renew":  "এখনই রিনিউ"
 }

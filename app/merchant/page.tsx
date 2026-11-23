@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 export default async function MerchantHome() {
@@ -103,12 +104,12 @@ export default async function MerchantHome() {
           <p className="nums mt-2 text-3xl font-extrabold text-ink-900">
             {(todayBookings ?? []).length}
           </p>
-          <a
+          <Link
             href="/merchant/bookings"
             className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             {t(dict, "dash.viewCalendar")}
-          </a>
+          </Link>
         </div>
 
         <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-sm">
@@ -128,14 +129,13 @@ export default async function MerchantHome() {
           <p className="nums mt-2 text-3xl font-extrabold text-ink-900">
             {waitingDecisions ?? 0}
           </p>
-          <a
+          <Link
             href="/merchant/decisions"
             className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             {t(dict, "dash.approveNow")}
-          </a>
+          </Link>
         </div>
-
         <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-sm">
           <span className="text-xs font-semibold uppercase tracking-wider text-ink-700">
             {t(dict, "dash.newEnquiries")}
@@ -143,12 +143,12 @@ export default async function MerchantHome() {
           <p className="nums mt-2 text-3xl font-extrabold text-ink-900">
             {newEnquiries ?? 0}
           </p>
-          <a
+          <Link
             href="/merchant/inbox"
             className="mt-2 block text-xs font-medium text-brass-700 hover:underline"
           >
             {t(dict, "dash.openInbox")}
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -204,12 +204,12 @@ export default async function MerchantHome() {
       <section className="rounded-2xl border border-line-200 bg-white p-6 shadow-sm">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink-900">{t(dict, "dash.todayTitle")}</h2>
-          <a
+          <Link
             href="/merchant/bookings"
             className="text-xs font-medium text-brass-700 hover:underline"
           >
             {t(dict, "dash.seeAll")}
-          </a>
+          </Link>
         </div>
 
         {todayBookings && todayBookings.length > 0 ? (

@@ -44,6 +44,19 @@ async function submitPayment(formData: FormData) {
   revalidatePath("/merchant/billing");
 }
 
+async function verifySubscription(formData: FormData) {
+  "use server";
+  const subId = String(formData.get("sub_id") || "");
+  const approve = formData.get("approve") === "1";
+  if (!subId) return;
+  const supabase = await createClient();
+  await supabase.rpc("admin_set_verification", {
+    p_sub: subId,
+    p_approve: approve,
+  });
+  revalidatePath("/merchant/billing");
+}
+
 export default async function BillingPage({
   searchParams,
 }: {
@@ -66,6 +79,26 @@ export default async function BillingPage({
   const currentSub = subs?.find((s) => s.status === "active" && s.verified) ?? null;
   const pendingSub = subs?.find((s) => s.status === "pending") ?? null;
   const selectedPlan = sp.plan || "growth";
+
+  // অ্যাডমিন যাচাই-কিউ (app_config.admin_email-গেটেড RPC)
+  const { data: isAdmin } = await supabase.rpc("admin_is_admin");
+  const { data: adminQueueData } = isAdmin
+    ? await supabase.rpc("admin_pending_list")
+    : { data: null };
+  const adminQueue = (adminQueueData ?? []) as Array<{
+    id: string;
+    merchant_name: string;
+    plan_id: string;
+    trx_id: string;
+    started_at: string;
+  }>;
+
+  // মেয়াদ ৭ দিনের মধ্যে শেষ হলে রিনিউ-নোটিশ
+   
+  const daysLeft = currentSub
+    // eslint-disable-next-line react-hooks/purity -- RSC: মেয়াদ-হিসাবে "এখন" দরকার (request-time)
+    ? Math.ceil((new Date(currentSub.expires_at).getTime() - Date.now()) / 86_400_000)
+    : null;
 
   const locale = await getLocale();
   const dict = getDict(locale);
@@ -103,6 +136,14 @@ export default async function BillingPage({
             <div className="rounded-xl border border-warn-500/40 bg-warn-500/10 px-4 py-2 text-sm text-warn-500">
               {t(dict, "bill.pendingNote1")} <strong>{pendingSub.trx_id}</strong>{" "}
               {t(dict, "bill.pendingNote2")}
+            </div>
+          ) : null}
+          {currentSub && daysLeft !== null && daysLeft <= 7 ? (
+            <div className="rounded-xl border border-warn-500/40 bg-warn-500/10 px-4 py-2 text-sm text-warn-500">
+              {t(dict, "bill.renewSoon")}{" "}
+              <a href="#payment" className="font-semibold underline">
+                {t(dict, "bill.renew")}
+              </a>
             </div>
           ) : null}
         </div>
@@ -162,6 +203,45 @@ export default async function BillingPage({
           );
         })}
       </div>
+
+      {/* অ্যাডমিন যাচাই-কিউ (শুধু admin_email-মালিক দেখবে) */}
+      {isAdmin && adminQueue && adminQueue.length > 0 ? (
+        <div className="rounded-2xl border border-line-200 bg-white p-6">
+          <h2 className="text-lg font-semibold text-ink-900">{t(dict, "bill.adminQueue")}</h2>
+          <p className="mt-1 text-sm text-ink-800">{t(dict, "bill.adminIntro")}</p>
+          <ul className="mt-4 divide-y divide-line-200">
+            {adminQueue.map((q) => (
+              <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="text-sm">
+                  <p className="font-medium text-ink-900">{q.merchant_name}</p>
+                  <p className="nums text-xs text-ink-700">
+                    {q.plan_id} · TrxID {q.trx_id}
+                  </p>
+                </div>
+                <form action={verifySubscription} className="flex items-center gap-2">
+                  <input type="hidden" name="sub_id" value={q.id} />
+                  <button
+                    type="submit"
+                    name="approve"
+                    value="1"
+                    className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-ok-500 px-3 text-sm font-medium text-white hover:opacity-90"
+                  >
+                    {t(dict, "bill.approve")}
+                  </button>
+                  <button
+                    type="submit"
+                    name="approve"
+                    value="0"
+                    className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-line-200 bg-white px-3 text-sm text-err-500 hover:bg-paper-100"
+                  >
+                    {t(dict, "bill.reject")}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {/* পেমেন্ট ও TrxID জমা ফর্ম */}
       <div id="payment" className="rounded-2xl border border-line-200 bg-white p-6">

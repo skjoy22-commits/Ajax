@@ -255,5 +255,13 @@
     "set.bookingTitle":  "Booking \u0026 policy settings",
     "set.bookingIntro":  "To change working hours, weekly holidays, slot length and advance-payment policy:",
     "set.goBooking":  "Go to booking settings →",
-    "common.brandMark":  "A"
+    "common.brandMark":  "A",
+    "bill.adminQueue":  "Admin: verification queue",
+    "bill.adminIntro":  "TrxID submissions awaiting verification.",
+    "bill.noPending":  "No pending submissions.",
+    "bill.approve":  "Approve (30 days)",
+    "bill.reject":  "Reject",
+    "bill.merchant":  "Merchant",
+    "bill.renewSoon":  "Your plan expires within 7 days — renew now to keep reminders running.",
+    "bill.renew":  "Renew now"
 }
