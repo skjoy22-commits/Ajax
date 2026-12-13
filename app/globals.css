@@ -1,67 +1,135 @@
 @import "tailwindcss";
 
 /* ============================================================
-   এজাক্স ডিজাইন-টোকেন — "কালি ও পিতল"
-   নিয়ম: এই ফাইলই রঙের একমাত্র উৎস; কম্পোনেন্টে হার্ডকোড রঙ নিষিদ্ধ
-   কনট্রাস্ট লক্ষ্য: WCAG AA (4.5:1 সাধারণ টেক্সট)
+   এজাক্স ডিজাইন-টোকেন — "Obsidian Ink & Polished Brass"
+   Linear / Raycast / Stripe ক্লাস আধুনিক মিনিমালিস্ট আর্কিটেকচার
+   নিয়ম: গভীর সারফেস ডেপথ, ১ পিক্সেল সাবটল বর্ডার, মেটালিক পিতল অ্যাকসেন্ট
+   কনট্রাস্ট লক্ষ্য: WCAG AA (4.5:1+) এবং OLED-অপ্টিমাইজড ডেপথ
    ============================================================ */
 
 :root {
-  /* কালি — গাঢ় কালি-সবুজ (AI-জোন/হেডার/প্রাইমারি টেক্সট) */
-  --ink-900: #0b1f1a;
-  --ink-800: #10312a;
-  --ink-700: #17453b;
+  /* কালি ও অবসিডিয়ান — ডিপ স্পেস লাক্সারি ডার্ক ক্যানভাস */
+  --canvas-bg: #080C0B;
+  --surface-elevated: #0E1412;
+  --surface-card: #131A17;
+  --surface-card-hover: #18221E;
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --surface-border-subtle: rgba(255, 255, 255, 0.05);
 
-  /* পিতল — সোনালি অ্যাকসেন্ট (বাটন, ফোকাস, হাইলাইট) */
+  --ink-950: #050807;
+  --ink-900: #080C0B;
+  --ink-850: #0E1412;
+  --ink-800: #131A17;
+  --ink-700: #1B2621;
+  --ink-600: #293B34;
+  --ink-500: #4B6358;
+  --ink-400: #71877D;
+
+  /* পিতল — জুয়েলারি মেটালিক অ্যাকসেন্ট */
   --brass-500: #c9a227;
-  --brass-700: #7a5e00;
-  --brass-400: #d9b84a;
-  --brass-100: #f7edd3;
+  --brass-400: #dfbe58;
+  --brass-300: #edd485;
+  --brass-600: #dfbe58;
+  --brass-700: #dfbe58;
+  --brass-100: rgba(201, 162, 39, 0.15);
 
-  /* কাগজ — হালকা পটভূমি (মূল অ্যাপ-স্ক্রিন) */
-  --paper-50: #faf8f2;
-  --paper-100: #f3efe4;
-  --line-200: #e4dfcf;
+  /* কাগজ ও টেক্সট কনট্রাস্ট */
+  --paper-50: #FAF8F2;
+  --paper-100: #121915;
+  --paper-200: #17211D;
+  --line-200: rgba(255, 255, 255, 0.08);
+  --line-150: rgba(255, 255, 255, 0.05);
 
-  /* সেমান্টিক */
-  --ok-500: #1f9d6b;
-  --ok-600: #147a4f;
-  --warn-500: #d97706;
-  --err-500: #c2410c;
+  /* সেমান্টিক ইন্ডিকেটর */
+  --ok-500: #10b981;
+  --ok-600: #34d399;
+  --warn-500: #fbbf24;
+  --err-500: #f87171;
 }
 
 @theme inline {
+  --color-ink-950: var(--ink-950);
   --color-ink-900: var(--ink-900);
+  --color-ink-850: var(--ink-850);
   --color-ink-800: var(--ink-800);
   --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-500: var(--ink-500);
+  --color-ink-400: var(--ink-400);
+
   --color-brass-500: var(--brass-500);
-  --color-brass-700: var(--brass-700);
   --color-brass-400: var(--brass-400);
+  --color-brass-300: var(--brass-300);
+  --color-brass-600: var(--brass-600);
+  --color-brass-700: var(--brass-700);
   --color-brass-100: var(--brass-100);
+
   --color-paper-50: var(--paper-50);
   --color-paper-100: var(--paper-100);
+  --color-paper-200: var(--paper-200);
   --color-line-200: var(--line-200);
+  --color-line-150: var(--line-150);
+
   --color-ok-500: var(--ok-500);
   --color-ok-600: var(--ok-600);
   --color-warn-500: var(--warn-500);
   --color-err-500: var(--err-500);
+
   --font-bangla: var(--font-hind-siliguri);
   --font-latin: var(--font-inter);
 }
 
-/* বাংলা-টাইপোগ্রাফি নিয়ম: পড়ার আরাম (লাইন-হাইট 1.7) + সংখ্যা tabular */
+/* গ্লোবাল বেস ও টাইপোগ্রাফি */
 html {
-  line-height: 1.7;
+  line-height: 1.6;
+  background-color: #080C0B;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--paper-50);
-  color: var(--ink-900);
-  font-family: var(--font-hind-siliguri), var(--font-inter), system-ui, sans-serif;
+  background-color: #080C0B;
+  color: #F3F4F6;
+  font-family: var(--font-hind-siliguri), var(--font-inter), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .nums {
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* কাস্টম প্রিমিয়াম ক্লাসেস */
+.obsidian-card {
+  background: linear-gradient(180deg, rgba(19, 26, 23, 0.85) 0%, rgba(13, 18, 15, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.obsidian-card:hover {
+  border-color: rgba(201, 162, 39, 0.3);
+  box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.6), 0 0 20px -2px rgba(201, 162, 39, 0.08);
+}
+
+.metallic-brass-btn {
+  background: linear-gradient(135deg, #ECC94B 0%, #C9A227 100%);
+  color: #080C0B;
+  font-weight: 700;
+  box-shadow: 0 2px 10px -1px rgba(201, 162, 39, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.3);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.metallic-brass-btn:hover {
+  background: linear-gradient(135deg, #F6E05E 0%, #D4AE33 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px -1px rgba(201, 162, 39, 0.45);
+}
+
+.metallic-brass-btn:active {
+  transform: translateY(0);
 }
 
 /* ফোকাস-রিং: পিতল, দৃশ্যমান (কীবোর্ড-ব্যবহারকারীর জন্য) */
@@ -70,3 +138,145 @@ body {
   outline-offset: 2px;
 }
 
+/* আল্ট্রা-স্লিক মিনিমাল স্ক্রোলবার */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 162, 39, 0.4);
+}
+
+/* ============================================================
+   মার্চেন্ট ড্যাশবোর্ড গ্লোবাল ডার্ক লাক্সারি ইউনিফিকেশন:
+   সমস্ত বিদ্যমান কম্পোনেন্ট ও টেবিলকে নির্বিঘ্নে ডার্ক গ্লাসে রূপান্তর
+   ============================================================ */
+.merchant-workspace {
+  --ink-950: #FFFFFF;
+  --ink-900: #F9FAFB;
+  --ink-850: #F3F4F6;
+  --ink-800: #E5E7EB;
+  --ink-700: #D1D5DB;
+  --ink-600: #9CA3AF;
+  --ink-500: #9CA3AF;
+  --ink-400: #9CA3AF;
+  --paper-50: #FAF8F2;
+  --paper-100: #E5E7EB;
+  --paper-200: #D1D5DB;
+  --brass-700: #DFBE58;
+  --brass-800: #DFBE58;
+}
+
+.merchant-workspace h1,
+.merchant-workspace h2,
+.merchant-workspace h3,
+.merchant-workspace h4 {
+  color: #FFFFFF !important;
+}
+
+.merchant-workspace [class*="text-ink-900"],
+.merchant-workspace [class*="text-ink-850"],
+.merchant-workspace .text-ink-900 {
+  color: #FFFFFF !important;
+}
+
+.merchant-workspace [class*="text-ink-800"],
+.merchant-workspace .text-ink-800 {
+  color: #F9FAFB !important;
+}
+
+.merchant-workspace [class*="text-ink-700"],
+.merchant-workspace .text-ink-700 {
+  color: #E5E7EB !important;
+}
+
+.merchant-workspace [class*="text-ink-600"],
+.merchant-workspace .text-ink-600 {
+  color: #D1D5DB !important;
+}
+
+.merchant-workspace [class*="text-ink-500"],
+.merchant-workspace [class*="text-ink-400"],
+.merchant-workspace .text-ink-500 {
+  color: #9CA3AF !important;
+}
+
+.merchant-workspace [class*="text-paper-100"],
+.merchant-workspace [class*="text-paper-200"],
+.merchant-workspace .text-paper-100 {
+  color: #E5E7EB !important;
+}
+
+.merchant-workspace [class*="text-paper-50"] {
+  color: #FFFFFF !important;
+}
+
+.merchant-workspace .text-brass-700 {
+  color: #DFBE58 !important;
+}
+
+.merchant-workspace .bg-ink-900 {
+  background-color: #16201B !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.merchant-workspace .bg-white {
+  background-color: #121915 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #F3F4F6 !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+.merchant-workspace .bg-paper-50 {
+  background-color: #080C0B !important;
+  color: #F3F4F6 !important;
+}
+
+.merchant-workspace .bg-paper-100 {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  color: #E5E7EB !important;
+}
+
+.merchant-workspace .border-line-200 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.merchant-workspace .divide-line-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.merchant-workspace .divide-line-150 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.merchant-workspace input,
+.merchant-workspace select,
+.merchant-workspace textarea {
+  background-color: #080C0B !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+}
+
+.merchant-workspace input::placeholder,
+.merchant-workspace textarea::placeholder {
+  color: #6B7280 !important;
+}
+
+.merchant-workspace table thead {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  color: #9CA3AF !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.merchant-workspace table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+}

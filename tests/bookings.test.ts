@@ -22,6 +22,11 @@ describe("booking status transitions", () => {
     expect(TRANSITIONS.done).toHaveLength(0);
     expect(canTransition("done", "cancelled")).toBe(false);
   });
+  it("confirmed → no_show allowed and no_show is terminal", () => {
+    expect(canTransition("confirmed", "no_show")).toBe(true);
+    expect(TRANSITIONS.no_show).toHaveLength(0);
+    expect(canTransition("no_show", "confirmed")).toBe(false);
+  });
   it("unknown from-state rejected", () => {
     expect(canTransition("bogus", "done")).toBe(false);
   });

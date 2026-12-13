@@ -30,9 +30,9 @@ test.describe("CUJ 2: গ্রাহকের পাবলিক বুকি�
     await page.fill("input[name='phone']", "01811111111");
     await page.fill("textarea[name='body']", "আপনাদের ব্রাইডাল মেকআপের প্যাকেজ সম্পর্কে জানতে চাই।");
 
-    await page.click("button[type='submit']");
+    await page.locator("main button[type='submit']").click();
 
     // সফল বার্তা
-    await expect(page.getByText("Sent ✓")).toBeVisible();
+    await expect(page.getByText(/Sent ✓|পাঠানো/)).toBeVisible();
   });
 });

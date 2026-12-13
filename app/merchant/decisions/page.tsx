@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { NudgesPanel } from "./nudges-panel";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -88,25 +89,25 @@ export default async function DecisionsPage({
   const il = intlLocale(locale);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="max-w-4xl space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-line-200 pb-4">
         <div>
-          <h1 className="text-xl font-semibold text-ink-900">
-            {t(dict, "dec.title")}
-          </h1>
-          <p className="text-sm text-ink-800">
-            {t(dict, "dec.intro")}
-          </p>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-2 w-2 rounded-full bg-brass-500 animate-pulse" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-600">AI Supervision</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900">{t(dict, "dec.title")}</h1>
+          <p className="text-xs text-ink-700">{t(dict, "dec.intro")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="inline-flex rounded-xl bg-paper-100 p-1 border border-line-200">
           {["waiting", "answered", "deferred", "all"].map((f) => (
             <a
               key={f}
               href={`/merchant/decisions?filter=${f}`}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 filter === f
-                  ? "bg-ink-900 text-paper-50"
-                  : "border border-line-200 bg-white text-ink-900 hover:bg-paper-100"
+                  ? "bg-ink-900 text-paper-50 font-semibold shadow-xs"
+                  : "text-ink-700 hover:text-ink-900"
               }`}
             >
               {f === "waiting"
@@ -120,6 +121,8 @@ export default async function DecisionsPage({
           ))}
         </div>
       </div>
+
+      <NudgesPanel />
 
       <div className="space-y-4">
         {rows.length === 0 ? (

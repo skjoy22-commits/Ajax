@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { AnalyticsScripts } from "@/components/analytics-scripts";
+import LanguageSwitcher from "@/components/language-switcher";
 
 async function submitEnquiry(formData: FormData) {
   "use server";
@@ -17,6 +19,8 @@ async function submitEnquiry(formData: FormData) {
     redirect(`/e/${slug}?err=${data?.error ?? error?.message ?? "failed"}`);
   redirect(`/e/${slug}?sent=1`);
 }
+
+export const instant = false;
 
 export default async function EnquiryPage({
   params,
@@ -36,67 +40,174 @@ export default async function EnquiryPage({
     .eq("slug", slug)
     .maybeSingle();
 
-  if (!merchant) redirect("/404");
+  if (!merchant) notFound();
 
   const { data: services } = await supabase
     .from("public_services")
     .select("id, name")
     .eq("merchant_id", merchant.id);
 
+  const { data: addons } = await supabase
+    .from("merchant_addons")
+    .select("meta_pixel_id, gtm_id")
+    .eq("merchant_id", merchant.id)
+    .maybeSingle();
+
+  const brandInitial = merchant.name ? merchant.name.trim().charAt(0).toUpperCase() : "A";
+
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      {sp.sent ? (
-        <div role="alert" className="rounded-2xl border border-ok-500/40 bg-ok-500/10 p-6">
-          <p className="font-semibold text-ok-600">{t(dict, "enq.sentTitle")}</p>
-          <p className="mt-1 text-sm text-ink-900">
-            {t(dict, "enq.sentBody")}
-          </p>
+    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
+      <AnalyticsScripts
+        metaPixelId={addons?.meta_pixel_id}
+        gtmId={addons?.gtm_id}
+      />
+
+      {/* Top Header */}
+      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 py-3">
+        <div className="max-w-xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-400 to-brass-600 text-sm font-black text-ink-950 shadow-md shadow-brass-500/20">
+              {brandInitial}
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-white text-base leading-tight tracking-tight">
+                  {merchant.name}
+                </span>
+                <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Verified
+                </span>
+              </div>
+              <span className="text-[11px] text-zinc-400 block mt-0.5">
+                {t(dict, "enq.suffix")} · Direct Response
+              </span>
+            </div>
+          </div>
+          <LanguageSwitcher />
         </div>
-      ) : (
-        <div className="rounded-2xl border border-line-200 bg-white p-6">
-          <h1 className="text-xl font-semibold text-ink-900">
-            {merchant.name} — {t(dict, "enq.suffix")}
-          </h1>
-          <form action={submitEnquiry} className="mt-5 space-y-4">
-            <input type="hidden" name="slug" value={slug} />
-            <div>
-              <label htmlFor="name" className="text-sm font-medium text-ink-900">
-                {t(dict, "enq.nameLabel")}
-              </label>
-              <input id="name" name="name" required className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900" />
+      </header>
+
+      {/* Main Container */}
+      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-8 space-y-6">
+        {sp.sent ? (
+          <div role="alert" className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 backdrop-blur-md shadow-2xl text-center space-y-3">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 text-2xl font-bold">
+              ✓
+            </span>
+            <h2 className="font-bold text-emerald-400 text-lg">
+              {t(dict, "enq.sentTitle")}
+            </h2>
+            <p className="text-sm text-zinc-300 max-w-md mx-auto leading-relaxed">
+              {t(dict, "enq.sentBody")}
+            </p>
+            <div className="pt-2">
+              <a
+                href={`/e/${slug}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs font-semibold transition"
+              >
+                ← Send another message
+              </a>
             </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#121915]/90 p-6 sm:p-7 backdrop-blur-xl shadow-2xl space-y-5">
             <div>
-              <label htmlFor="phone" className="text-sm font-medium text-ink-900">
-                {t(dict, "enq.phoneLabel")}
-              </label>
-              <input id="phone" name="phone" inputMode="tel" required placeholder="01XXXXXXXXX" className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900" />
+              <h1 className="text-xl font-bold text-white tracking-tight">
+                {merchant.name} — {t(dict, "enq.suffix")}
+              </h1>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                Leave your requirements or questions below. Our team will get back to you promptly.
+              </p>
             </div>
-            <div>
-              <label htmlFor="service" className="text-sm font-medium text-ink-900">
-                {t(dict, "enq.serviceOptional")}
-              </label>
-              <select id="service" name="service" className="min-h-11 mt-1 w-full rounded-lg border border-line-200 bg-white px-3 text-ink-900">
-                <option value="">{t(dict, "enq.selectPh")}</option>
-                {(services ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
+
+            <form action={submitEnquiry} className="space-y-4">
+              <input type="hidden" name="slug" value={slug} />
+
+              <div>
+                <label htmlFor="name" className="text-xs font-semibold text-zinc-300 uppercase tracking-wider block mb-1.5">
+                  {t(dict, "enq.nameLabel")}
+                </label>
+                <input
+                  id="name"
+                  name="name"
+                  required
+                  placeholder="e.g. Farhana Ahmed"
+                  className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="phone" className="text-xs font-semibold text-zinc-300 uppercase tracking-wider block mb-1.5">
+                  {t(dict, "enq.phoneLabel")}
+                </label>
+                <input
+                  id="phone"
+                  name="phone"
+                  inputMode="tel"
+                  required
+                  placeholder="01XXXXXXXXX"
+                  className="min-h-11 nums w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="service" className="text-xs font-semibold text-zinc-300 uppercase tracking-wider block mb-1.5">
+                  {t(dict, "enq.serviceOptional")}
+                </label>
+                <select
+                  id="service"
+                  name="service"
+                  className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#0E1412] px-3.5 py-2.5 text-sm text-white focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all cursor-pointer"
+                >
+                  <option value="" className="bg-[#0E1412] text-zinc-400">
+                    {t(dict, "enq.selectPh")}
                   </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="body" className="text-sm font-medium text-ink-900">
-                {t(dict, "enq.messageLabel")}
-              </label>
-              <textarea id="body" name="body" required rows={4} className="mt-1 w-full rounded-lg border border-line-200 px-3 py-2 text-ink-900" />
-            </div>
-            {sp.err ? <p className="text-sm text-err-500">{t(dict, "enq.err")}</p> : null}
-            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
-              {t(dict, "enq.send")}
-            </button>
-          </form>
-        </div>
-      )}
-    </main>
+                  {(services ?? []).map((s) => (
+                    <option key={s.id} value={s.id} className="bg-[#0E1412] text-white">
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="body" className="text-xs font-semibold text-zinc-300 uppercase tracking-wider block mb-1.5">
+                  {t(dict, "enq.messageLabel")}
+                </label>
+                <textarea
+                  id="body"
+                  name="body"
+                  required
+                  rows={4}
+                  placeholder="Please describe what you are looking for..."
+                  className="w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
+                />
+              </div>
+
+              {sp.err ? (
+                <p className="text-xs font-medium text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5">
+                  {t(dict, "enq.err")}
+                </p>
+              ) : null}
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="metallic-brass-btn w-full py-3.5 rounded-xl text-ink-950 font-black text-sm tracking-wide shadow-lg shadow-brass-500/25 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>{t(dict, "enq.send")}</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <footer className="text-center py-6 text-xs text-zinc-400 space-y-1">
+          <p>Powered by <span className="font-bold text-zinc-400">ajax</span> · Service Business Cloud</p>
+        </footer>
+      </main>
+    </div>
   );
 }

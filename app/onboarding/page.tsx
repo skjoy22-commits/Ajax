@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 
 async function createMerchant(formData: FormData) {
   "use server";
@@ -12,10 +13,13 @@ async function createMerchant(formData: FormData) {
   if (!user?.email) redirect("/login");
 
   const name = String(formData.get("name") || "").trim();
+  const businessType = String(formData.get("business_type") || "general_service").trim();
   const service = String(formData.get("service") || "").trim();
   const price = Number(formData.get("price") || 0);
   const duration = Number(formData.get("duration") || 60);
-  if (!name || !service || price <= 0) redirect("/onboarding?err=missing");
+  const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
+
+  if (!name || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
 
   const slug =
     name
@@ -26,19 +30,50 @@ async function createMerchant(formData: FormData) {
 
   const { data: merch, error: mErr } = await supabase
     .from("merchants")
-    .insert({ owner_email: user.email.toLowerCase(), name, slug })
+    .insert({
+      owner_email: user.email.toLowerCase(),
+      name,
+      slug,
+      business_type: businessType,
+      advance_percent: template?.rules?.advance_percent ?? 0,
+      cancel_policy: template?.rules?.cancel_policy ?? "",
+    })
     .select("id")
     .single();
   if (mErr) redirect(`/onboarding?err=${encodeURIComponent(mErr.message)}`);
 
-  const { error: sErr } = await supabase.from("services").insert({
-    merchant_id: merch!.id,
-    name: service,
-    price_mode: "fixed",
-    price_min: price,
-    duration_min: duration,
-  });
-  if (sErr) redirect(`/onboarding?err=${encodeURIComponent(sErr.message)}`);
+  const servicesToInsert: Array<Record<string, unknown>> = [];
+  if (template) {
+    for (const s of template.services) {
+      servicesToInsert.push({
+        merchant_id: merch!.id,
+        name: s.name.en,
+        price_mode: s.price_mode,
+        price_min: s.price_min,
+        price_max: s.price_max ?? null,
+        duration_min: s.duration_min,
+      });
+    }
+  }
+  if (service && price > 0) {
+    const alreadyExists = servicesToInsert.some(
+      (s) => String(s.name).toLowerCase() === service.toLowerCase()
+    );
+    if (!alreadyExists) {
+      servicesToInsert.unshift({
+        merchant_id: merch!.id,
+        name: service,
+        price_mode: "fixed",
+        price_min: price,
+        duration_min: duration,
+      });
+    }
+  }
+
+  if (servicesToInsert.length > 0) {
+    const { error: sErr } = await supabase.from("services").insert(servicesToInsert);
+    if (sErr) redirect(`/onboarding?err=${encodeURIComponent(sErr.message)}`);
+  }
 
   const { error: hErr } = await supabase.from("booking_hours").insert(
     [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
@@ -54,6 +89,8 @@ async function createMerchant(formData: FormData) {
   redirect("/merchant");
 }
 
+export const instant = false;
+
 export default async function OnboardingPage({
   searchParams,
 }: {
@@ -63,17 +100,51 @@ export default async function OnboardingPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl border border-line-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold text-ink-900">
+    <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-7 shadow-2xl backdrop-blur-2xl">
+        <div className="mb-6 flex items-center justify-between border-b border-white/[0.08] pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-lg font-black text-ink-950 shadow-sm shadow-brass-500/20">
+              এ
+            </span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl font-bold tracking-tight text-white">এজাক্স</span>
+              <span className="text-[10px] font-bold text-brass-400 uppercase tracking-widest">SETUP</span>
+            </div>
+          </div>
+          <span className="text-[11px] font-medium text-zinc-500">Step 1 of 1</span>
+        </div>
+
+        <h1 className="text-lg font-bold text-white tracking-tight">
           {t(dict, "ob.title")}
         </h1>
-        <p className="mt-1 text-sm text-ink-800">
+        <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
           {t(dict, "ob.intro")}
         </p>
         <form action={createMerchant} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="name" className="text-sm font-medium text-ink-900">
+            <label htmlFor="business_type" className="text-xs font-semibold text-zinc-300 block mb-1">
+              {locale === "bn" ? "আপনার সার্ভিসের ধরন নির্বাচন করুন" : "Your Service / Business Type"}
+            </label>
+            <select
+              id="business_type"
+              name="business_type"
+              required
+              defaultValue="beauty_parlour"
+              className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500"
+            >
+              {BUSINESS_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {locale === "bn" ? `${tpl.name.bn} (${tpl.name.en})` : tpl.name.en}
+                </option>
+              ))}
+              <option value="general_service">
+                {locale === "bn" ? "অন্যান্য সার্ভিস ব্যবসা" : "Other Service Business"}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="name" className="text-xs font-semibold text-zinc-300 block mb-1">
               {t(dict, "ob.nameLabel")}
             </label>
             <input
@@ -81,11 +152,11 @@ export default async function OnboardingPage({
               name="name"
               required
               placeholder={t(dict, "ob.namePh")}
-              className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
+              className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
             />
           </div>
           <div>
-            <label htmlFor="service" className="text-sm font-medium text-ink-900">
+            <label htmlFor="service" className="text-xs font-semibold text-zinc-300 block mb-1">
               {t(dict, "ob.serviceLabel")}
             </label>
             <input
@@ -93,12 +164,12 @@ export default async function OnboardingPage({
               name="service"
               required
               placeholder={t(dict, "ob.servicePh")}
-              className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
+              className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
             />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label htmlFor="price" className="text-sm font-medium text-ink-900">
+              <label htmlFor="price" className="text-xs font-semibold text-zinc-300 block mb-1">
                 {t(dict, "ob.priceLabel")}
               </label>
               <input
@@ -108,11 +179,11 @@ export default async function OnboardingPage({
                 min="1"
                 required
                 defaultValue="1500"
-                className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
+                className="min-h-11 nums w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500 font-mono"
               />
             </div>
             <div className="flex-1">
-              <label htmlFor="duration" className="text-sm font-medium text-ink-900">
+              <label htmlFor="duration" className="text-xs font-semibold text-zinc-300 block mb-1">
                 {t(dict, "ob.durationLabel")}
               </label>
               <input
@@ -122,12 +193,12 @@ export default async function OnboardingPage({
                 min="15"
                 step="15"
                 defaultValue="60"
-                className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
+                className="min-h-11 nums w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500 font-mono"
               />
             </div>
           </div>
-          {sp.err ? <p className="text-sm text-err-500">{sp.err === "missing" ? t(dict, "ob.errMissing") : sp.err}</p> : null}
-          <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400">
+          {sp.err ? <p className="text-xs text-rose-400">{sp.err === "missing" ? t(dict, "ob.errMissing") : sp.err}</p> : null}
+          <button className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]">
             {t(dict, "ob.create")}
           </button>
         </form>

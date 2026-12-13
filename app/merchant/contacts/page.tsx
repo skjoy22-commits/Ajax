@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
 
 export default async function ContactsPage() {
@@ -25,23 +26,84 @@ export default async function ContactsPage() {
   const dict = getDict(locale);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-ink-900">
-        {t(dict, "ct.title")} ({customers?.length ?? 0})
-      </h1>
-      <ul className="divide-y divide-line-200 rounded-2xl border border-line-200 bg-white">
-        {(customers ?? []).map((c) => (
-          <li key={c.phone} className="flex items-center justify-between px-4 py-3">
-            <span className="text-ink-900">{c.name}</span>
-            <span className="nums text-sm text-ink-800">{c.phone}</span>
-          </li>
-        ))}
-        {!customers?.length ? (
-          <li className="px-4 py-6 text-sm text-ink-800">
-            {t(dict, "ct.empty")}
-          </li>
-        ) : null}
-      </ul>
+    <div className="space-y-6">
+      {/* Dakio Contacts tab bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line-200 pb-4">
+        <div>
+          <h1 className="text-xl font-bold text-ink-900">{t(dict, "ct.title")}</h1>
+          <p className="text-xs text-ink-700/80 mt-0.5">
+            Your client directory, custom fields for Mitra questions, and shareable enquiry forms.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/merchant/contacts"
+            className="rounded-xl bg-ink-900 px-3.5 py-2 text-xs font-semibold text-paper-50 shadow-xs"
+          >
+            {t(dict, "contacts.all")} ({customers?.length ?? 0})
+          </Link>
+          <Link
+            href="/merchant/contacts/fields"
+            className="rounded-xl border border-line-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-800 hover:bg-paper-100 transition-colors"
+          >
+            {t(dict, "contacts.fields")}
+          </Link>
+          <Link
+            href="/merchant/contacts/enquiry"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brass-500/50 bg-brass-100/60 px-3.5 py-2 text-xs font-bold text-brass-700 hover:bg-brass-100 transition-colors"
+          >
+            <span>⚡ {t(dict, "contacts.enquiryForm")}</span>
+          </Link>
+        </div>
+      </div>
+
+      {customers && customers.length > 0 ? (
+        <div className="rounded-2xl border border-line-200 bg-white overflow-hidden shadow-xs">
+          <div className="px-6 py-4 border-b border-line-200 flex items-center justify-between bg-paper-50/50">
+            <span className="text-xs font-bold uppercase tracking-wider text-ink-700/70">Client</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-ink-700/70">Contact Info</span>
+          </div>
+          <div className="divide-y divide-line-200/80">
+            {customers.map((c) => (
+              <div
+                key={c.phone}
+                className="flex items-center justify-between px-6 py-4 hover:bg-paper-50/40 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-100 text-sm font-bold text-brass-700">
+                    {c.name.charAt(0).toUpperCase()}
+                  </span>
+                  <div>
+                    <span className="font-bold text-ink-900 text-sm block">{c.name}</span>
+                    <span className="text-[11px] text-ink-700/60">Client</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="nums font-bold text-ink-900 text-sm block">{c.phone}</span>
+                  <a
+                    href={`https://wa.me/88${c.phone.replace(/^0/, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] text-brass-700 hover:underline font-semibold"
+                  >
+                    WhatsApp Chat ↗
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-line-200 bg-white p-12 text-center text-ink-700/80 shadow-xs">
+          <p className="text-sm">{t(dict, "ct.empty")}</p>
+          <Link
+            href="/merchant/contacts/enquiry"
+            className="mt-3 inline-block text-xs font-bold text-brass-700 hover:underline"
+          >
+            Share your enquiry link to get contacts →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

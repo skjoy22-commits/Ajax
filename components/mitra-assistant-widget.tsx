@@ -1,0 +1,331 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+interface MitraWidgetProps {
+  merchantName: string;
+  hasServices: boolean;
+  hasBookingHours: boolean;
+  hasContacts: boolean;
+}
+
+interface ChatMessage {
+  id: string;
+  sender: "user" | "mitra";
+  text: string;
+  time: string;
+  actionLink?: { href: string; label: string };
+}
+
+export function MitraAssistantWidget({
+  merchantName,
+  hasServices,
+  hasBookingHours,
+  hasContacts,
+}: MitraWidgetProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [tab, setTab] = useState<"chat" | "checklist">("chat");
+  const [inputMsg, setInputMsg] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+
+  const steps = [
+    {
+      id: "services",
+      title: "Set up services and prices",
+      done: hasServices,
+      href: "/merchant/services/setup",
+      tip: "Apply ready templates for parlours, salons, clinics or coaching.",
+    },
+    {
+      id: "hours",
+      title: "Set working days & hours",
+      done: hasBookingHours,
+      href: "/merchant/booking-settings",
+      tip: "Clients only see free slots during your opening hours.",
+    },
+    {
+      id: "enquiry",
+      title: "Share your booking link / QR",
+      done: hasContacts,
+      href: "/merchant/contacts/enquiry",
+      tip: "Put the link on Facebook/WhatsApp to receive bookings automatically.",
+    },
+  ];
+
+  const completedCount = steps.filter((s) => s.done).length;
+
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "m-0",
+      sender: "mitra",
+      text: `Hello! I am Mitra, your business AI CEO on duty. How can I help grow ${merchantName} today?`,
+      time: "Just now",
+      actionLink: { href: "/merchant/decisions", label: "View Pending Decisions →" },
+    },
+  ]);
+
+  const quickPrompts = [
+    { label: "Today's Schedule", query: "Check today's bookings schedule" },
+    { label: "Create Promo", query: "Draft an urgent weekend promo offer" },
+    { label: "15% Share Model", query: "Explain the 15% revenue share model" },
+    { label: "Record Cash", query: "How do I record a cash expense in accounting?" },
+  ];
+
+  const handleSend = async (textToSend?: string) => {
+    const text = (textToSend || inputMsg).trim();
+    if (!text) return;
+
+    const userMsg: ChatMessage = {
+      id: "usr-" + Date.now(),
+      sender: "user",
+      text,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    if (!textToSend) setInputMsg("");
+    setIsTyping(true);
+
+    try {
+      const res = await fetch("/api/merchant/mitra/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+
+      const data = res.ok ? await res.json() : null;
+      const botReply: ChatMessage = {
+        id: "bot-" + Date.now(),
+        sender: "mitra",
+        text:
+          data?.reply ??
+          `I have logged your request: "${text}". Check your Bookings or Decisions desk for details.`,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        actionLink: data?.actionLink,
+      };
+      setMessages((prev) => [...prev, botReply]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: "bot-" + Date.now(),
+          sender: "mitra",
+          text: "Network error reaching Mitra. Please try again.",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Floating Toggle Button (Screenshot 89/90 bottom-right) */}
+      <aside aria-label="Mitra AI Assistant" className="fixed bottom-6 right-6 z-40">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={isOpen}
+          className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-gradient-to-tr from-brass-500 to-brass-400 text-ink-950 shadow-2xl transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-brass-500/40 border-2 border-brass-300"
+          title="Mitra AI Assistant"
+        >
+          {isOpen ? (
+            <span className="text-xl font-black">✕</span>
+          ) : (
+            <div className="relative flex items-center justify-center">
+              <span className="text-xl">✨</span>
+              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-black text-[10px] font-bold text-brass-400 border border-brass-500/60">
+                1
+              </span>
+            </div>
+          )}
+        </button>
+      </aside>
+
+      {/* Floating Drawer / Widget Overlay - Luxury Obsidian & Brass */}
+      {isOpen && (
+        <div className="fixed bottom-24 right-6 z-40 w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-white/[0.12] bg-[#121915]/95 backdrop-blur-xl p-4 shadow-2xl animate-in fade-in slide-in-from-bottom-4 flex flex-col max-h-[580px]">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-brass-500 to-brass-400 text-xs font-black text-ink-950 shadow-sm">
+                ম
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+                  <span>Mitra AI CEO</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-brass-500/20 text-brass-300 font-mono">
+                    24/7 Live
+                  </span>
+                </h3>
+                <p className="text-[11px] text-zinc-400">{merchantName}</p>
+              </div>
+            </div>
+
+            {/* Tab switch */}
+            <div className="flex rounded-lg bg-black/40 border border-white/[0.08] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setTab("chat")}
+                className={`px-2.5 py-1 rounded-md font-semibold transition ${tab === "chat"
+                    ? "bg-brass-500 text-ink-950 shadow-sm"
+                    : "text-zinc-400 hover:text-white"
+                  }`}
+              >
+                Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("checklist")}
+                className={`px-2.5 py-1 rounded-md font-semibold transition flex items-center gap-1 ${tab === "checklist"
+                    ? "bg-brass-500 text-ink-950 shadow-sm"
+                    : "text-zinc-400 hover:text-white"
+                  }`}
+              >
+                <span>Setup</span>
+                <span className="text-[9px] px-1 rounded-full bg-white/20">
+                  {completedCount}/3
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Body */}
+          {tab === "chat" ? (
+            <div className="flex-1 flex flex-col min-h-0 pt-3">
+              {/* Message list */}
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
+                {messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col ${m.sender === "user" ? "items-end" : "items-start"
+                      }`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${m.sender === "user"
+                          ? "bg-brass-500 text-ink-950 font-medium rounded-br-none"
+                          : "bg-white/[0.06] border border-white/[0.08] text-zinc-200 rounded-bl-none shadow-sm"
+                        }`}
+                    >
+                      <p>{m.text}</p>
+                      {m.actionLink && (
+                        <Link
+                          href={m.actionLink.href}
+                          onClick={() => setIsOpen(false)}
+                          className="mt-2 block font-bold text-brass-400 hover:underline text-[11px]"
+                        >
+                          {m.actionLink.label}
+                        </Link>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-zinc-400 mt-1 px-1">
+                      {m.time}
+                    </span>
+                  </div>
+                ))}
+
+                {isTyping && (
+                  <div className="flex items-center gap-1.5 text-xs text-brass-400 bg-white/[0.04] border border-white/[0.06] rounded-xl px-3 py-2 w-max">
+                    <span className="animate-spin text-[10px]">⚙️</span>
+                    <span>Mitra AI is formulating advice...</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Prompts */}
+              <div className="pt-2 pb-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Suggested Prompts:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickPrompts.map((qp) => (
+                    <button
+                      key={qp.label}
+                      type="button"
+                      onClick={() => handleSend(qp.query)}
+                      className="text-[11px] px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition cursor-pointer"
+                    >
+                      {qp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Input Form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSend();
+                }}
+                className="pt-2 border-t border-white/[0.08] flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={inputMsg}
+                  onChange={(e) => setInputMsg(e.target.value)}
+                  placeholder="Ask Mitra AI anything about your store..."
+                  className="flex-1 rounded-xl border border-white/[0.12] bg-black/50 px-3 py-2 text-xs text-white placeholder-zinc-400 focus:border-brass-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputMsg.trim()}
+                  className="px-3.5 py-2 rounded-xl bg-brass-500 hover:bg-brass-400 disabled:opacity-40 text-ink-950 font-bold text-xs transition cursor-pointer"
+                >
+                  Send
+                </button>
+              </form>
+            </div>
+          ) : (
+            /* Setup Checklist Tab */
+            <div className="mt-3 space-y-2.5 overflow-y-auto">
+              <p className="text-xs text-zinc-300 font-medium">
+                Guide your store to full autopilot:
+              </p>
+
+              {steps.map((step, idx) => (
+                <Link
+                  key={step.id}
+                  href={step.href}
+                  onClick={() => setIsOpen(false)}
+                  className={`block rounded-xl border p-3 transition-colors ${step.done
+                      ? "border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10"
+                      : "border-white/[0.08] bg-white/[0.03] hover:border-brass-500/40 hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">
+                      {idx + 1}. {step.title}
+                    </span>
+                    {step.done ? (
+                      <span className="text-xs font-bold text-emerald-400">
+                        ✓ Done
+                      </span>
+                    ) : (
+                      <span className="text-xs font-bold text-brass-400">
+                        Start →
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-zinc-400">{step.tip}</p>
+                </Link>
+              ))}
+
+              <div className="mt-4 border-t border-white/[0.08] pt-3 flex items-center justify-between text-[11px] text-zinc-400">
+                <Link
+                  href="/merchant/support"
+                  onClick={() => setIsOpen(false)}
+                  className="text-brass-400 hover:underline"
+                >
+                  Need help? Contact support
+                </Link>
+                <span className="font-mono text-[10px] text-zinc-400">PDPA-2026 safe</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

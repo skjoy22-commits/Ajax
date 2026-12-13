@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { MitraAssistantWidget } from "@/components/mitra-assistant-widget";
+import { MerchantSidebar } from "@/components/merchant-sidebar";
+import { provisionMerchantForUser } from "@/lib/merchant-provision";
 
 export default async function MerchantLayout({
   children,
@@ -13,67 +17,128 @@ export default async function MerchantLayout({
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
 
-  const { data: merchant } = await supabase
+  const { data: merchants, error: mError } = await supabase
     .from("merchants")
     .select("id, name, slug")
     .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
+    .order("created_at", { ascending: true });
 
-  if (!merchant) redirect("/onboarding");
+  if (mError) {
+    console.error("MerchantLayout query error:", mError);
+  }
+
+  let merchantList = merchants ?? [];
+  if (merchantList.length === 0) {
+    const { data: staffRows } = await supabase
+      .from("staff_members")
+      .select("merchant_id, merchants(id, name, slug)")
+      .eq("email", user.email.toLowerCase())
+      .eq("active", true);
+
+    const staffMerchants = (staffRows ?? [])
+      .map((r: Record<string, unknown>) =>
+        Array.isArray(r.merchants) ? r.merchants[0] : r.merchants
+      )
+      .filter(Boolean) as Array<{ id: string; name: string; slug: string }>;
+
+    if (staffMerchants.length === 0) {
+      const metaName = user.user_metadata?.business_name;
+      const metaType = user.user_metadata?.business_type;
+      if (typeof metaName === "string" && metaName.trim()) {
+        const provisioned = await provisionMerchantForUser(supabase, {
+          ownerEmail: user.email,
+          businessName: metaName,
+          businessType: typeof metaType === "string" ? metaType : "general_service",
+        });
+        if (provisioned.merchant) {
+          merchantList = [provisioned.merchant];
+        } else {
+          redirect("/onboarding");
+        }
+      } else {
+        redirect("/onboarding");
+      }
+    } else {
+      merchantList = staffMerchants;
+    }
+  }
+
+  const cookieStore = await cookies();
+  const activeMerchantId = cookieStore.get("ajax_active_merchant")?.value;
+  const merchant =
+    merchantList.find((m) => m.id === activeMerchantId) || merchantList[0];
+
+  // Readiness metrics for Mitra Assistant and Sidebar
+  const [
+    { count: servicesCount },
+    { count: hoursCount },
+    { count: contactsCount },
+  ] = await Promise.all([
+    supabase.from("services").select("id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
+    supabase.from("booking_hours").select("merchant_id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
+  ]);
 
   const locale = await getLocale();
   const dict = getDict(locale);
 
-  const nav = [
-    { href: "/merchant", label: t(dict, "nav.home") },
-    { href: "/merchant/services", label: t(dict, "nav.services") },
-    { href: "/merchant/bookings", label: t(dict, "nav.bookings") },
-    { href: "/merchant/inbox", label: t(dict, "nav.inbox") },
-    { href: "/merchant/decisions", label: t(dict, "nav.decisions") },
-    { href: "/merchant/contacts", label: t(dict, "nav.contacts") },
-    { href: "/merchant/billing", label: t(dict, "nav.billing") },
-    { href: "/merchant/booking-settings", label: t(dict, "nav.bookingSettings") },
-    { href: "/merchant/settings", label: t(dict, "nav.settings") },
-  ];
+  async function handleSignOut() {
+    "use server";
+    const sb = await createClient();
+    await sb.auth.signOut();
+    redirect("/login");
+  }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="bg-ink-900 text-paper-50">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brass-500 text-sm font-bold text-ink-900">
-              {t(dict, "common.brandMark")}
+    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex selection:bg-brass-500/30 selection:text-brass-300 merchant-workspace">
+      {/* Left Sidebar */}
+      <MerchantSidebar
+        currentMerchant={merchant}
+        merchants={merchantList}
+        brandMark={t(dict, "common.brandMark")}
+        dict={dict}
+        servicesCount={servicesCount ?? 0}
+        hoursCount={hoursCount ?? 0}
+        contactsCount={contactsCount ?? 0}
+        onSignOut={handleSignOut}
+      />
+
+      {/* Main Content Area offset by sidebar */}
+      <div className="flex-1 flex flex-col md:pl-64 min-w-0 transition-all bg-[#080C0B]">
+        {/* Top Header Breadcrumb / Store Bar */}
+        <header className="hidden md:flex sticky top-0 z-30 h-14 items-center justify-between border-b border-white/[0.08] bg-[#080C0B]/85 px-6 backdrop-blur-xl">
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Store:</span>
+            <span className="text-sm font-bold text-white tracking-tight">{merchant.name}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
             </span>
-            <span className="font-semibold">{merchant.name}</span>
           </div>
-          <form
-            action={async () => {
-              "use server";
-              const sb = await createClient();
-              await sb.auth.signOut();
-              redirect("/login");
-            }}
-          >
-            <button className="cursor-pointer rounded-lg border border-paper-50/30 px-3 py-1.5 text-sm hover:bg-white/10">
-              {t(dict, "nav.logout")}
-            </button>
-          </form>
-        </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2">
-          {nav.map((n) => (
+          <div className="flex items-center gap-2">
             <a
-              key={n.href}
-              href={n.href}
-              className="inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-lg px-3 text-sm hover:bg-white/10"
+              href={`/b/${merchant.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] hover:border-brass-500/40 transition-all shadow-xs"
             >
-              {n.label}
+              <span>{t(dict, "dash.preview") || "View Booking Link ↗"}</span>
             </a>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
-        {children}
-      </main>
+          </div>
+        </header>
+
+        {/* Content Body */}
+        <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
+          {children}
+        </main>
+      </div>
+
+      <MitraAssistantWidget
+        merchantName={merchant.name}
+        hasServices={(servicesCount ?? 0) > 0}
+        hasBookingHours={(hoursCount ?? 0) > 0}
+        hasContacts={(contactsCount ?? 0) > 0}
+      />
     </div>
   );
 }

@@ -51,19 +51,34 @@ export default async function BookingsPage({
   const { supabase, merchant } = await getMerchant();
   const date = sp.date ?? dayStr(0);
 
-  const { data: bookings } = await supabase
-    .from("bookings")
-    .select(
-      "id, start_at, end_at, status, advance_due, customers(name, phone), services(name)"
-    )
-    .eq("merchant_id", merchant.id)
-    .gte("start_at", date + "T00:00:00Z")
-    .lt("start_at", date + "T23:59:59Z")
-    .neq("status", "cancelled")
-    .order("start_at");
+  const [{ data: bookings }, { data: noShowRows }] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        "id, customer_id, start_at, end_at, status, advance_due, customers(name, phone), services(name)"
+      )
+      .eq("merchant_id", merchant.id)
+      .gte("start_at", date + "T00:00:00Z")
+      .lt("start_at", date + "T23:59:59Z")
+      .neq("status", "cancelled")
+      .order("start_at"),
+    supabase
+      .from("bookings")
+      .select("customer_id")
+      .eq("merchant_id", merchant.id)
+      .eq("status", "no_show"),
+  ]);
+
+  const noShowCounts = new Map<string, number>();
+  for (const r of noShowRows ?? []) {
+    if (r.customer_id) {
+      noShowCounts.set(r.customer_id, (noShowCounts.get(r.customer_id) ?? 0) + 1);
+    }
+  }
 
   const rows = (bookings ?? []) as Array<{
     id: string;
+    customer_id: string;
     start_at: string;
     status: string;
     advance_due: string | number;
@@ -78,80 +93,110 @@ export default async function BookingsPage({
   const il = intlLocale(locale);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-ink-900">
-          {t(dict, "bk.title")} — <span className="nums">{date}</span>
-        </h1>
-        <div className="flex gap-1.5">
-          {days.map((d) => (
-            <a
-              key={d}
-              href={`/merchant/bookings?date=${d}`}
-              className={`nums inline-flex min-h-9 cursor-pointer items-center rounded-lg border px-2 text-xs ${
-                d === date
-                  ? "border-brass-500 bg-brass-100 text-ink-900"
-                  : "border-line-200 bg-white text-ink-800 hover:bg-paper-100"
-              }`}
-            >
-              {d.slice(5)}
-            </a>
-          ))}
+    <div className="space-y-6 text-zinc-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+        <div>
+          <h1 className="text-xl font-bold text-white tracking-tight">
+            {t(dict, "bk.title")}
+          </h1>
+          <p className="text-xs text-zinc-300 mt-0.5">
+            Active date: <span className="nums font-bold text-white">{date}</span> · {rows.length} {t(dict, "bk.count")} · Total Advance: <span className="font-bold text-brass-400 font-mono">৳{total.toLocaleString(il)}</span>
+          </p>
+        </div>
+        {/* Dakio 7-day pill strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {days.map((d) => {
+            const isSelected = d === date;
+            return (
+              <a
+                key={d}
+                href={`/merchant/bookings?date=${d}`}
+                className={`nums inline-flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl text-xs font-semibold transition-all ${isSelected
+                    ? "bg-brass-500 text-ink-950 shadow-md shadow-brass-500/20 border border-brass-400 font-black"
+                    : "border border-white/10 bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10"
+                  }`}
+              >
+                <span className={`text-[10px] uppercase font-bold ${isSelected ? "text-ink-950/80" : "text-zinc-400"}`}>
+                  {new Date(d).toLocaleDateString("en-US", { weekday: "short" })}
+                </span>
+                <span className="font-bold font-mono">{d.slice(8)}</span>
+              </a>
+            );
+          })}
         </div>
       </div>
 
-      <p className="nums text-sm text-ink-800">
-        {rows.length} {t(dict, "bk.count")} · {t(dict, "bk.advanceTotal")}
-        {total.toLocaleString(il)}
-      </p>
-
       {rows.length ? (
-        <ul className="space-y-3">
+        <div className="space-y-3">
           {rows.map((b) => {
-            const cust = b.customers?.[0] ?? null;
-            const svc = b.services?.[0] ?? null;
+            const custRaw = b.customers as any;
+            const cust = Array.isArray(custRaw) ? custRaw[0] : custRaw;
+            const svcRaw = b.services as any;
+            const svc = Array.isArray(svcRaw) ? svcRaw[0] : svcRaw;
             return (
-              <li
+              <div
                 key={b.id}
-                className="rounded-2xl border border-line-200 bg-white p-4"
+                className="rounded-2xl border border-white/[0.08] bg-[#121915]/90 p-5 shadow-sm hover:border-brass-500/40 transition-colors flex flex-col md:flex-row md:items-center md:justify-between gap-4 backdrop-blur-md"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-4">
+                  <div className="rounded-xl bg-[#080C0B] border border-white/10 text-brass-400 p-2.5 text-center min-w-[64px] shrink-0 shadow-inner">
+                    <span className="nums block text-sm font-black leading-none font-mono">
+                      {new Date(b.start_at).toLocaleTimeString(il, { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
                   <div>
-                    <p className="nums font-semibold text-ink-900">
-                      {new Date(b.start_at).toLocaleTimeString(il, {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      {" · "}
-                      {svc?.name ?? "—"}
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-white text-base">{svc?.name ?? "Service"}</span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${b.status === "done"
+                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            : b.status === "confirmed"
+                              ? "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                              : b.status === "no_show"
+                                ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                : "bg-white/10 text-zinc-300 border border-white/10"
+                          }`}
+                      >
+                        {t(dict, `common.${b.status}`)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-300 mt-1.5 font-medium flex flex-wrap items-center gap-1.5">
+                      <span className="text-zinc-400 font-semibold">Customer:</span>
+                      <span className="font-bold text-white text-sm">{cust?.name ?? "—"}</span>
+                      {cust?.phone ? <span className="nums font-mono text-zinc-300">· {cust.phone}</span> : null}
+                      {(noShowCounts.get(b.customer_id) ?? 0) > 0 && (
+                        <span className="rounded-full bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                          ⚠ No-Show Risk ({noShowCounts.get(b.customer_id)}x)
+                        </span>
+                      )}
                     </p>
-                    <p className="text-sm text-ink-800">
-                      {cust?.name ?? "—"} ·{" "}
-                      <span className="nums">{cust?.phone ?? ""}</span>
-                    </p>
-                    <p className="nums text-sm text-ink-800">
-                      {t(dict, "dash.dueLabel")}{Number(b.advance_due)}
+                    <p className="text-xs text-zinc-300 mt-1 font-medium flex items-center gap-1.5">
+                      <span className="text-zinc-400 font-semibold">{t(dict, "dash.dueLabel") || "Due:"}</span>
+                      <span className="font-bold text-brass-400 text-sm font-mono">৳{Number(b.advance_due || 0).toLocaleString(il)}</span>
                     </p>
                   </div>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-sm ${
-                      b.status === "done"
-                        ? "bg-ok-500/10 text-ok-600"
-                        : "bg-brass-100 text-ink-900"
-                    }`}
-                  >
-                    {t(dict, `common.${b.status}`)}
-                  </span>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/[0.08]">
                   {canTransition(b.status, "done") ? (
                     <form action={moveBooking}>
                       <input type="hidden" name="id" value={b.id} />
                       <input type="hidden" name="to" value="done" />
                       <input type="hidden" name="from" value={b.status} />
                       <input type="hidden" name="date" value={date} />
-                      <button className="min-h-11 cursor-pointer rounded-lg bg-ok-500 px-3 text-sm font-medium text-white hover:opacity-90">
+                      <button className="min-h-9 cursor-pointer rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3.5 text-xs font-bold text-ink-950 shadow-sm transition-colors">
                         {t(dict, "bk.doneBtn")}
+                      </button>
+                    </form>
+                  ) : null}
+                  {canTransition(b.status, "no_show") ? (
+                    <form action={moveBooking}>
+                      <input type="hidden" name="id" value={b.id} />
+                      <input type="hidden" name="to" value="no_show" />
+                      <input type="hidden" name="from" value={b.status} />
+                      <input type="hidden" name="date" value={date} />
+                      <button className="min-h-9 cursor-pointer rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 text-xs font-semibold text-rose-300 transition-colors">
+                        {t(dict, "bk.noShowBtn")}
                       </button>
                     </form>
                   ) : null}
@@ -161,22 +206,22 @@ export default async function BookingsPage({
                       <input type="hidden" name="to" value="cancelled" />
                       <input type="hidden" name="from" value={b.status} />
                       <input type="hidden" name="date" value={date} />
-                      <button className="min-h-11 cursor-pointer rounded-lg border border-line-200 bg-white px-3 text-sm text-err-500 hover:bg-paper-100">
+                      <button className="min-h-9 cursor-pointer rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 text-xs font-semibold text-zinc-400 hover:text-white transition-colors">
                         {t(dict, "bk.cancelBtn")}
                       </button>
                     </form>
                   ) : null}
                 </div>
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-line-200 bg-white p-6 text-sm text-ink-800">
-          {t(dict, "bk.noDay")}
-        </p>
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121915] p-12 text-center text-zinc-300 shadow-sm">
+          <p className="text-sm">{t(dict, "bk.noDay")}</p>
+        </div>
       ) : null}
     </div>
   );

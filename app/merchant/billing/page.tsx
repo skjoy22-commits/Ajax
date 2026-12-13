@@ -1,22 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { getMerchantCreditSummary } from "@/lib/mitra/credits";
+import { requireMerchantAccess } from "@/lib/merchant-auth";
 
 async function getMerchant() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) redirect("/login");
-
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, name")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
-  if (!merchant) redirect("/onboarding");
-  return { supabase, merchant };
+  return requireMerchantAccess("billing");
 }
 
 async function submitPayment(formData: FormData) {
@@ -62,6 +53,7 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ plan?: string }>;
 }) {
+  await connection();
   const sp = await searchParams;
   const { supabase, merchant } = await getMerchant();
 
@@ -104,104 +96,167 @@ export default async function BillingPage({
   const dict = getDict(locale);
   const il = intlLocale(locale);
 
+  const creditSummary = await getMerchantCreditSummary(supabase, merchant.id);
+  const totalCredits = creditSummary.monthlyCap || 1000;
+  const remainingCredits = creditSummary.balance;
+  const usedCredits = Math.max(0, totalCredits - remainingCredits);
+  const usagePercent = totalCredits > 0 ? Math.min(100, Math.round((usedCredits / totalCredits) * 100)) : 0;
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold text-ink-900">{t(dict, "bill.title")}</h1>
-        <p className="text-sm text-ink-800">
-          {t(dict, "bill.intro")}
-        </p>
+    <div className="max-w-5xl space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-2 w-2 rounded-full bg-brass-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink-600">Account Billing</span>
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900">{t(dict, "bill.title")}</h1>
+        <p className="text-sm text-ink-700">{t(dict, "bill.intro")}</p>
       </div>
 
-      {/* বর্তমান স্ট্যাটাস */}
-      <div className="rounded-2xl border border-line-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-700">
-              {t(dict, "bill.currentPlan")}
+      {/* Dakio Top Stat Strip: Credits & Current Plan */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* Credits Remaining Card */}
+        <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs transition hover:border-line-300">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-ink-600">Credits Remaining</span>
+            <span className="rounded-full bg-ok-50 px-2 py-0.5 text-[10px] font-semibold text-ok-700 border border-ok-200">
+              Active
             </span>
-            <h2 className="text-lg font-bold capitalize text-ink-900">
-              {currentSub ? currentSub.plan_id : t(dict, "bill.freeTier")}
-            </h2>
-            {currentSub ? (
-              <p className="nums text-xs text-ink-700">
-                {t(dict, "bill.expiresUntil")}{" "}
-                {new Date(currentSub.expires_at).toLocaleDateString(il)}
-              </p>
-            ) : (
-              <p className="text-xs text-ink-700">{t(dict, "bill.basicIncluded")}</p>
-            )}
           </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-3xl font-black text-ink-900 font-mono nums">{remainingCredits.toLocaleString(il)}</span>
+            <span className="text-xs text-ink-500">/ {totalCredits.toLocaleString(il)}</span>
+          </div>
+          <div className="mt-3 w-full bg-paper-100 rounded-full h-2 overflow-hidden border border-line-200">
+            <div
+              className="bg-brass-500 h-full rounded-full transition-all duration-500"
+              style={{ width: `${Math.max(usagePercent, 8)}%` }}
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-ink-600 flex justify-between">
+            <span>
+              7d avg: {creditSummary.forecast.dailyAvg}/day
+              {creditSummary.forecast.projectedRunoutDate
+                ? ` · Runout: ${creditSummary.forecast.projectedRunoutDate}`
+                : ""}
+            </span>
+            <span className="font-semibold">{usagePercent}% used</span>
+          </p>
+        </div>
+
+        {/* Current Tier Card */}
+        <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs transition hover:border-line-300">
+          <span className="text-xs font-semibold text-ink-600">{t(dict, "bill.currentPlan")}</span>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-2xl font-bold capitalize text-ink-900">
+              {currentSub ? currentSub.plan_id : t(dict, "bill.freeTier")}
+            </span>
+            <span className="rounded-md bg-brass-100/60 px-2 py-0.5 text-[11px] font-semibold text-brass-700 border border-brass-200">
+              PRO
+            </span>
+          </div>
+          {currentSub ? (
+            <p className="nums mt-2 text-xs text-ink-700">
+              {t(dict, "bill.expiresUntil")}{" "}
+              <strong className="text-ink-900">{new Date(currentSub.expires_at).toLocaleDateString(il)}</strong>
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-ink-600">{t(dict, "bill.basicIncluded")}</p>
+          )}
+        </div>
+
+        {/* Status / Alert Card */}
+        <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs transition hover:border-line-300 flex flex-col justify-between">
+          <span className="text-xs font-semibold text-ink-600">Verification Status</span>
           {pendingSub ? (
-            <div className="rounded-xl border border-warn-500/40 bg-warn-500/10 px-4 py-2 text-sm text-warn-500">
-              {t(dict, "bill.pendingNote1")} <strong>{pendingSub.trx_id}</strong>{" "}
+            <div className="mt-2 rounded-xl border border-warn-500/40 bg-warn-500/10 p-2.5 text-xs text-warn-600">
+              {t(dict, "bill.pendingNote1")} <strong className="font-mono">{pendingSub.trx_id}</strong>{" "}
               {t(dict, "bill.pendingNote2")}
             </div>
-          ) : null}
-          {currentSub && daysLeft !== null && daysLeft <= 7 ? (
-            <div className="rounded-xl border border-warn-500/40 bg-warn-500/10 px-4 py-2 text-sm text-warn-500">
+          ) : currentSub && daysLeft !== null && daysLeft <= 7 ? (
+            <div className="mt-2 rounded-xl border border-warn-500/40 bg-warn-500/10 p-2.5 text-xs text-warn-600">
               {t(dict, "bill.renewSoon")}{" "}
               <a href="#payment" className="font-semibold underline">
                 {t(dict, "bill.renew")}
               </a>
             </div>
-          ) : null}
+          ) : (
+            <div className="mt-2 text-xs text-ok-600 flex items-center gap-1.5 font-medium">
+              <span className="h-2 w-2 rounded-full bg-ok-500" />
+              All subscriptions up to date
+            </div>
+          )}
+          <a
+            href="#payment"
+            className="mt-3 inline-flex min-h-8 items-center justify-center rounded-xl bg-ink-900 text-paper-50 px-3 text-xs font-medium hover:bg-ink-800 transition"
+          >
+            Upgrade / Top up credits &rarr;
+          </a>
         </div>
       </div>
 
-      {/* প্ল্যান তালিকা */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {(plans ?? []).map((p) => {
-          const isSelected = selectedPlan === p.id;
-          return (
-            <div
-              key={p.id}
-              className={`flex flex-col justify-between rounded-2xl border p-6 ${
-                isSelected
-                  ? "border-brass-500 bg-white ring-2 ring-brass-500"
-                  : "border-line-200 bg-white"
-              }`}
-            >
-              <div>
-                <h3 className="text-lg font-bold capitalize text-ink-900">
-                  {p.id === "free"
-                    ? t(dict, "bill.planFree")
-                    : p.id === "growth"
-                    ? t(dict, "bill.planGrowth")
-                    : t(dict, "bill.planBusiness")}
-                </h3>
-                <p className="nums mt-2 text-2xl font-black text-ink-900">
-                  ৳{Number(p.price_bdt).toLocaleString(il)}
-                  <span className="text-sm font-normal text-ink-700"> {t(dict, "bill.perMonth")}</span>
-                </p>
-                <ul className="mt-4 space-y-2 text-sm text-ink-800">
-                  <li className="flex items-center gap-2">
-                    <span className="text-ok-600">✓</span> {p.credits.toLocaleString(il)} {t(dict, "bill.credits")}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-ok-600">✓</span> {p.sms}
-                    {t(dict, "bill.smsIncluded")}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-ok-600">✓</span> {p.max_channels}
-                    {t(dict, "bill.channels")}
-                  </li>
-                </ul>
-              </div>
-
-              <a
-                href={`/merchant/billing?plan=${p.id}#payment`}
-                className={`mt-6 block rounded-xl py-2.5 text-center text-sm font-medium transition ${
+      {/* Plan comparison grid */}
+      <div>
+        <h2 className="text-base font-semibold text-ink-900 mb-3">Available Plans</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {(plans ?? []).map((p) => {
+            const isSelected = selectedPlan === p.id;
+            return (
+              <div
+                key={p.id}
+                className={`flex flex-col justify-between rounded-2xl border p-5 transition-all shadow-xs ${
                   isSelected
-                    ? "bg-brass-500 text-ink-900 hover:bg-brass-400"
-                    : "border border-line-200 bg-paper-100 text-ink-900 hover:bg-white"
+                    ? "border-brass-500 bg-white ring-2 ring-brass-500/80"
+                    : "border-line-200 bg-white hover:border-line-300"
                 }`}
               >
-                {isSelected ? t(dict, "bill.selected") : t(dict, "bill.choose")}
-              </a>
-            </div>
-          );
-        })}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-bold capitalize text-ink-900">
+                      {p.id === "free"
+                        ? t(dict, "bill.planFree")
+                        : p.id === "growth"
+                        ? t(dict, "bill.planGrowth")
+                        : t(dict, "bill.planBusiness")}
+                    </h3>
+                    {isSelected && (
+                      <span className="rounded-full bg-brass-100 px-2 py-0.5 text-[10px] font-semibold text-brass-800">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                  <p className="nums mt-3 text-2xl font-black text-ink-900">
+                    ৳{Number(p.price_bdt).toLocaleString(il)}
+                    <span className="text-xs font-normal text-ink-600"> {t(dict, "bill.perMonth")}</span>
+                  </p>
+                  <ul className="mt-4 space-y-2 text-xs text-ink-700">
+                    <li className="flex items-center gap-2">
+                      <span className="text-ok-600 font-bold">✓</span> {p.credits.toLocaleString(il)} {t(dict, "bill.credits")}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-ok-600 font-bold">✓</span> {p.sms} {t(dict, "bill.smsIncluded")}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-ok-600 font-bold">✓</span> {p.max_channels} {t(dict, "bill.channels")}
+                    </li>
+                  </ul>
+                </div>
+
+                <a
+                  href={`/merchant/billing?plan=${p.id}#payment`}
+                  className={`mt-5 block rounded-xl py-2 text-center text-xs font-semibold transition ${
+                    isSelected
+                      ? "bg-brass-500 text-ink-900 hover:bg-brass-400"
+                      : "border border-line-200 bg-paper-50 text-ink-900 hover:bg-white"
+                  }`}
+                >
+                  {isSelected ? t(dict, "bill.selected") : t(dict, "bill.choose")}
+                </a>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* অ্যাডমিন যাচাই-কিউ (শুধু admin_email-মালিক দেখবে) */}

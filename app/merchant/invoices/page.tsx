@@ -1,0 +1,64 @@
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { InvoicesClient } from "./invoices-client";
+
+async function getMerchant() {
+  await connection();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) redirect("/login");
+  const { data: merchant } = await supabase
+    .from("merchants")
+    .select("id, name, slug")
+    .eq("owner_email", user.email.toLowerCase())
+    .maybeSingle();
+  if (!merchant) redirect("/onboarding");
+  return { supabase, merchant };
+}
+
+export default async function InvoicesPage() {
+  const { supabase, merchant } = await getMerchant();
+
+  const { data: dbRows } = await supabase
+    .from("invoices")
+    .select("*")
+    .eq("merchant_id", merchant.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const mappedInvoices =
+    dbRows && dbRows.length > 0
+      ? dbRows
+          .filter((r) => r.status !== "quote")
+          .map((r) => {
+            const total = Number(r.amount_bdt ?? 0);
+            const paid = Number(r.paid_bdt ?? 0);
+            return {
+              id: r.id,
+              invoiceNumber: r.invoice_number,
+              customer: r.customer_name,
+              phone: r.customer_phone || "+880 1700-000000",
+              service: r.service_name,
+              issuedDate: new Date(r.created_at).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }),
+              dueDate: r.due_date || "On service",
+              totalAmount: total,
+              advancePaid: paid,
+              dueAmount: Math.max(0, total - paid),
+              status: (r.status as "paid" | "partial" | "unpaid") || "unpaid",
+            };
+          })
+      : [];
+
+  return (
+    <div className="max-w-5xl">
+      <InvoicesClient initialInvoices={mappedInvoices} />
+    </div>
+  );
+}

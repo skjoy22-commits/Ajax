@@ -63,93 +63,114 @@ export default async function BookingSettingsPage() {
   const dict = getDict(locale);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-line-200 bg-white p-6">
-        <h1 className="text-lg font-semibold text-ink-900">{t(dict, "bset.title")}</h1>
-        <p className="mt-1 text-sm text-ink-800">
-          {t(dict, "bset.intro")}
-        </p>
-        <form action={saveSettings} className="mt-5 space-y-4">
-          {[0, 1, 2, 3, 4, 5, 6].map((weekday) => {
-            const h = byDay.get(weekday);
-            const day = t(dict, `bset.d${weekday}`);
-            return (
-              <div
-                key={weekday}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-line-200 px-3 py-2"
-              >
-                <label className="flex min-h-11 w-28 cursor-pointer items-center gap-2 text-sm text-ink-900">
-                  <input
-                    type="checkbox"
-                    name={`open-${weekday}`}
-                    defaultChecked={Boolean(h)}
-                    className="h-4 w-4"
-                  />
-                  {day}
-                </label>
-                <input
-                  type="time"
-                  name={`start-${weekday}`}
-                  defaultValue={h?.start_time ?? "10:00"}
-                  className="min-h-11 nums rounded-lg border border-line-200 px-2 text-ink-900"
-                />
-                <span className="text-sm text-ink-800">{t(dict, "bset.from")}</span>
-                <input
-                  type="time"
-                  name={`end-${weekday}`}
-                  defaultValue={h?.end_time ?? "20:00"}
-                  className="min-h-11 nums rounded-lg border border-line-200 px-2 text-ink-900"
-                />
-              </div>
-            );
-          })}
+    <div className="max-w-4xl space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-1 border-b border-line-200 pb-4">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-2 w-2 rounded-full bg-brass-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink-600">Availability</span>
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900">{t(dict, "bset.title")}</h1>
+        <p className="text-xs text-ink-700">{t(dict, "bset.intro")}</p>
+      </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="slot_minutes" className="text-sm font-medium text-ink-900">
-                {t(dict, "bset.slotLen")}
-              </label>
-              <input
-                id="slot_minutes"
-                name="slot_minutes"
-                type="number"
-                min="15"
-                step="15"
-                defaultValue={merchant.slot_minutes}
-                className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
-              />
-            </div>
-            <div>
-              <label htmlFor="advance_percent" className="text-sm font-medium text-ink-900">
-                {t(dict, "bset.advance")}
-              </label>
-              <input
-                id="advance_percent"
-                name="advance_percent"
-                type="number"
-                min="0"
-                max="100"
-                defaultValue={merchant.advance_percent}
-                className="min-h-11 nums mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
-              />
-            </div>
-            <div>
-              <label htmlFor="cancel_policy" className="text-sm font-medium text-ink-900">
-                {t(dict, "bset.cancelPolicy")}
-              </label>
-              <input
-                id="cancel_policy"
-                name="cancel_policy"
-                placeholder={t(dict, "bset.cancelPolicyPh")}
-                defaultValue={merchant.cancel_policy}
-                className="min-h-11 mt-1 w-full rounded-lg border border-line-200 px-3 text-ink-900"
-              />
+      <section className="rounded-2xl border border-line-200 bg-white p-6 shadow-xs">
+        <form action={saveSettings} className="space-y-6">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-600 mb-3">Weekly Schedule</h2>
+            <div className="space-y-2">
+              {[0, 1, 2, 3, 4, 5, 6].map((weekday) => {
+                const h = byDay.get(weekday);
+                const day = t(dict, `bset.d${weekday}`);
+                return (
+                  <div
+                    key={weekday}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 transition hover:border-brass-500/40 hover:bg-white/[0.06]"
+                  >
+                    <label className="flex items-center gap-3 text-xs font-semibold text-zinc-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        name={`open-${weekday}`}
+                        defaultChecked={Boolean(h)}
+                        className="h-4 w-4 rounded border-white/20 bg-white/5 text-brass-500 focus:ring-brass-500"
+                      />
+                      <span className="w-24 text-zinc-100">{day}</span>
+                    </label>
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        type="time"
+                        name={`start-${weekday}`}
+                        defaultValue={h?.start_time ?? "10:00"}
+                        className="nums rounded-lg border border-white/[0.1] bg-[#121915] px-2.5 py-1 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
+                      />
+                      <span className="text-zinc-400 font-medium">{t(dict, "bset.from")}</span>
+                      <input
+                        type="time"
+                        name={`end-${weekday}`}
+                        defaultValue={h?.end_time ?? "20:00"}
+                        className="nums rounded-lg border border-white/[0.1] bg-[#121915] px-2.5 py-1 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <button className="min-h-11 w-full cursor-pointer rounded-xl bg-brass-500 font-medium text-ink-900 hover:bg-brass-400 sm:w-auto sm:px-6">
-            {t(dict, "bset.save")}
-          </button>
+          <div className="border-t border-white/[0.08] pt-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Booking Rules</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="slot_minutes" className="text-xs font-semibold text-zinc-300 block">
+                  {t(dict, "bset.slotLen")}
+                </label>
+                <input
+                  id="slot_minutes"
+                  name="slot_minutes"
+                  type="number"
+                  min="15"
+                  step="15"
+                  defaultValue={merchant.slot_minutes}
+                  className="nums mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="advance_percent" className="text-xs font-semibold text-zinc-300 block">
+                  {t(dict, "bset.advance")}
+                </label>
+                <input
+                  id="advance_percent"
+                  name="advance_percent"
+                  type="number"
+                  min="0"
+                  max="100"
+                  defaultValue={merchant.advance_percent}
+                  className="nums mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="cancel_policy" className="text-xs font-semibold text-zinc-300 block">
+                  {t(dict, "bset.cancelPolicy")}
+                </label>
+                <input
+                  id="cancel_policy"
+                  name="cancel_policy"
+                  placeholder={t(dict, "bset.cancelPolicyPh")}
+                  defaultValue={merchant.cancel_policy}
+                  className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-brass-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              className="inline-flex min-h-9 cursor-pointer items-center rounded-xl bg-ink-900 px-4 text-xs font-semibold text-paper-50 hover:bg-ink-800 shadow-xs transition"
+            >
+              {t(dict, "bset.save")}
+            </button>
+          </div>
         </form>
       </section>
     </div>

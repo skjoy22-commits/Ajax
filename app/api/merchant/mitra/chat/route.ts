@@ -1,0 +1,136 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { recordMitraUsage } from "@/lib/mitra/credits";
+import { generateAiText, type AiProviderName } from "@/lib/ai/provider";
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: { message?: string; provider?: AiProviderName | "auto"; model?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const prompt = (body.message ?? "").trim();
+  if (!prompt) {
+    return NextResponse.json({ error: "Empty message" }, { status: 400 });
+  }
+
+  const { data: merchant } = await supabase
+    .from("merchants")
+    .select("id, name, slug, locale, advance_percent, credit_balance, ai_provider, ai_model, gemini_api_key, openrouter_api_key")
+    .eq("owner_email", user.email.toLowerCase())
+    .maybeSingle();
+
+  if (!merchant) {
+    return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
+  }
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+
+  const [{ data: todayBookings }, { data: services }, { count: pendingDecisions }] =
+    await Promise.all([
+      supabase
+        .from("bookings")
+        .select("id, start_at, status, advance_due, customers(name), services(name)")
+        .eq("merchant_id", merchant.id)
+        .gte("start_at", todayStart.toISOString())
+        .lte("start_at", todayEnd.toISOString()),
+      supabase
+        .from("services")
+        .select("name, price_mode, price_min, duration_min")
+        .eq("merchant_id", merchant.id)
+        .eq("active", true)
+        .limit(15),
+      supabase
+        .from("ai_decisions")
+        .select("id", { count: "exact", head: true })
+        .eq("merchant_id", merchant.id)
+        .eq("status", "waiting"),
+    ]);
+
+  const bookingsList = todayBookings ?? [];
+  const servicesList = services ?? [];
+  const contextSummary = {
+    merchantName: merchant.name,
+    todayBookingsCount: bookingsList.length,
+    pendingDecisions: pendingDecisions ?? 0,
+    activeServicesCount: servicesList.length,
+    creditBalance: merchant.credit_balance ?? 500,
+    bookingLink: `/b/${merchant.slug}`,
+  };
+
+  let reply = "";
+  let actionLink: { href: string; label: string } | undefined;
+  let usedModel = "db-grounded-assistant";
+
+  const aiResult = await generateAiText({
+    provider:
+      (body.provider && body.provider !== "auto" ? body.provider : merchant.ai_provider || "auto") as
+        | AiProviderName
+        | "auto",
+    model: body.model || merchant.ai_model || undefined,
+    keys: {
+      geminiKey: merchant.gemini_api_key,
+      openrouterKey: merchant.openrouter_api_key,
+    },
+    prompt: `You are Mitra, AI business assistant for "${merchant.name}". Answer concisely in the user's language (English or Bengali). Never invent prices or bookings. Grounded store state: ${JSON.stringify(contextSummary)}. Active services: ${JSON.stringify(servicesList)}.\n\nMerchant asks: ${prompt}`,
+  });
+  if (aiResult.ok) {
+    reply = aiResult.text;
+    usedModel = `${aiResult.provider}:${aiResult.model}`;
+  }
+
+  const lower = prompt.toLowerCase();
+  if (!reply) {
+    if (lower.includes("schedule") || lower.includes("booking") || lower.includes("today")) {
+      reply =
+        bookingsList.length > 0
+          ? `${merchant.name} has ${bookingsList.length} booking(s) scheduled today. Pending decisions: ${contextSummary.pendingDecisions}.`
+          : `No bookings scheduled for today at ${merchant.name} yet. Share your booking link (${contextSummary.bookingLink}) to start receiving appointments.`;
+      actionLink = { href: "/merchant/bookings", label: "Open Bookings Desk →" };
+    } else if (lower.includes("decision") || lower.includes("pending") || lower.includes("nudge")) {
+      reply = `You have ${contextSummary.pendingDecisions} pending AI decision(s) waiting for your review.`;
+      actionLink = { href: "/merchant/decisions", label: "Review Decisions →" };
+    } else if (lower.includes("credit") || lower.includes("usage") || lower.includes("billing")) {
+      reply = `Current Mitra credit balance: ${contextSummary.creditBalance} credits. You have ${contextSummary.activeServicesCount} active services.`;
+      actionLink = { href: "/merchant/billing", label: "View Credits & Billing →" };
+    } else if (lower.includes("promo") || lower.includes("offer") || lower.includes("campaign")) {
+      reply = `You have ${contextSummary.activeServicesCount} active service(s). Create a targeted offer or share your booking link (${contextSummary.bookingLink}) with past customers.`;
+      actionLink = { href: "/merchant/campaigns", label: "Open Campaigns →" };
+    } else {
+      reply = `${merchant.name} status: ${bookingsList.length} booking(s) today, ${contextSummary.activeServicesCount} active service(s), ${contextSummary.pendingDecisions} pending decision(s), and ${contextSummary.creditBalance} Mitra credits remaining.`;
+      actionLink = { href: "/merchant/bookings", label: "Open Bookings →" };
+    }
+  }
+
+  // Best-effort usage logging (does not block if 0012 migration not yet applied)
+  try {
+    await recordMitraUsage(supabase, {
+      merchantId: merchant.id,
+      feature: "mitra_chat",
+      credits: 1,
+      model: usedModel,
+    });
+  } catch {
+    // ignore
+  }
+
+  return NextResponse.json({
+    reply,
+    actionLink,
+    model: usedModel,
+    context: contextSummary,
+  });
+}
