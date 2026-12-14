@@ -29,7 +29,17 @@ interface InvoiceItem {
   status: "paid" | "partial" | "unpaid" | "overdue";
 }
 
-export function InvoicesClient({ initialInvoices }: { initialInvoices: any[] }) {
+export function InvoicesClient({
+  initialInvoices,
+  customerLabel,
+  serviceLabel,
+}: {
+  initialInvoices: any[];
+  customerLabel?: string;
+  serviceLabel?: string;
+}) {
+  const custLabel = customerLabel ?? "Client";
+  const svcLabel = serviceLabel ?? "Service";
   const [activeTab, setActiveTab] = useState<"quotes" | "invoices">("quotes");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -295,8 +305,8 @@ export function InvoicesClient({ initialInvoices }: { initialInvoices: any[] }) 
                 <thead>
                   <tr className="border-b border-white/[0.06] bg-white/[0.02] text-zinc-400">
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Quote #</th>
-                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Client</th>
-                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Scope / Service</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">{custLabel}</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Scope / {svcLabel}</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-right">Amount</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-center">Status</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-right">Action</th>
@@ -387,8 +397,8 @@ export function InvoicesClient({ initialInvoices }: { initialInvoices: any[] }) 
                 <thead>
                   <tr className="border-b border-white/[0.06] bg-white/[0.02] text-zinc-400">
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Invoice #</th>
-                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Client</th>
-                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">Service</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">{custLabel}</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px]">{svcLabel}</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-right">Total</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-right">Due</th>
                     <th className="py-3 px-4 font-bold uppercase tracking-wider text-[10px] text-center">Status</th>

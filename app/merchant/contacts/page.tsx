@@ -44,7 +44,7 @@ export default async function ContactsPage() {
             href="/merchant/contacts"
             className="rounded-xl bg-ink-900 px-3.5 py-2 text-xs font-semibold text-paper-50 shadow-xs"
           >
-            {t(dict, "contacts.all")} ({customers?.length ?? 0})
+            {vl.allCustomers} ({customers?.length ?? 0})
           </Link>
           <Link
             href="/merchant/contacts/fields"

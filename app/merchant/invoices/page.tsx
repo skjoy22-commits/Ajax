@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { InvoicesClient } from "./invoices-client";
 
 async function getMerchant() {
@@ -12,7 +14,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -58,7 +60,11 @@ export default async function InvoicesPage() {
 
   return (
     <div className="max-w-5xl">
-      <InvoicesClient initialInvoices={mappedInvoices} />
+      <InvoicesClient
+        initialInvoices={mappedInvoices}
+        customerLabel={getVerticalLabels(merchant.business_type, await getLocale()).customer}
+        serviceLabel={getVerticalLabels(merchant.business_type, await getLocale()).service}
+      />
     </div>
   );
 }
