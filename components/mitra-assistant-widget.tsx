@@ -40,6 +40,10 @@ const FALLBACK: VerticalLabels = {
   instantBooking: "Instant Booking",
   bookAnother: "← Book another appointment",
   viewBookingLink: "View Booking Link ↗",
+  bookingHoursNav: "Booking Hours",
+  bookingSettingsTitle: "Booking Settings",
+  availabilityIntro:
+    "Customers and Mitra only see free slots inside your open hours. Untick a day to close it.",
   bookedConfirmed: "Your booking is confirmed!",
   mitraPersona:
     "You manage the daily schedule of a service business — bookings, clients and follow-ups.",

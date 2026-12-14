@@ -552,6 +552,12 @@ export interface VerticalLabels {
   bookAnother: string;
   /** Top bar action: "View Appointment link ↗" / "সিরিয়াল লিংক দেখুন ↗" */
   viewBookingLink: string;
+  /** Sidebar nav: "Appointment Hours" / "সিরিয়াল সময়" */
+  bookingHoursNav: string;
+  /** Page title: "Appointment Settings" / "সিরিয়াল সেটিংস" */
+  bookingSettingsTitle: string;
+  /** Availability intro sentence (customer noun inside) */
+  availabilityIntro: string;
   /** Success line on the storefront: "Your Appointment is confirmed!" */
   bookedConfirmed: string;
   /** Mitra AI industry persona for chat prompts */
@@ -606,6 +612,15 @@ export function getVerticalLabels(
     viewBookingLink: isBn
       ? `${p.vocab.booking.bn} লিংক দেখুন ↗`
       : `View ${p.vocab.booking.en} Link ↗`,
+    bookingHoursNav: isBn
+      ? `${p.vocab.booking.bn} সময়`
+      : `${p.vocab.booking.en} Hours`,
+    bookingSettingsTitle: isBn
+      ? `${p.vocab.booking.bn} সেটিংস`
+      : `${p.vocab.booking.en} Settings`,
+    availabilityIntro: isBn
+      ? `আপনার ${p.vocab.customerPlural.bn} ও মিত্র শুধু খোলা ঘণ্টার ভেতরের ফাঁকা স্লট দেখবে। বন্ধ করতে দিনের টিক তুলে দিন।`
+      : `${p.vocab.customerPlural.en} and Mitra only see free slots inside your open hours. Untick a day to close it.`,
     bookedConfirmed: isBn
       ? `আপনার ${p.vocab.booking.bn} কনফার্ম হয়েছে!`
       : `Your ${p.vocab.booking.en.toLowerCase()} is confirmed!`,

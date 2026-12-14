@@ -46,6 +46,10 @@ const FALLBACK_LABELS: VerticalLabels = {
   instantBooking: "Instant Booking",
   bookAnother: "← Book another appointment",
   viewBookingLink: "View Booking Link ↗",
+  bookingHoursNav: "Booking Hours",
+  bookingSettingsTitle: "Booking Settings",
+  availabilityIntro:
+    "Customers and Mitra only see free slots inside your open hours. Untick a day to close it.",
   bookedConfirmed: "Your booking is confirmed!",
   mitraPersona:
     "You manage the daily schedule of a service business — bookings, clients and follow-ups.",
@@ -875,7 +879,7 @@ export function MerchantSidebar({
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  {!collapsed && <span>Booking Hours</span>}
+                  {!collapsed && <span>{vl.bookingHoursNav}</span>}
                 </Link>
 
                 {/* 18. QR Codes */}
@@ -1012,7 +1016,7 @@ export function MerchantSidebar({
                 { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
                 { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
                 { name: "Billing & Plans", href: "/merchant/billing", icon: "💳", category: "Account" },
-                { name: "Booking Hours & Settings", href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
+                { name: vl.isBn ? `${vl.bookingHoursNav} ও সেটিংস` : `${vl.bookingHoursNav} & Settings`, href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
                 { name: "QR Codes Generator", href: "/merchant/qr", icon: "🏁", category: "Tools" },
                 { name: "Support Desk", href: "/merchant/support", icon: "🛟", category: "Help" },
                 { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },

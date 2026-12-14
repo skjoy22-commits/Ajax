@@ -104,4 +104,21 @@ describe("Vertical Profiles (industry-aware workspace)", () => {
     expect(doctorBn.bookedConfirmed).toBe("আপনার সিরিয়াল কনফার্ম হয়েছে!");
     expect(doctorBn.viewBookingLink).toBe("সিরিয়াল লিংক দেখুন ↗");
   });
+
+  it("makes the availability page industry-aware", () => {
+    const doctor = getVerticalLabels("doctor_chamber", "en");
+    expect(doctor.bookingHoursNav).toBe("Appointment Hours");
+    expect(doctor.bookingSettingsTitle).toBe("Appointment Settings");
+    expect(doctor.availabilityIntro).toContain("Patients");
+
+    const gym = getVerticalLabels("gym_fitness", "en");
+    expect(gym.bookingHoursNav).toBe("Session Hours");
+    expect(gym.bookingSettingsTitle).toBe("Session Settings");
+    expect(gym.availabilityIntro).toContain("Members");
+
+    const doctorBn = getVerticalLabels("doctor_chamber", "bn");
+    expect(doctorBn.bookingHoursNav).toBe("সিরিয়াল সময়");
+    expect(doctorBn.bookingSettingsTitle).toBe("সিরিয়াল সেটিংস");
+    expect(doctorBn.availabilityIntro).toContain("রোগী");
+  });
 });

@@ -72,8 +72,8 @@ export default async function BookingSettingsPage() {
           <span className="inline-flex h-2 w-2 rounded-full bg-brass-500" />
           <span className="text-xs font-semibold uppercase tracking-wider text-ink-600">Availability</span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">{t(dict, "bset.title")}</h1>
-        <p className="text-xs text-ink-700">{t(dict, "bset.intro")}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900">{vl.bookingSettingsTitle}</h1>
+        <p className="text-xs text-ink-700">{vl.availabilityIntro}</p>
       </div>
 
       <section className="rounded-2xl border border-line-200 bg-white p-6 shadow-xs">
