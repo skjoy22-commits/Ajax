@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getBaseUrl } from "@/lib/site-url";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -62,7 +63,7 @@ export default async function EnquiryBuilderPage() {
   const locale = await getLocale();
   const dict = getDict(locale);
 
-  const publicUrl = `https://ajax.app/e/${merchant.slug}`;
+  const publicUrl = `${await getBaseUrl()}/e/${merchant.slug}`;
   const embedCode = `<iframe src="${publicUrl}" style="width:100%;max-width:540px;height:650px;border:none;border-radius:16px;" loading="lazy" title="Enquiry form"></iframe>`;
 
   return (

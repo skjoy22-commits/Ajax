@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 import { getVerticalLabels } from "@/lib/vertical";
+import { getBaseUrl } from "@/lib/site-url";
 import { getMerchantCreditSummary } from "@/lib/mitra/credits";
 
 export default async function MerchantHome() {
@@ -89,8 +90,9 @@ export default async function MerchantHome() {
     0
   );
 
-  const bookingLink = `https://ajax.app/b/${merchant.slug}`;
-  const enquiryLink = `https://ajax.app/e/${merchant.slug}`;
+  const base = await getBaseUrl();
+  const bookingLink = `${base}/b/${merchant.slug}`;
+  const enquiryLink = `${base}/e/${merchant.slug}`;
 
   const locale = await getLocale();
   const dict = getDict(locale);

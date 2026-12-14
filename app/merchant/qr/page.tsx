@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getBaseUrl } from "@/lib/site-url";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -29,8 +30,8 @@ export default async function QRPage({
   const qrType = sp.type === "enquiry" ? "enquiry" : "booking";
 
   const path = qrType === "enquiry" ? `/e/${merchant.slug}` : `/b/${merchant.slug}`;
-  // Use host or standard URL
-  const targetUrl = `https://ajax.app${path}`;
+  // Real deployment origin — request host (or NEXT_PUBLIC_SITE_URL), never a placeholder
+  const targetUrl = `${await getBaseUrl()}${path}`;
 
   // Generate High-Resolution QR Data URL
   const qrDataUrl = await QRCode.toDataURL(targetUrl, {
