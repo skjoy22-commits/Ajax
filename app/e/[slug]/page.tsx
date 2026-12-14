@@ -44,7 +44,7 @@ export default async function EnquiryPage({
 
   const { data: services } = await supabase
     .from("public_services")
-    .select("id, name")
+    .select("id, name, name_en, name_bn")
     .eq("merchant_id", merchant.id);
 
   const { data: addons } = await supabase
@@ -54,6 +54,8 @@ export default async function EnquiryPage({
     .maybeSingle();
 
   const brandInitial = merchant.name ? merchant.name.trim().charAt(0).toUpperCase() : "A";
+  const svcName = (row: { name: string; name_en?: string | null; name_bn?: string | null }) =>
+    locale === "bn" ? row.name_bn || row.name : row.name_en || row.name;
 
   return (
     <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
@@ -76,11 +78,11 @@ export default async function EnquiryPage({
                 </span>
                 <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Verified
+                  {t(dict, "b.verified")}
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {t(dict, "enq.suffix")} · Direct Response
+                {t(dict, "enq.suffix")} · {t(dict, "enq.directResponse")}
               </span>
             </div>
           </div>
@@ -106,7 +108,7 @@ export default async function EnquiryPage({
                 href={`/e/${slug}`}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs font-semibold transition"
               >
-                ← Send another message
+                ← {t(dict, "enq.another").replace("← ", "")}
               </a>
             </div>
           </div>
@@ -117,7 +119,7 @@ export default async function EnquiryPage({
                 {merchant.name} — {t(dict, "enq.suffix")}
               </h1>
               <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                Leave your requirements or questions below. Our team will get back to you promptly.
+                {t(dict, "enq.intro")}
               </p>
             </div>
 
@@ -132,7 +134,7 @@ export default async function EnquiryPage({
                   id="name"
                   name="name"
                   required
-                  placeholder="e.g. Farhana Ahmed"
+                  placeholder={t(dict, "enq.namePh")}
                   className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
                 />
               </div>
@@ -146,7 +148,7 @@ export default async function EnquiryPage({
                   name="phone"
                   inputMode="tel"
                   required
-                  placeholder="01XXXXXXXXX"
+                  placeholder={t(dict, "enq.phonePh")}
                   className="min-h-11 nums w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
                 />
               </div>
@@ -165,7 +167,7 @@ export default async function EnquiryPage({
                   </option>
                   {(services ?? []).map((s) => (
                     <option key={s.id} value={s.id} className="bg-[#0E1412] text-white">
-                      {s.name}
+                      {svcName(s)}
                     </option>
                   ))}
                 </select>
@@ -180,7 +182,7 @@ export default async function EnquiryPage({
                   name="body"
                   required
                   rows={4}
-                  placeholder="Please describe what you are looking for..."
+                  placeholder={t(dict, "enq.bodyPh")}
                   className="w-full rounded-xl border border-white/[0.12] bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-brass-500 focus:outline-none focus:ring-1 focus:ring-brass-500/50 transition-all"
                 />
               </div>
@@ -205,7 +207,7 @@ export default async function EnquiryPage({
         )}
 
         <footer className="text-center py-6 text-xs text-zinc-400 space-y-1">
-          <p>Powered by <span className="font-bold text-zinc-400">ajax</span> · Service Business Cloud</p>
+          <p>{t(dict, "b.poweredBy")}</p>
         </footer>
       </main>
     </div>

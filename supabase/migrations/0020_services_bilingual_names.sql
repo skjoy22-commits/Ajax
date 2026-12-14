@@ -19,7 +19,7 @@ WHERE name_bn IS NULL;
 
 DROP VIEW IF EXISTS public.public_services;
 CREATE VIEW public.public_services AS
-  SELECT id, merchant_id, name, name_en, name_bn, price_mode, price_min, price_max, duration_min
+  SELECT id, merchant_id, name, name_en, name_bn, price_mode, price_min, price_max, duration_min, active
   FROM public.services
   WHERE active = true;
 

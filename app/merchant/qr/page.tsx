@@ -66,8 +66,8 @@ export default async function QRPage({
         </div>
       </div>
 
-      {/* QR Cards — booking + enquiry, both ready */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+      {/* QR Cards — booking left column, enquiry right column */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {cards.map((c) => (
           <div key={c.key} className="rounded-3xl border border-line-200 bg-white p-6 shadow-sm flex flex-col items-center text-center">
             <div className="inline-flex items-center gap-2 rounded-full bg-paper-100 px-3 py-1 border border-line-200 mb-4">
@@ -114,43 +114,43 @@ export default async function QRPage({
             </div>
           </div>
         ))}
+      </div>
 
-        {/* Counter Instructions & Tips */}
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs">
-            <h3 className="text-sm font-semibold text-ink-900 flex items-center gap-2">
-              <span className="text-brass-500">📌</span> Where to use your QR code
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-xs text-ink-700">
-              <li className="flex items-start gap-2">
-                <span className="text-ok-600 font-bold">✓</span>
-                <span><strong>Reception desk or counter:</strong> Print on acrylic stands so walk-in clients can book future slots in 30 seconds.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-ok-600 font-bold">✓</span>
-                <span><strong>Business cards & flyers:</strong> Place on printed promotional cards or price menus.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-ok-600 font-bold">✓</span>
-                <span><strong>Social media stories:</strong> Post on Instagram stories or Facebook posts for easy mobile scanning.</span>
-              </li>
-            </ul>
-          </div>
+      {/* Counter Instructions & Direct Links — separate section below */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs">
+          <h3 className="text-sm font-semibold text-ink-900 flex items-center gap-2">
+            <span className="text-brass-500">📌</span> Where to use your QR code
+          </h3>
+          <ul className="mt-3 space-y-2.5 text-xs text-ink-700">
+            <li className="flex items-start gap-2">
+              <span className="text-ok-600 font-bold">✓</span>
+              <span><strong>Reception desk or counter:</strong> Print on acrylic stands so walk-in clients can book future slots in 30 seconds.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-ok-600 font-bold">✓</span>
+              <span><strong>Business cards & flyers:</strong> Place on printed promotional cards or price menus.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-ok-600 font-bold">✓</span>
+              <span><strong>Social media stories:</strong> Post on Instagram stories or Facebook posts for easy mobile scanning.</span>
+            </li>
+          </ul>
+        </div>
 
-          <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs">
-            <h3 className="text-sm font-semibold text-ink-900">Direct Link Integration</h3>
-            <p className="mt-1 text-xs text-ink-600">
-              Copy these links directly to put in your WhatsApp Business profile or Instagram bio:
-            </p>
-            {cards.map((c) => (
-              <div key={c.key} className="mt-3 rounded-xl bg-paper-100 p-2.5 text-xs font-mono text-ink-800 break-all select-all border border-line-200">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-0.5">
-                  {c.key === "booking" ? "Booking" : "Enquiry"}
-                </span>
-                {c.url}
-              </div>
-            ))}
-          </div>
+        <div className="rounded-2xl border border-line-200 bg-white p-5 shadow-xs">
+          <h3 className="text-sm font-semibold text-ink-900">Direct Link Integration</h3>
+          <p className="mt-1 text-xs text-ink-600">
+            Copy these links directly to put in your WhatsApp Business profile or Instagram bio:
+          </p>
+          {cards.map((c) => (
+            <div key={c.key} className="mt-3 rounded-xl bg-paper-100 p-2.5 text-xs font-mono text-ink-800 break-all select-all border border-line-200">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-0.5">
+                {c.key === "booking" ? "Booking" : "Enquiry"}
+              </span>
+              {c.url}
+            </div>
+          ))}
         </div>
       </div>
     </div>
