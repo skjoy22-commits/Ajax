@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { CommentsClient } from "./comments-client";
 
 async function getMerchant() {
@@ -12,7 +14,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -20,7 +22,8 @@ async function getMerchant() {
 }
 
 export default async function CommentsPage() {
-  await getMerchant();
+  const { merchant } = await getMerchant();
+  const locale = await getLocale();
 
   const sampleComments = [
     {
@@ -66,7 +69,10 @@ export default async function CommentsPage() {
 
   return (
     <div className="max-w-5xl">
-      <CommentsClient initialComments={sampleComments} />
+      <CommentsClient
+        initialComments={sampleComments}
+        bookingWord={getVerticalLabels(merchant.business_type, locale).booking}
+      />
     </div>
   );
 }

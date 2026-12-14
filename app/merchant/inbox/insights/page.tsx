@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -11,7 +12,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name")
+    .select("id, name, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -65,6 +66,7 @@ export default async function InboxInsightsPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const il = intlLocale(locale);
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   const channelsMap: Record<string, number> = {};
   for (const c of webConversations ?? []) {
@@ -187,7 +189,7 @@ export default async function InboxInsightsPage({
               </span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-line-200">
-              <span className="text-sm text-ink-900">Direct Chat / Booking Link</span>
+              <span className="text-sm text-ink-900">Direct Chat / {vl.booking} Link</span>
               <span className="nums text-sm font-semibold text-ink-900">
                 {(channelsMap["booking_link"] ?? 0).toLocaleString(il)}
               </span>

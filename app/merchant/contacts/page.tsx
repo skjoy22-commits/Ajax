@@ -64,7 +64,7 @@ export default async function ContactsPage() {
       {customers && customers.length > 0 ? (
         <div className="rounded-2xl border border-line-200 bg-white overflow-hidden shadow-xs">
           <div className="px-6 py-4 border-b border-line-200 flex items-center justify-between bg-paper-50/50">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-700/70">Client</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-ink-700/70">{vl.customer}</span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-700/70">Contact Info</span>
           </div>
           <div className="divide-y divide-line-200/80">
@@ -79,7 +79,7 @@ export default async function ContactsPage() {
                   </span>
                   <div>
                     <span className="font-bold text-ink-900 text-sm block">{c.name}</span>
-                    <span className="text-[11px] text-ink-700/60">Client</span>
+                    <span className="text-[11px] text-ink-700/60">{vl.customer}</span>
                   </div>
                 </div>
                 <div className="text-right">

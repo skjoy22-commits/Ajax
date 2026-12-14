@@ -474,7 +474,7 @@ export default async function BookingPage({
               <span className="text-xs font-semibold text-zinc-400 block mb-2">
                 {vl.isBn
                   ? `${vl.booking}-এর ফাঁকা সময়`
-                  : `Available ${vl.booking.toLowerCase()} slots`}
+                  : `Available ${vl.bookingPlural.toLowerCase()}`}
               </span>
               {slots.length ? (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">

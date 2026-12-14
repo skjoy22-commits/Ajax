@@ -14,7 +14,14 @@ interface CommentItem {
   aiReplyDraft: string;
 }
 
-export function CommentsClient({ initialComments }: { initialComments?: any[] }) {
+export function CommentsClient({
+  initialComments,
+  bookingWord,
+}: {
+  initialComments?: any[];
+  bookingWord?: string;
+}) {
+  const bw = bookingWord ?? "Booking";
   const [selectedChannel, setSelectedChannel] = useState<"All" | "Facebook" | "Instagram">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "unanswered" | "answered" | "Booking Intent">("All");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -264,7 +271,7 @@ export function CommentsClient({ initialComments }: { initialComments?: any[] })
                     onClick={handleInsertBookingLink}
                     className="text-xs font-semibold text-zinc-300 hover:text-brass-400 cursor-pointer flex items-center gap-1"
                   >
-                    <span>+ Insert Booking Link</span>
+                    <span>+ Insert {bw} Link</span>
                   </button>
                 </div>
 
