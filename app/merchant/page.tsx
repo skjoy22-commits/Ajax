@@ -266,16 +266,10 @@ export default async function MerchantHome() {
             </code>
             <div className="mt-3 flex items-center gap-2">
               <a
-                href="/merchant/qr"
+                href="/merchant/qr?type=booking"
                 className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
               >
                 {t(dict, "dash.qrPng")}
-              </a>
-              <a
-                href="/merchant/qr?type=enquiry"
-                className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
-              >
-                {t(dict, "dash.enquiryQrPng")}
               </a>
               <a
                 href={bookingLink}
@@ -293,7 +287,13 @@ export default async function MerchantHome() {
             <code className="nums mt-1.5 block truncate text-xs font-mono font-medium text-cyan-300 bg-white/[0.03] px-2.5 py-1.5 rounded-lg border border-white/[0.04]">
               {enquiryLink}
             </code>
-            <div className="mt-3">
+            <div className="mt-3 flex items-center gap-2">
+              <a
+                href="/merchant/qr?type=enquiry"
+                className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
+              >
+                {t(dict, "dash.enquiryQrPng")}
+              </a>
               <a
                 href={enquiryLink}
                 target="_blank"
