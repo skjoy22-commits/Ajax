@@ -140,7 +140,7 @@ export default async function MerchantHome() {
       <div className="obsidian-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-brass-500/20">
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div>
-            <span className="text-zinc-400">Enquiries: </span>
+            <span className="text-zinc-400">{t(dict, "dash.enquiries")} </span>
             <strong className="nums text-white">{newEnquiries ?? 0}</strong>
           </div>
           <span className="text-zinc-600">&rarr;</span>
@@ -150,20 +150,20 @@ export default async function MerchantHome() {
           </div>
           <span className="text-zinc-600">&rarr;</span>
           <div>
-            <span className="text-zinc-400">Proactive Nudges: </span>
+            <span className="text-zinc-400">{t(dict, "dash.nudges")} </span>
             <Link href="/merchant/decisions" className="nums font-bold text-brass-400 hover:underline">
-              {pendingNudges ?? 0} pending
+              {pendingNudges ?? 0} {t(dict, "dash.pending")}
             </Link>
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded-full bg-brass-500/15 border border-brass-500/30 px-2.5 py-0.5 font-mono text-[11px] text-brass-300">
-            {creditSummary.balance}/{creditSummary.monthlyCap} credits
+            {creditSummary.balance}/{creditSummary.monthlyCap} {t(dict, "dash.creditsStrip")}
           </span>
           <span className="text-zinc-400 text-[11px]">
             {creditSummary.forecast.projectedRunoutDate
-              ? `Runout: ${creditSummary.forecast.projectedRunoutDate}`
-              : `${creditSummary.forecast.dailyAvg}/day`}
+              ? `${t(dict, "dash.runout")} ${creditSummary.forecast.projectedRunoutDate}`
+              : `${creditSummary.forecast.dailyAvg}${t(dict, "dash.perDay")}`}
           </span>
         </div>
       </div>
@@ -176,7 +176,7 @@ export default async function MerchantHome() {
               {vl.todayBookings}
             </span>
             <span className="text-[10px] text-brass-300 font-semibold bg-brass-500/15 border border-brass-500/25 px-2 py-0.5 rounded-md">
-              Today
+              {t(dict, "common.today")}
             </span>
           </div>
           <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
@@ -197,7 +197,7 @@ export default async function MerchantHome() {
               {t(dict, "dash.totalDue")}
             </span>
             <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded-md">
-              Confirmed
+              {t(dict, "common.confirmed")}
             </span>
           </div>
           <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
@@ -233,7 +233,7 @@ export default async function MerchantHome() {
               {t(dict, "dash.newEnquiries")}
             </span>
             <span className="text-[10px] text-cyan-400 font-semibold bg-cyan-500/15 border border-cyan-500/25 px-2 py-0.5 rounded-md">
-              Inbox
+              {t(dict, "nav.inbox")}
             </span>
           </div>
           <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
@@ -264,10 +264,16 @@ export default async function MerchantHome() {
             </code>
             <div className="mt-3 flex items-center gap-2">
               <a
-                href={`/merchant/qr?slug=${merchant.slug}`}
-                className="inline-flex min-h-8 cursor-pointer items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
+                href="/merchant/qr"
+                className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
               >
                 {t(dict, "dash.qrPng")}
+              </a>
+              <a
+                href="/merchant/qr?type=enquiry"
+                className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.1] transition-colors"
+              >
+                {t(dict, "dash.enquiryQrPng")}
               </a>
               <a
                 href={bookingLink}

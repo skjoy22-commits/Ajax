@@ -74,6 +74,8 @@ export async function provisionMerchantForUser(
       servicesToInsert.push({
         merchant_id: merch.id,
         name: s.name.en,
+        name_en: s.name.en,
+        name_bn: s.name.bn,
         price_mode: s.price_mode,
         price_min: s.price_min,
         price_max: s.price_max ?? null,

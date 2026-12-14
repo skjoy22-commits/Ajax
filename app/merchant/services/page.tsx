@@ -208,7 +208,9 @@ export default async function ServicesPage() {
                 >
                   <div className="min-w-0 pr-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white text-sm truncate">{s.name}</span>
+                      <span className="font-semibold text-white text-sm truncate">
+                        {locale === "bn" ? s.name_bn || s.name : s.name_en || s.name}
+                      </span>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                         s.active ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25" : "bg-white/[0.05] text-zinc-400 border border-white/[0.08]"
                       }`}>

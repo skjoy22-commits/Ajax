@@ -169,7 +169,7 @@ export default async function BookingPage({
 
   const { data: services } = await supabase
     .from("public_services")
-    .select("id, name, price_mode, price_min, price_max, duration_min")
+    .select("id, name, name_en, name_bn, price_mode, price_min, price_max, duration_min")
     .eq("merchant_id", merchant.id)
     .eq("active", true)
     .order("name");
@@ -235,6 +235,8 @@ export default async function BookingPage({
 
   const days = Array.from({ length: 14 }, (_, i) => dayStr(i));
   const brandInitial = merchant.name ? merchant.name.trim().charAt(0).toUpperCase() : "A";
+  const svcName = (row: { name: string; name_en?: string | null; name_bn?: string | null }) =>
+    locale === "bn" ? row.name_bn || row.name : row.name_en || row.name;
 
   const couponCode = sp.coupon ? sp.coupon.trim().toUpperCase() : null;
   let activeCoupon: { code: string; discount_percent: number } | null = null;
@@ -270,7 +272,7 @@ export default async function BookingPage({
                 </span>
                 <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Verified
+                  {t(dict, "b.verified")}
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
@@ -313,9 +315,9 @@ export default async function BookingPage({
               </div>
             </div>
             <div className="mt-3 rounded-xl bg-black/40 border border-white/[0.08] p-3 text-xs space-y-1">
-              <p className="text-white font-medium">
-                {decodeURIComponent(sp.svc || "")}
-              </p>
+                <p className="text-white font-medium">
+                  {decodeURIComponent(sp.svc || "")}
+                </p>
               <p className="text-brass-400 font-mono nums">
                 {new Date(decodeURIComponent(sp.at || "")).toLocaleString(il, {
                   weekday: "short",
@@ -390,7 +392,7 @@ export default async function BookingPage({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm text-white group-hover:text-brass-300 transition-colors">
-                          {s.name}
+                          {svcName(s)}
                         </span>
                         {isSelected && (
                           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brass-400 text-ink-950 text-[10px] font-black">
@@ -413,7 +415,7 @@ export default async function BookingPage({
                             : "bg-white/[0.05] text-zinc-200 group-hover:bg-white/[0.1] group-hover:text-white"
                           }`}
                       >
-                        {isSelected ? "Selected" : "Select"}
+                        {isSelected ? t(dict, "b.selected") : t(dict, "b.select")}
                       </span>
                     </div>
                   </a>
@@ -435,7 +437,7 @@ export default async function BookingPage({
                 {t(dict, "b.step2")}
               </h2>
               <span className="text-[11px] font-mono text-zinc-300">
-                Selected: <span className="text-brass-400 font-semibold">{svc.name}</span>
+                {t(dict, "b.selectedPrefix")} <span className="text-brass-400 font-semibold">{svcName(svc)}</span>
               </span>
             </div>
 
@@ -497,7 +499,7 @@ export default async function BookingPage({
               ) : (
                 <div className="rounded-xl border border-dashed border-white/[0.15] p-6 text-center text-xs text-zinc-200 bg-black/40">
                   <p className="font-semibold text-zinc-200">{t(dict, "b.noSlots")}</p>
-                  <p className="text-[11px] text-zinc-300 mt-1">Please select another date above.</p>
+                  <p className="text-[11px] text-zinc-300 mt-1">{t(dict, "b.otherDate")}</p>
                 </div>
               )}
             </div>
@@ -512,7 +514,7 @@ export default async function BookingPage({
                 {t(dict, "b.step3")}
               </h2>
               <span className="text-[11px] font-semibold text-brass-400">
-                Final Step
+                {t(dict, "b.finalStep")}
               </span>
             </div>
 
@@ -520,7 +522,7 @@ export default async function BookingPage({
             <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-4 flex items-center justify-between">
               <div>
                 <span className="font-bold text-white text-sm block">
-                  {svc.name}
+                  {svcName(svc)}
                 </span>
                 <span className="text-xs text-zinc-400 block mt-0.5">
                   {new Date(sp.slot).toLocaleDateString(il, { weekday: "short", month: "short", day: "numeric" })} · {sp.slot.slice(11, 16)} ({svc.duration_min} min)
@@ -530,7 +532,7 @@ export default async function BookingPage({
                 <span className="text-base font-bold text-brass-400 font-mono block">
                   {svc.price_mode === "quote" ? t(dict, "b.onQuote") : `৳${Number(svc.price_min).toLocaleString()}`}
                 </span>
-                <span className="text-[10px] text-zinc-400 block">Total</span>
+                <span className="text-[10px] text-zinc-400 block">{t(dict, "b.total")}</span>
               </div>
             </div>
 
@@ -586,7 +588,7 @@ export default async function BookingPage({
               </div>
 
               <p className="text-[11px] text-zinc-400 text-center leading-relaxed">
-                By booking, you agree to receive appointment confirmations and reminders.
+                {t(dict, "b.consent")}
               </p>
             </form>
           </section>
@@ -594,7 +596,7 @@ export default async function BookingPage({
 
         {/* Footer info */}
         <footer className="text-center py-6 text-xs text-zinc-400 space-y-1">
-          <p>Powered by <span className="font-bold text-zinc-400">ajax</span> · Service Business Cloud</p>
+          <p>{t(dict, "b.poweredBy")}</p>
         </footer>
       </main>
     </div>

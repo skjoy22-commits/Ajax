@@ -33,6 +33,8 @@ async function applyTemplate(formData: FormData) {
   const inserts = tmpl.services.map((s) => ({
     merchant_id: merchant.id,
     name: s.name[locale] || s.name.en,
+    name_en: s.name.en,
+    name_bn: s.name.bn,
     price_mode: s.price_mode,
     price_min: s.price_min,
     price_max: s.price_mode === "range" ? s.price_max ?? null : null,

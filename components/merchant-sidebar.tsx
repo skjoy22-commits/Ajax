@@ -62,6 +62,7 @@ export function MerchantSidebar({
   currentMerchant,
   merchants,
   brandMark,
+  dict,
   verticalLabels,
   servicesCount,
   hoursCount,
@@ -69,6 +70,7 @@ export function MerchantSidebar({
   onSignOut,
 }: MerchantSidebarProps) {
   const vl = verticalLabels ?? FALLBACK_LABELS;
+  const L = (key: string, fallback: string) => dict?.[key] || fallback;
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -153,7 +155,7 @@ export function MerchantSidebar({
             target="_blank"
             className="text-xs bg-ink-800/90 border border-ink-700/80 px-2.5 py-1.5 rounded-lg text-brass-400 font-semibold hover:bg-ink-700"
           >
-            Store ↗
+            {L("dash.storeLink", "Store ↗")}
           </Link>
         </div>
       </div>
@@ -218,7 +220,7 @@ export function MerchantSidebar({
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                <span>Search...</span>
+                <span>{L("common.search", "Search...")}</span>
                 <kbd className="rounded bg-white/10 border border-white/10 px-1.5 py-0.5 text-[9px] font-mono text-zinc-300">
                   Ctrl K
                 </kbd>
@@ -243,7 +245,7 @@ export function MerchantSidebar({
             {showNotifications && (
               <div className="absolute left-3 right-3 top-12 z-50 rounded-2xl bg-ink-900 border border-ink-700/80 shadow-2xl p-3 text-xs space-y-2">
                 <div className="flex items-center justify-between border-b border-ink-800 pb-2">
-                  <span className="font-bold text-zinc-100">Notifications</span>
+                  <span className="font-bold text-zinc-100">{L("common.notifications", "Notifications")}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -251,7 +253,7 @@ export function MerchantSidebar({
                     }
                     className="text-[10px] text-brass-400 hover:underline cursor-pointer font-semibold"
                   >
-                    Mark all read
+                    {L("common.markAllRead", "Mark all read")}
                   </button>
                 </div>
 
@@ -291,7 +293,7 @@ export function MerchantSidebar({
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
             </svg>
-            {!collapsed && <span>Home</span>}
+            {!collapsed && <span>{L("nav.home", "Home")}</span>}
           </Link>
 
           {/* 2. Mitra AI (Collapsible) */}
@@ -308,7 +310,7 @@ export function MerchantSidebar({
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                 </svg>
-                {!collapsed && <span>Mitra AI</span>}
+                {!collapsed && <span>{L("nav.mitra", "Mitra AI")}</span>}
               </div>
               {!collapsed && (
                 <svg
@@ -332,7 +334,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Knowledge Base & FAQ</span>
+                  <span>{L("nav.mitraKb", "Knowledge Base & FAQ")}</span>
                 </Link>
                 <Link
                   href="/merchant/decisions"
@@ -343,7 +345,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Supervision & Decisions</span>
+                  <span>{L("nav.mitraDecisions", "Supervision & Decisions")}</span>
                 </Link>
               </div>
             )}
@@ -398,7 +400,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Fields (Custom)</span>
+                  <span>{L("nav.fields", "Fields (Custom)")}</span>
                 </Link>
                 <Link
                   href="/merchant/contacts/enquiry"
@@ -409,7 +411,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Enquiry form</span>
+                  <span>{L("nav.enquiryForm", "Enquiry form")}</span>
                 </Link>
               </div>
             )}
@@ -427,7 +429,7 @@ export function MerchantSidebar({
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
-            {!collapsed && <span>Pipeline</span>}
+            {!collapsed && <span>{L("nav.pipeline", "Pipeline")}</span>}
           </Link>
 
           {/* 5. Services (Collapsible like Screenshot 1) */}
@@ -514,7 +516,7 @@ export function MerchantSidebar({
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                 </svg>
-                {!collapsed && <span>Inbox</span>}
+                {!collapsed && <span>{L("nav.inbox", "Inbox")}</span>}
               </div>
               {!collapsed && (
                 <svg
@@ -538,7 +540,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Open Messages</span>
+                  <span>{L("nav.inboxOpen", "Open Messages")}</span>
                 </Link>
                 <Link
                   href="/merchant/inbox/insights"
@@ -549,7 +551,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Insights & Stats</span>
+                  <span>{L("nav.inboxInsights", "Insights & Stats")}</span>
                 </Link>
               </div>
             )}
@@ -567,7 +569,7 @@ export function MerchantSidebar({
               className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <span className="font-bold tracking-widest text-[10px] uppercase">••• More</span>
+                <span className="font-bold tracking-widest text-[10px] uppercase">••• {L("nav.more", "More")}</span>
               </div>
               {!collapsed && (
                 <svg
@@ -597,8 +599,8 @@ export function MerchantSidebar({
                   </svg>
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
-                      <span>Media</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
+                      <span>{L("nav.media", "Media")}</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -618,8 +620,8 @@ export function MerchantSidebar({
                     </svg>
                     {!collapsed && (
                       <span className="flex flex-1 items-center justify-between">
-                        <span>Courses</span>
-                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
+                      <span>{L("nav.courses", "Courses")}</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                       </span>
                     )}
                   </Link>
@@ -639,8 +641,8 @@ export function MerchantSidebar({
                   </svg>
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
-                      <span>Comments</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
+                      <span>{L("nav.comments", "Comments")}</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -659,7 +661,7 @@ export function MerchantSidebar({
                       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                       </svg>
-                      {!collapsed && <span>Accounting</span>}
+                      {!collapsed && <span>{L("nav.accounting", "Accounting")}</span>}
                     </div>
                     {!collapsed && (
                       <svg
@@ -683,7 +685,7 @@ export function MerchantSidebar({
                           }`}
                       >
                         <span>•</span>
-                        <span>Overview</span>
+                        <span>{L("nav.accountingOverview", "Overview")}</span>
                       </Link>
                       <Link
                         href="/merchant/accounting#ledger"
@@ -691,7 +693,7 @@ export function MerchantSidebar({
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>Ledger & Advances</span>
+                        <span>{L("nav.ledger", "Ledger & Advances")}</span>
                       </Link>
                       <Link
                         href="/merchant/accounting#reports"
@@ -699,7 +701,7 @@ export function MerchantSidebar({
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>Monthly Reports</span>
+                        <span>{L("nav.reports", "Monthly Reports")}</span>
                       </Link>
                     </div>
                   )}
@@ -717,7 +719,7 @@ export function MerchantSidebar({
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  {!collapsed && <span>Invoices</span>}
+                  {!collapsed && <span>{L("nav.invoices", "Invoices")}</span>}
                 </Link>
 
                 {/* 13. Content Studio */}
@@ -732,7 +734,7 @@ export function MerchantSidebar({
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
-                  {!collapsed && <span>Content Studio</span>}
+                  {!collapsed && <span>{L("nav.contentStudio", "Content Studio")}</span>}
                 </Link>
 
                 {/* 14. Ads Studio */}
@@ -749,8 +751,8 @@ export function MerchantSidebar({
                   </svg>
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
-                      <span>Ads Studio</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
+                      <span>{L("nav.adsStudio", "Ads Studio")}</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -769,7 +771,7 @@ export function MerchantSidebar({
                       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 10V3L4 14h7v7l9-11h-7z" />
                       </svg>
-                      {!collapsed && <span>Campaigns</span>}
+                      {!collapsed && <span>{L("nav.campaigns", "Campaigns")}</span>}
                     </div>
                     {!collapsed && (
                       <svg
@@ -793,7 +795,7 @@ export function MerchantSidebar({
                           }`}
                       >
                         <span>•</span>
-                        <span>All Campaigns</span>
+                        <span>{L("nav.allCampaigns", "All Campaigns")}</span>
                       </Link>
                       <Link
                         href="/merchant/campaigns#coupons"
@@ -801,7 +803,7 @@ export function MerchantSidebar({
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>Coupons & Codes</span>
+                        <span>{L("nav.coupons", "Coupons & Codes")}</span>
                       </Link>
                       <Link
                         href="/merchant/campaigns#goals"
@@ -809,7 +811,7 @@ export function MerchantSidebar({
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>Growth Goals</span>
+                        <span>{L("nav.growthGoals", "Growth Goals")}</span>
                       </Link>
                     </div>
                   )}
@@ -829,7 +831,7 @@ export function MerchantSidebar({
                       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                       </svg>
-                      {!collapsed && <span>Billing</span>}
+                      {!collapsed && <span>{L("nav.billing", "Billing")}</span>}
                     </div>
                     {!collapsed && (
                       <svg
@@ -853,7 +855,7 @@ export function MerchantSidebar({
                           }`}
                       >
                         <span>•</span>
-                        <span>Subscription & Plan</span>
+                        <span>{L("nav.subscription", "Subscription & Plan")}</span>
                       </Link>
                       <Link
                         href="/merchant/billing#payment"
@@ -861,7 +863,7 @@ export function MerchantSidebar({
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>Top-ups (bKash/Nagad)</span>
+                        <span>{L("nav.topups", "Top-ups (bKash/Nagad)")}</span>
                       </Link>
                     </div>
                   )}
@@ -894,7 +896,7 @@ export function MerchantSidebar({
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                   </svg>
-                  {!collapsed && <span>QR Codes</span>}
+                  {!collapsed && <span>{L("nav.qr", "QR Codes")}</span>}
                 </Link>
 
                 {/* 19. Support */}
@@ -909,7 +911,7 @@ export function MerchantSidebar({
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
                   </svg>
-                  {!collapsed && <span>Support</span>}
+                  {!collapsed && <span>{L("nav.support", "Support")}</span>}
                 </Link>
               </div>
             )}
@@ -925,9 +927,9 @@ export function MerchantSidebar({
                   🚀
                 </span>
                 <div>
-                  <span className="font-bold text-white text-xs block leading-tight">First Client</span>
+                  <span className="font-bold text-white text-xs block leading-tight">{L("ready.title", "First Client")}</span>
                   <span className="text-[10px] text-zinc-300 font-medium block truncate max-w-[110px]">
-                    {completedCount === 9 ? "All ready!" : "Next: Set up your business..."}
+                    {completedCount === 9 ? L("ready.allDone", "All ready!") : L("ready.next", "Next: Set up your business...")}
                   </span>
                 </div>
               </div>

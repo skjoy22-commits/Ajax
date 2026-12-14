@@ -112,11 +112,11 @@ export default async function MerchantLayout({
         {/* Top Header Breadcrumb / Store Bar */}
         <header className="hidden md:flex sticky top-0 z-30 h-14 items-center justify-between border-b border-white/[0.08] bg-[#080C0B]/85 px-6 backdrop-blur-xl">
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Store:</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{t(dict, "dash.store")}</span>
             <span className="text-sm font-bold text-white tracking-tight">{merchant.name}</span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live
+              {t(dict, "dash.live")}
             </span>
           </div>
           <div className="flex items-center gap-2">
