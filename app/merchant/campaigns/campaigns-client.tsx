@@ -25,7 +25,16 @@ interface CampaignItem {
   status: "Active" | "Scheduled" | "Completed";
 }
 
-export function CampaignsClient({ initialCoupons, merchantSlug }: { initialCoupons: any[]; merchantSlug: string }) {
+export function CampaignsClient({
+  initialCoupons,
+  merchantSlug,
+  bookingPlural,
+}: {
+  initialCoupons: any[];
+  merchantSlug: string;
+  bookingPlural?: string;
+}) {
+  const bookingsLabel = bookingPlural ?? "Bookings";
   const [activeTab, setActiveTab] = useState<"campaigns" | "coupons" | "research" | "growth" | "goals">("campaigns");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -235,7 +244,7 @@ export function CampaignsClient({ initialCoupons, merchantSlug }: { initialCoupo
                     <span className="text-xs font-mono font-bold text-white">{c.clicks}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-zinc-400 block">Bookings</span>
+                    <span className="text-[10px] text-zinc-400 block">{bookingsLabel}</span>
                     <span className="text-xs font-mono font-bold text-brass-400">{c.bookings}</span>
                   </div>
                 </div>

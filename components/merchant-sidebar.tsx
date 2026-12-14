@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusinessSwitcher } from "./business-switcher";
+import type { VerticalLabels } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
@@ -16,21 +17,54 @@ interface MerchantSidebarProps {
   merchants: MerchantSummary[];
   brandMark: string;
   dict?: Record<string, string>;
+  /** Industry (vertical) labels — drives menu names + module visibility */
+  verticalLabels?: VerticalLabels;
   servicesCount: number;
   hoursCount: number;
   contactsCount: number;
   onSignOut: () => Promise<void>;
 }
 
+/** Generic fallback keeps the sidebar working if no vertical labels are passed */
+const FALLBACK_LABELS: VerticalLabels = {
+  id: "general_service",
+  name: "Service Business",
+  tagline: "Your daily work at a glance",
+  service: "Service",
+  servicePlural: "Services",
+  booking: "Booking",
+  bookingPlural: "Bookings",
+  customer: "Customer",
+  customerPlural: "Customers",
+  allCustomers: "All contacts",
+  todayBookings: "Today's bookings",
+  bookingLink: "Booking link",
+  countLabel: "bookings",
+  noBookingToday: "No bookings today.",
+  noBookingsDay: "No bookings on this day.",
+  chooseService: "1. Choose a Service",
+  instantBooking: "Instant Booking",
+  bookAnother: "← Book another appointment",
+  viewBookingLink: "View Booking Link ↗",
+  bookedConfirmed: "Your booking is confirmed!",
+  mitraPersona:
+    "You manage the daily schedule of a service business — bookings, clients and follow-ups.",
+  faqSeeds: ["How do I book a slot?", "What are your prices?", "Where are you located?"],
+  isBn: false,
+  showCourses: true,
+};
+
 export function MerchantSidebar({
   currentMerchant,
   merchants,
   brandMark,
+  verticalLabels,
   servicesCount,
   hoursCount,
   contactsCount,
   onSignOut,
 }: MerchantSidebarProps) {
+  const vl = verticalLabels ?? FALLBACK_LABELS;
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -325,7 +359,7 @@ export function MerchantSidebar({
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
-                {!collapsed && <span>Contacts</span>}
+                {!collapsed && <span>{vl.customerPlural}</span>}
               </div>
               {!collapsed && (
                 <svg
@@ -349,7 +383,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>All contacts</span>
+                  <span>{vl.allCustomers}</span>
                 </Link>
                 <Link
                   href="/merchant/contacts/fields"
@@ -406,7 +440,7 @@ export function MerchantSidebar({
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
-                {!collapsed && <span>Services</span>}
+                {!collapsed && <span>{vl.servicePlural}</span>}
               </div>
               {!collapsed && (
                 <svg
@@ -430,7 +464,7 @@ export function MerchantSidebar({
                     }`}
                 >
                   <span>•</span>
-                  <span>Services</span>
+                  <span>{vl.servicePlural}</span>
                 </Link>
                 <Link
                   href="/merchant/services/setup"
@@ -459,7 +493,7 @@ export function MerchantSidebar({
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            {!collapsed && <span>Bookings</span>}
+            {!collapsed && <span>{vl.bookingPlural}</span>}
           </Link>
 
           {/* 7. Inbox (Collapsible like Screenshot 4) */}
@@ -565,25 +599,27 @@ export function MerchantSidebar({
                   )}
                 </Link>
 
-                {/* 9. Courses */}
-                <Link
-                  href="/merchant/courses"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${pathname === "/merchant/courses"
-                      ? "bg-brass-500 text-ink-900 shadow-xs font-bold"
-                      : "text-zinc-100 hover:text-white hover:bg-white/10"
-                    }`}
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                  {!collapsed && (
-                    <span className="flex flex-1 items-center justify-between">
-                      <span>Courses</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
-                    </span>
-                  )}
-                </Link>
+                {/* 9. Courses (education verticals only) */}
+                {vl.showCourses && (
+                  <Link
+                    href="/merchant/courses"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${pathname === "/merchant/courses"
+                        ? "bg-brass-500 text-ink-900 shadow-xs font-bold"
+                        : "text-zinc-100 hover:text-white hover:bg-white/10"
+                      }`}
+                  >
+                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    {!collapsed && (
+                      <span className="flex flex-1 items-center justify-between">
+                        <span>Courses</span>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">Soon</span>
+                      </span>
+                    )}
+                  </Link>
+                )}
 
                 {/* 10. Comments */}
                 <Link
@@ -959,13 +995,13 @@ export function MerchantSidebar({
                 { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
                 { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
                 { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
-                { name: "Contacts & Clients", href: "/merchant/contacts", icon: "👥", category: "CRM" },
+                { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
                 { name: "Custom Fields", href: "/merchant/contacts/fields", icon: "📝", category: "CRM" },
                 { name: "Enquiry Form", href: "/merchant/contacts/enquiry", icon: "📋", category: "CRM" },
                 { name: "Deals Pipeline (Sales Kanban)", href: "/merchant/pipeline", icon: "📊", category: "Sales" },
-                { name: "Services & Catalog", href: "/merchant/services", icon: "🛎️", category: "Catalog" },
+                { name: vl.isBn ? `${vl.servicePlural} ক্যাটালগ` : `${vl.servicePlural} & Catalog`, href: "/merchant/services", icon: "🛎️", category: "Catalog" },
                 { name: "Set up with Mitra", href: "/merchant/services/setup", icon: "🪄", category: "Catalog" },
-                { name: "Bookings & Schedule", href: "/merchant/bookings", icon: "📅", category: "Schedule" },
+                { name: vl.isBn ? `${vl.bookingPlural} ও শিডিউল` : `${vl.bookingPlural} & Schedule`, href: "/merchant/bookings", icon: "📅", category: "Schedule" },
                 { name: "Inbox & Messages", href: "/merchant/inbox", icon: "💬", category: "Messages" },
                 { name: "Media Library & Uploads", href: "/merchant/media", icon: "🖼️", category: "Content" },
                 { name: "Courses & Academy", href: "/merchant/courses", icon: "🎓", category: "Education" },
@@ -982,8 +1018,9 @@ export function MerchantSidebar({
                 { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },
               ]
                 .filter((item) =>
-                  item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                  item.category.toLowerCase().includes(searchQuery.toLowerCase())
+                  (vl.showCourses || item.href !== "/merchant/courses") &&
+                  (item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    item.category.toLowerCase().includes(searchQuery.toLowerCase()))
                 )
                 .map((item) => (
                   <Link

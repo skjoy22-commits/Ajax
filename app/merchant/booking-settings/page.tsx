@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -11,7 +12,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, advance_percent, cancel_policy, slot_minutes")
+    .select("id, business_type, advance_percent, cancel_policy, slot_minutes")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -61,6 +62,7 @@ export default async function BookingSettingsPage() {
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -118,7 +120,9 @@ export default async function BookingSettingsPage() {
           </div>
 
           <div className="border-t border-white/[0.08] pt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Booking Rules</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">
+              {vl.isBn ? `${vl.booking} নিয়ম` : `${vl.booking} Rules`}
+            </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="slot_minutes" className="text-xs font-semibold text-zinc-300 block">

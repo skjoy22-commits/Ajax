@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -12,7 +13,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id")
+    .select("id, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -63,6 +64,7 @@ export default async function ServicesPage() {
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   return (
     <div className="space-y-6 text-zinc-100">
@@ -76,9 +78,11 @@ export default async function ServicesPage() {
             </span>
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Catalogue Management</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white mt-0.5">{t(dict, "services.navServices")}</h1>
+          <h1 className="text-2xl font-black tracking-tight text-white mt-0.5">{vl.servicePlural}</h1>
           <p className="text-xs text-zinc-400">
-            Manage your service menu, pricing modes, and booking durations.
+            {vl.isBn
+              ? `${vl.servicePlural} মেনু, দাম ও ${vl.booking} সময় এক জায়গায় সামলান।`
+              : `Manage your ${vl.servicePlural.toLowerCase()} menu, pricing modes, and ${vl.booking.toLowerCase()} durations.`}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -86,7 +90,7 @@ export default async function ServicesPage() {
             href="/merchant/services"
             className="rounded-xl bg-white/[0.08] border border-white/[0.1] px-3.5 py-2 text-xs font-semibold text-white shadow-xs"
           >
-            {t(dict, "services.navServices")} ({services?.length ?? 0})
+            {vl.servicePlural} ({services?.length ?? 0})
           </Link>
           <Link
             href="/merchant/services/setup"
@@ -101,7 +105,9 @@ export default async function ServicesPage() {
         {/* Left: Add Service Card (2 cols) */}
         <section className="lg:col-span-2 rounded-2xl obsidian-card p-6 h-fit">
           <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-4">
-            <h2 className="text-base font-bold text-white tracking-tight">{t(dict, "svc.addTitle")}</h2>
+            <h2 className="text-base font-bold text-white tracking-tight">
+              {vl.isBn ? `${vl.service} যোগ করুন` : `Add a ${vl.service}`}
+            </h2>
             <span className="text-[10px] font-bold text-brass-400 uppercase tracking-widest bg-brass-500/15 border border-brass-500/25 px-2 py-0.5 rounded">New</span>
           </div>
           <form action={addService} className="space-y-4">
@@ -185,7 +191,9 @@ export default async function ServicesPage() {
         {/* Right: Existing Services List (3 cols) */}
         <section className="lg:col-span-3 rounded-2xl obsidian-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-4">
-            <h2 className="text-base font-bold text-white tracking-tight">{t(dict, "svc.listTitle")}</h2>
+            <h2 className="text-base font-bold text-white tracking-tight">
+              {vl.isBn ? `আপনার ${vl.servicePlural}` : `Your ${vl.servicePlural}`}
+            </h2>
             <span className="text-xs text-zinc-400 font-medium">
               {services?.length ?? 0} active in catalogue
             </span>

@@ -12,11 +12,19 @@ import {
 
 describe("Nova FAQ — default questions integrity", () => {
   it("should have 7 canonical questions in both languages", () => {
-    expect(defaultQuestions("en").length).toBe(7);
-    expect(defaultQuestions("bn").length).toBe(7);
-    expect(defaultQuestions("en")[0]).toBe("How do I reschedule my booking?");
-    expect(defaultQuestions("bn")[0]).toBe("আমি কীভাবে আমার বুকিং পুনঃনির্ধারণ করব?");
     expect(DEFAULT_QUESTIONS.length).toBe(7);
+    expect(defaultQuestions("en", null)[0]).toBe("How do I reschedule my booking?");
+    expect(defaultQuestions("bn", null)[0]).toBe("আমি কীভাবে আমার বুকিং পুনঃনির্ধারণ করব?");
+  });
+
+  it("merges industry FAQ seeds on top of the 7 canonical ones", () => {
+    const generic = defaultQuestions("en", "general_service").length;
+    expect(generic).toBe(7 + 3); // 7 canonical + 3 general_service seeds
+    const doctor = defaultQuestions("en", "doctor_chamber");
+    expect(doctor.length).toBe(7 + 3);
+    expect(doctor.some((q) => q.toLowerCase().includes("serial"))).toBe(true);
+    const doctorBn = defaultQuestions("bn", "doctor_chamber");
+    expect(doctorBn.some((q) => q.includes("সিরিয়াল"))).toBe(true);
   });
 });
 

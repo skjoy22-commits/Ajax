@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { VerticalLabels } from "@/lib/vertical";
 
 interface MitraWidgetProps {
   merchantName: string;
+  verticalLabels?: VerticalLabels;
   hasServices: boolean;
   hasBookingHours: boolean;
   hasContacts: boolean;
@@ -18,12 +20,42 @@ interface ChatMessage {
   actionLink?: { href: string; label: string };
 }
 
+const FALLBACK: VerticalLabels = {
+  id: "general_service",
+  name: "Service Business",
+  tagline: "Your daily work at a glance",
+  service: "Service",
+  servicePlural: "Services",
+  booking: "Booking",
+  bookingPlural: "Bookings",
+  customer: "Customer",
+  customerPlural: "Customers",
+  allCustomers: "All contacts",
+  todayBookings: "Today's bookings",
+  bookingLink: "Booking link",
+  countLabel: "bookings",
+  noBookingToday: "No bookings today.",
+  noBookingsDay: "No bookings on this day.",
+  chooseService: "1. Choose a Service",
+  instantBooking: "Instant Booking",
+  bookAnother: "← Book another appointment",
+  viewBookingLink: "View Booking Link ↗",
+  bookedConfirmed: "Your booking is confirmed!",
+  mitraPersona:
+    "You manage the daily schedule of a service business — bookings, clients and follow-ups.",
+  faqSeeds: ["How do I book a slot?", "What are your prices?", "Where are you located?"],
+  isBn: false,
+  showCourses: true,
+};
+
 export function MitraAssistantWidget({
   merchantName,
+  verticalLabels,
   hasServices,
   hasBookingHours,
   hasContacts,
 }: MitraWidgetProps) {
+  const vl = verticalLabels ?? FALLBACK;
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<"chat" | "checklist">("chat");
   const [inputMsg, setInputMsg] = useState("");
@@ -32,41 +64,60 @@ export function MitraAssistantWidget({
   const steps = [
     {
       id: "services",
-      title: "Set up services and prices",
+      title: vl.isBn
+        ? `${vl.servicePlural} ও দাম সেট করুন`
+        : `Set up your ${vl.servicePlural.toLowerCase()} & prices`,
       done: hasServices,
       href: "/merchant/services/setup",
-      tip: "Apply ready templates for parlours, salons, clinics or coaching.",
+      tip: vl.isBn
+        ? `আপনার ${vl.name} টেমপ্লেট আগেই মিত্র লাগিয়ে দিয়েছে — দেখে নিন বা নতুন যোগ করুন।`
+        : `Mitra already applied your ${vl.name} template — review it or add more.`,
     },
     {
       id: "hours",
-      title: "Set working days & hours",
+      title: vl.isBn
+        ? "কাজের দিন ও সময় ঠিক করুন"
+        : "Set working days & hours",
       done: hasBookingHours,
       href: "/merchant/booking-settings",
-      tip: "Clients only see free slots during your opening hours.",
+      tip: vl.isBn
+        ? `${vl.customerPlural} শুধু খোলার সময়ে ফাঁকা স্লট দেখবে।`
+        : `Your ${vl.customerPlural.toLowerCase()} only see free slots during your opening hours.`,
     },
     {
       id: "enquiry",
-      title: "Share your booking link / QR",
+      title: vl.isBn
+        ? `${vl.booking} লিংক / QR শেয়ার করুন`
+        : `Share your ${vl.booking.toLowerCase()} link / QR`,
       done: hasContacts,
       href: "/merchant/contacts/enquiry",
-      tip: "Put the link on Facebook/WhatsApp to receive bookings automatically.",
+      tip: vl.isBn
+        ? `ফেসবুক/হোয়াটসঅ্যাপে লিংক দিন — ${vl.bookingPlural} অটোমেটিক আসবে।`
+        : `Put the link on Facebook/WhatsApp to receive ${vl.bookingPlural.toLowerCase()} automatically.`,
     },
   ];
 
   const completedCount = steps.filter((s) => s.done).length;
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: "m-0",
       sender: "mitra",
-      text: `Hello! I am Mitra, your business AI CEO on duty. How can I help grow ${merchantName} today?`,
+      text: vl.isBn
+        ? `হ্যালো! আমি মিত্র — ${merchantName}-এর AI সহকারী (${vl.name})। আজকের ${vl.bookingPlural} নিয়ে যেকোনো প্রশ্ন করুন।`
+        : `Hello! I am Mitra, the AI assistant for ${merchantName} — your ${vl.name.toLowerCase()} is on autopilot with me. Ask me anything about today's ${vl.bookingPlural.toLowerCase()}.`,
       time: "Just now",
       actionLink: { href: "/merchant/decisions", label: "View Pending Decisions →" },
     },
   ]);
 
   const quickPrompts = [
-    { label: "Today's Schedule", query: "Check today's bookings schedule" },
+    {
+      label: vl.todayBookings,
+      query: vl.isBn
+        ? `আজকের ${vl.bookingPlural} শিডিউল দেখাও`
+        : `Check today's ${vl.bookingPlural.toLowerCase()} schedule`,
+    },
     { label: "Create Promo", query: "Draft an urgent weekend promo offer" },
     { label: "15% Share Model", query: "Explain the 15% revenue share model" },
     { label: "Record Cash", query: "How do I record a cash expense in accounting?" },
@@ -100,7 +151,9 @@ export function MitraAssistantWidget({
         sender: "mitra",
         text:
           data?.reply ??
-          `I have logged your request: "${text}". Check your Bookings or Decisions desk for details.`,
+          (vl.isBn
+            ? `আপনার অনুরোধ নথিভুক্ত করেছি: "${text}"। বিস্তারিত জানতে ${vl.bookingPlural} বা Decisions দেখুন।`
+            : `I have logged your request: "${text}". Check your ${vl.bookingPlural} or Decisions desk for details.`),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         actionLink: data?.actionLink,
       };
@@ -160,7 +213,9 @@ export function MitraAssistantWidget({
                     24/7 Live
                   </span>
                 </h3>
-                <p className="text-[11px] text-zinc-400">{merchantName}</p>
+                <p className="text-[11px] text-zinc-400">
+                  {merchantName} · {vl.name}
+                </p>
               </div>
             </div>
 

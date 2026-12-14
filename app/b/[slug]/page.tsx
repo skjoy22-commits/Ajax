@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 import { fetchGoogleCalendarBusySlots, mergeBusyRanges } from "@/lib/google-calendar";
@@ -17,7 +18,18 @@ async function getStore(slug: string) {
     .eq("slug", slug)
     .maybeSingle();
   if (!merchant) notFound();
-  return { supabase, merchant };
+
+  // Store's industry (vertical). Needs migration 0019 on the public view;
+  // falls back silently to general_service until the view is updated.
+  let businessType = "general_service";
+  const { data: btRow } = await supabase
+    .from("public_merchants")
+    .select("business_type")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (btRow?.business_type) businessType = String(btRow.business_type);
+
+  return { supabase, merchant, businessType };
 }
 
 async function confirmBooking(formData: FormData) {
@@ -141,7 +153,7 @@ export default async function BookingPage({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { supabase, merchant } = await getStore(slug);
+  const { supabase, merchant, businessType } = await getStore(slug);
 
   const { data: addons } = await supabase
     .from("merchant_addons")
@@ -152,6 +164,8 @@ export default async function BookingPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const il = intlLocale(locale);
+  // Store's industry vocabulary — the customer sees this industry's words
+  const vl = getVerticalLabels(businessType, locale);
 
   const { data: services } = await supabase
     .from("public_services")
@@ -260,7 +274,7 @@ export default async function BookingPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {t(dict, "b.eyebrow")} · Instant Booking
+                {vl.instantBooking}
               </span>
             </div>
           </div>
@@ -291,7 +305,7 @@ export default async function BookingPage({
               </span>
               <div>
                 <p className="font-bold text-emerald-400 text-base leading-tight">
-                  {t(dict, "b.bookedTitle")}
+                  {vl.bookedConfirmed}
                 </p>
                 <p className="text-xs text-zinc-300 mt-0.5">
                   {decodeURIComponent(sp.name || "")}, {t(dict, "b.welcome")}
@@ -317,7 +331,7 @@ export default async function BookingPage({
                 href={`/b/${slug}`}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs font-semibold transition"
               >
-                ← Book another appointment
+                ← {vl.bookAnother.replace("← ", "")}
               </a>
             </div>
           </div>
@@ -352,10 +366,11 @@ export default async function BookingPage({
         <section className="rounded-2xl border border-white/[0.08] bg-[#121915]/90 p-5 backdrop-blur-xl shadow-xl space-y-3">
           <div className="flex items-center justify-between pb-1">
             <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-              {t(dict, "b.step1")}
+              {vl.chooseService}
             </h2>
             <span className="text-[11px] font-mono text-brass-400">
-              {services?.length ?? 0} available
+              {services?.length ?? 0}{" "}
+              {locale === "bn" ? `টি ${vl.service}` : `${vl.servicePlural.toLowerCase()} available`}
             </span>
           </div>
 
@@ -457,7 +472,9 @@ export default async function BookingPage({
             {/* Time Slot Grid */}
             <div>
               <span className="text-xs font-semibold text-zinc-400 block mb-2">
-                Available Time Slots
+                {vl.isBn
+                  ? `${vl.booking}-এর ফাঁকা সময়`
+                  : `Available ${vl.booking.toLowerCase()} slots`}
               </span>
               {slots.length ? (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">

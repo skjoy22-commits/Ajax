@@ -19,7 +19,10 @@ export interface ProvisionInput {
 export async function provisionMerchantForUser(
   supabase: SupabaseClient,
   input: ProvisionInput
-): Promise<{ merchant: { id: string; name: string; slug: string } | null; error?: string }> {
+): Promise<{
+  merchant: { id: string; name: string; slug: string; business_type: string } | null;
+  error?: string;
+}> {
   const email = input.ownerEmail.trim().toLowerCase();
   const name = input.businessName.trim();
   const businessType = input.businessType.trim() || "general_service";
@@ -30,7 +33,7 @@ export async function provisionMerchantForUser(
   // Return existing merchant if already provisioned for this email + name
   const { data: existing } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", email)
     .limit(1)
     .maybeSingle();
@@ -58,7 +61,7 @@ export async function provisionMerchantForUser(
       advance_percent: template?.rules?.advance_percent ?? 0,
       cancel_policy: template?.rules?.cancel_policy ?? "",
     })
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .single();
 
   if (mErr || !merch) {

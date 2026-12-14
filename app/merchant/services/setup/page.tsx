@@ -14,7 +14,7 @@ async function getMerchant() {
 
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name")
+    .select("id, name, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -64,9 +64,12 @@ export default async function ServicesSetupPage({
   searchParams: Promise<{ selected?: string }>;
 }) {
   const sp = await searchParams;
-  const selectedId = sp.selected || BUSINESS_TEMPLATES[0].id;
+  const { merchant } = await getMerchant();
+  // Default to the merchant's own industry — Mitra connects them at signup
+  const selectedId = sp.selected || merchant.business_type || BUSINESS_TEMPLATES[0].id;
   const selectedTemplate =
     BUSINESS_TEMPLATES.find((t) => t.id === selectedId) || BUSINESS_TEMPLATES[0];
+  const isOwnIndustry = !sp.selected && Boolean(merchant.business_type) && selectedTemplate.id === merchant.business_type;
 
   const locale = await getLocale();
   const dict = getDict(locale);
@@ -98,6 +101,20 @@ export default async function ServicesSetupPage({
           {t(dict, "services.setupDesc")}
         </p>
       </div>
+
+      {/* Industry auto-connection badge — Mitra connected this vertical at signup */}
+      {isOwnIndustry && (
+        <div className="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-600">
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
+            ✓
+          </span>
+          <span>
+            {locale === "bn"
+              ? `মিত্র আপনার ইন্ডাস্ট্রির সাথে সংযুক্ত: ${selectedTemplate.name[locale] || selectedTemplate.name.en}`
+              : `Mitra is connected to your industry: ${selectedTemplate.name[locale] || selectedTemplate.name.en}`}
+          </span>
+        </div>
+      )}
 
       {/* Template cards grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">

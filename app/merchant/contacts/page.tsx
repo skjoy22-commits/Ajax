@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 
 export default async function ContactsPage() {
   const supabase = await createClient();
@@ -11,7 +12,7 @@ export default async function ContactsPage() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id")
+    .select("id, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -24,15 +25,18 @@ export default async function ContactsPage() {
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   return (
     <div className="space-y-6">
       {/* Dakio Contacts tab bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold text-ink-900">{t(dict, "ct.title")}</h1>
+          <h1 className="text-xl font-bold text-ink-900">{vl.customerPlural}</h1>
           <p className="text-xs text-ink-700/80 mt-0.5">
-            Your client directory, custom fields for Mitra questions, and shareable enquiry forms.
+            {vl.isBn
+              ? `আপনার ${vl.customerPlural} তালিকা, মিত্রের প্রশ্নের জন্য কাস্টম ফিল্ড ও শেয়ারযোগ্য এনকোয়ারি ফর্ম।`
+              : `Your ${vl.customerPlural.toLowerCase()} directory, custom fields for Mitra questions, and shareable enquiry forms.`}
           </p>
         </div>
         <div className="flex items-center gap-2">

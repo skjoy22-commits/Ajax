@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { MitraAssistantWidget } from "@/components/mitra-assistant-widget";
 import { MerchantSidebar } from "@/components/merchant-sidebar";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
@@ -19,7 +20,7 @@ export default async function MerchantLayout({
 
   const { data: merchants, error: mError } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .order("created_at", { ascending: true });
 
@@ -31,7 +32,7 @@ export default async function MerchantLayout({
   if (merchantList.length === 0) {
     const { data: staffRows } = await supabase
       .from("staff_members")
-      .select("merchant_id, merchants(id, name, slug)")
+      .select("merchant_id, merchants(id, name, slug, business_type)")
       .eq("email", user.email.toLowerCase())
       .eq("active", true);
 
@@ -39,7 +40,7 @@ export default async function MerchantLayout({
       .map((r: Record<string, unknown>) =>
         Array.isArray(r.merchants) ? r.merchants[0] : r.merchants
       )
-      .filter(Boolean) as Array<{ id: string; name: string; slug: string }>;
+      .filter(Boolean) as Array<{ id: string; name: string; slug: string; business_type: string }>;
 
     if (staffMerchants.length === 0) {
       const metaName = user.user_metadata?.business_name;
@@ -81,6 +82,8 @@ export default async function MerchantLayout({
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  // Industry (vertical) profile drives sidebar labels + module visibility
+  const verticalLabels = getVerticalLabels(merchant.business_type, locale);
 
   async function handleSignOut() {
     "use server";
@@ -97,6 +100,7 @@ export default async function MerchantLayout({
         merchants={merchantList}
         brandMark={t(dict, "common.brandMark")}
         dict={dict}
+        verticalLabels={verticalLabels}
         servicesCount={servicesCount ?? 0}
         hoursCount={hoursCount ?? 0}
         contactsCount={contactsCount ?? 0}
@@ -122,7 +126,7 @@ export default async function MerchantLayout({
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] hover:border-brass-500/40 transition-all shadow-xs"
             >
-              <span>{t(dict, "dash.preview") || "View Booking Link ↗"}</span>
+              <span>{verticalLabels.viewBookingLink}</span>
             </a>
           </div>
         </header>
@@ -135,6 +139,7 @@ export default async function MerchantLayout({
 
       <MitraAssistantWidget
         merchantName={merchant.name}
+        verticalLabels={verticalLabels}
         hasServices={(servicesCount ?? 0) > 0}
         hasBookingHours={(hoursCount ?? 0) > 0}
         hasContacts={(contactsCount ?? 0) > 0}

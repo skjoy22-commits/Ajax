@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "@/lib/i18n";
-import { listMerchantFaqs, getFaqStats, seedDefaultFaqs, upsertFaqRow, deleteFaqRow, defaultQuestions } from "@/lib/nova-faq";
+import { listMerchantFaqs, getFaqStats, seedDefaultFaqs, upsertFaqRow, deleteFaqRow, pendingSuggestions } from "@/lib/nova-faq";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -13,7 +13,7 @@ async function getMerchant() {
 
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -45,7 +45,7 @@ export default async function MitraPage() {
   const locale = await getLocale();
   const isBn = locale === "bn";
 
-  await seedDefaultFaqs(merchant.id);
+  await seedDefaultFaqs(merchant.id, merchant.business_type);
   const stats = await getFaqStats(merchant.id);
   const faqs = await listMerchantFaqs(merchant.id);
 
@@ -83,13 +83,13 @@ export default async function MitraPage() {
       </div>
 
       {/* Suggested Questions Strip */}
-      {defaultQuestions(locale).some((q) => !faqs.find((f) => f.question === q)) && (
+      {pendingSuggestions(locale, faqs, merchant.business_type).length > 0 && (
         <div className="rounded-2xl obsidian-card p-5">
           <h2 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-3">
             {isBn ? "মিত্র এআই প্রশিক্ষণের জন্য প্রস্তাবিত প্রশ্নোত্তর" : "Suggested Business FAQs to train Mitra AI"}
           </h2>
           <div className="flex flex-wrap gap-2">
-            {defaultQuestions(locale).map((q, idx) => {
+            {pendingSuggestions(locale, faqs, merchant.business_type).map((q, idx) => {
               const existing = faqs.find((f) => f.question === q);
               if (existing) return null;
               return (

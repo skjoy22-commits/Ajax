@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { canTransition } from "@/lib/bookings";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -12,7 +13,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id")
+    .select("id, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -91,16 +92,18 @@ export default async function BookingsPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const il = intlLocale(locale);
+  // Industry (vertical) vocabulary
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   return (
     <div className="space-y-6 text-zinc-100">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight">
-            {t(dict, "bk.title")}
+            {vl.bookingPlural}
           </h1>
           <p className="text-xs text-zinc-300 mt-0.5">
-            Active date: <span className="nums font-bold text-white">{date}</span> · {rows.length} {t(dict, "bk.count")} · Total Advance: <span className="font-bold text-brass-400 font-mono">৳{total.toLocaleString(il)}</span>
+            Active date: <span className="nums font-bold text-white">{date}</span> · {rows.length} {vl.countLabel} · Total Advance: <span className="font-bold text-brass-400 font-mono">৳{total.toLocaleString(il)}</span>
           </p>
         </div>
         {/* Dakio 7-day pill strip */}
@@ -146,7 +149,7 @@ export default async function BookingsPage({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-base">{svc?.name ?? "Service"}</span>
+                      <span className="font-bold text-white text-base">{svc?.name ?? vl.service}</span>
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${b.status === "done"
                             ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
@@ -161,7 +164,7 @@ export default async function BookingsPage({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-300 mt-1.5 font-medium flex flex-wrap items-center gap-1.5">
-                      <span className="text-zinc-400 font-semibold">Customer:</span>
+                      <span className="text-zinc-400 font-semibold">{vl.customer}:</span>
                       <span className="font-bold text-white text-sm">{cust?.name ?? "—"}</span>
                       {cust?.phone ? <span className="nums font-mono text-zinc-300">· {cust.phone}</span> : null}
                       {(noShowCounts.get(b.customer_id) ?? 0) > 0 && (
@@ -220,7 +223,7 @@ export default async function BookingsPage({
 
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#121915] p-12 text-center text-zinc-300 shadow-sm">
-          <p className="text-sm">{t(dict, "bk.noDay")}</p>
+          <p className="text-sm">{vl.noBookingsDay}</p>
         </div>
       ) : null}
     </div>

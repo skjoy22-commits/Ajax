@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Locale } from "./i18n";
+import { VERTICAL_PROFILES } from "./vertical";
 
 export type NovaFaqRow = {
   id: string;
@@ -29,35 +30,49 @@ export const DEFAULT_QUESTIONS: FaqDefault[] = [
   { en: "Where is your location?", bn: "আপনার অবস্থান কোথায়?" },
 ];
 
+/** মার্চেন্টের ইন্ডাস্ট্রি অনুযায়ী মোট ডিফল্ট প্রশ্ন (generic + vertical seeds) */
+export function allDefaultQuestions(businessType?: string | null): FaqDefault[] {
+  const key = (businessType || "general_service").trim();
+  const profile = VERTICAL_PROFILES[key] ?? VERTICAL_PROFILES.general_service;
+  return [...DEFAULT_QUESTIONS, ...profile.faqSeeds.map((f) => ({ en: f.en, bn: f.bn }))];
+}
+
 /** ডিফল্ট প্রশ্নের বর্তমান-ভাষার টেক্সট */
-export function defaultQuestions(locale: Locale): string[] {
-  return DEFAULT_QUESTIONS.map((q) => (locale === "bn" ? q.bn : q.en));
+export function defaultQuestions(locale: Locale, businessType?: string | null): string[] {
+  return allDefaultQuestions(businessType).map((q) => (locale === "bn" ? q.bn : q.en));
 }
 
 /** প্রস্তাব: যে ডিফল্টগুলো এখনো কোনো ভাষায় সারি হয়ে যোগ হয়নি */
-export function pendingSuggestions(locale: Locale, existing: { question: string }[]): string[] {
+export function pendingSuggestions(
+  locale: Locale,
+  existing: { question: string }[],
+  businessType?: string | null
+): string[] {
   const have = new Set(existing.map((r) => r.question.trim().toLowerCase()));
-  return DEFAULT_QUESTIONS.filter(
-    (q) => !have.has(q.en.toLowerCase()) && !have.has(q.bn.toLowerCase())
-  ).map((q) => (locale === "bn" ? q.bn : q.en));
+  return allDefaultQuestions(businessType)
+    .filter((q) => !have.has(q.en.toLowerCase()) && !have.has(q.bn.toLowerCase()))
+    .map((q) => (locale === "bn" ? q.bn : q.en));
 }
 
-/** মার্চেন্টের জন্য ৭টি ডিফল্ট প্রশ্ন ঢোকায় (idempotent; কোনো ভাষায় থাকলে skipping) */
-export async function seedDefaultFaqs(merchantId: string): Promise<void> {
+/** মার্চেন্টের জন্য ডিফল্ট + ইন্ডাস্ট্রি-ভিত্তিক প্রশ্ন ঢোকায় (idempotent; কোনো ভাষায় থাকলে skipping) */
+export async function seedDefaultFaqs(
+  merchantId: string,
+  businessType?: string | null
+): Promise<void> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("nova_faq")
     .select("question")
     .eq("merchant_id", merchantId);
   const have = new Set((data ?? []).map((r) => r.question.trim().toLowerCase()));
-  const toInsert = DEFAULT_QUESTIONS.filter(
-    (q) => !have.has(q.en.toLowerCase()) && !have.has(q.bn.toLowerCase())
-  ).map((q) => ({
-    merchant_id: merchantId,
-    question: q.en,
-    answer: "",
-    enabled: true,
-  }));
+  const toInsert = allDefaultQuestions(businessType)
+    .filter((q) => !have.has(q.en.toLowerCase()) && !have.has(q.bn.toLowerCase()))
+    .map((q) => ({
+      merchant_id: merchantId,
+      question: q.en,
+      answer: "",
+      enabled: true,
+    }));
   if (toInsert.length > 0) {
     const { error } = await supabase.from("nova_faq").insert(toInsert);
     if (error) console.error("Failed to seed default FAQs:", error);

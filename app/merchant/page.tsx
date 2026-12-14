@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { getMerchantCreditSummary } from "@/lib/mitra/credits";
 
 export default async function MerchantHome() {
@@ -13,7 +14,7 @@ export default async function MerchantHome() {
 
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug, mitra_paused")
+    .select("id, name, slug, business_type, mitra_paused")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -94,6 +95,8 @@ export default async function MerchantHome() {
   const locale = await getLocale();
   const dict = getDict(locale);
   const il = intlLocale(locale);
+  // Industry (vertical) profile — every label below speaks the merchant's industry
+  const vl = getVerticalLabels(merchant.business_type, locale);
 
   return (
     <div className="space-y-6 text-zinc-100">
@@ -111,7 +114,7 @@ export default async function MerchantHome() {
             </div>
             <h1 className="text-2xl font-black tracking-tight text-white">{merchant.name}</h1>
             <p className="mt-1 text-xs text-zinc-400 max-w-xl">
-              {t(dict, "dash.subtitle")}
+              {vl.tagline}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -140,7 +143,7 @@ export default async function MerchantHome() {
           </div>
           <span className="text-zinc-600">&rarr;</span>
           <div>
-            <span className="text-zinc-400">Bookings: </span>
+            <span className="text-zinc-400">{vl.bookingPlural}: </span>
             <strong className="nums text-white">{totalBookingsCount ?? 0}</strong>
           </div>
           <span className="text-zinc-600">&rarr;</span>
@@ -168,7 +171,7 @@ export default async function MerchantHome() {
         <div className="obsidian-card rounded-2xl p-5 group cursor-default">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-              {t(dict, "dash.todayBookings")}
+              {vl.todayBookings}
             </span>
             <span className="text-[10px] text-brass-300 font-semibold bg-brass-500/15 border border-brass-500/25 px-2 py-0.5 rounded-md">
               Today
@@ -253,7 +256,7 @@ export default async function MerchantHome() {
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-xl bg-[#080C0B] border border-white/[0.06] p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">{t(dict, "dash.bookingLink")}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">{vl.bookingLink}</span>
             <code className="nums mt-1.5 block truncate text-xs font-mono font-medium text-brass-300 bg-white/[0.03] px-2.5 py-1.5 rounded-lg border border-white/[0.04]">
               {bookingLink}
             </code>
@@ -297,7 +300,7 @@ export default async function MerchantHome() {
       {/* Today's Schedule */}
       <section className="obsidian-card rounded-2xl p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-white tracking-tight">{t(dict, "dash.todayTitle")}</h2>
+          <h2 className="text-base font-bold text-white tracking-tight">{vl.todayBookings}</h2>
           <Link
             href="/merchant/bookings"
             className="text-xs font-semibold text-brass-400 hover:text-brass-300 transition-colors"
@@ -319,7 +322,7 @@ export default async function MerchantHome() {
               return (
                 <li key={b.id} className="flex items-center justify-between py-3">
                   <div>
-                    <p className="font-semibold text-sm text-white">{cust?.name ?? t(dict, "common.customer")}</p>
+                    <p className="font-semibold text-sm text-white">{cust?.name ?? vl.customer}</p>
                     <p className="text-xs text-zinc-400">
                       {svc?.name} · <span className="nums font-mono text-zinc-300">{cust?.phone}</span>
                     </p>
@@ -338,7 +341,7 @@ export default async function MerchantHome() {
             })}
           </ul>
         ) : (
-          <p className="mt-4 text-xs text-zinc-500">{t(dict, "dash.noToday")}</p>
+          <p className="mt-4 text-xs text-zinc-500">{vl.noBookingToday}</p>
         )}
       </section>
 
