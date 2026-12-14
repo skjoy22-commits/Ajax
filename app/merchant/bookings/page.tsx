@@ -56,7 +56,7 @@ export default async function BookingsPage({
     supabase
       .from("bookings")
       .select(
-        "id, customer_id, start_at, end_at, status, advance_due, customers(name, phone), services(name)"
+        "id, customer_id, start_at, end_at, status, advance_due, customers(name, phone), services(name, name_en, name_bn)"
       )
       .eq("merchant_id", merchant.id)
       .gte("start_at", date + "T00:00:00Z")
@@ -84,7 +84,7 @@ export default async function BookingsPage({
     status: string;
     advance_due: string | number;
     customers: { name: string; phone: string }[] | null;
-    services: { name: string }[] | null;
+    services: { name: string; name_en?: string | null; name_bn?: string | null }[] | null;
   }>;
   const total = rows.reduce((s, b) => s + Number(b.advance_due || 0), 0);
   const days = Array.from({ length: 7 }, (_, i) => dayStr(i));
@@ -94,6 +94,8 @@ export default async function BookingsPage({
   const il = intlLocale(locale);
   // Industry (vertical) vocabulary
   const vl = getVerticalLabels(merchant.business_type, locale);
+  const svcName = (s: { name: string; name_en?: string | null; name_bn?: string | null } | null | undefined) =>
+    s ? (locale === "bn" ? s.name_bn || s.name : s.name_en || s.name) : vl.service;
 
   return (
     <div className="space-y-6 text-zinc-100">
@@ -149,7 +151,7 @@ export default async function BookingsPage({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-base">{svc?.name ?? vl.service}</span>
+                      <span className="font-bold text-white text-base">{svcName(svc)}</span>
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${b.status === "done"
                             ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"

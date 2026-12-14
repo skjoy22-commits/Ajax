@@ -38,7 +38,7 @@ export default async function MerchantHome() {
   ] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, start_at, end_at, status, advance_due, services(name), customers(name, phone)")
+      .select("id, start_at, end_at, status, advance_due, services(name, name_en, name_bn), customers(name, phone)")
       .eq("merchant_id", merchant.id)
       .gte("start_at", startOfDay)
       .lt("start_at", endOfDay)
@@ -99,6 +99,8 @@ export default async function MerchantHome() {
   const il = intlLocale(locale);
   // Industry (vertical) profile — every label below speaks the merchant's industry
   const vl = getVerticalLabels(merchant.business_type, locale);
+  const svcName = (s: { name: string; name_en?: string | null; name_bn?: string | null } | null | undefined) =>
+    s ? (locale === "bn" ? s.name_bn || s.name : s.name_en || s.name) : vl.customer;
 
   return (
     <div className="space-y-6 text-zinc-100">
@@ -332,7 +334,7 @@ export default async function MerchantHome() {
                   <div>
                     <p className="font-semibold text-sm text-white">{cust?.name ?? vl.customer}</p>
                     <p className="text-xs text-zinc-400">
-                      {svc?.name} · <span className="nums font-mono text-zinc-300">{cust?.phone}</span>
+                      {svcName(svc)} · <span className="nums font-mono text-zinc-300">{cust?.phone}</span>
                     </p>
                   </div>
                   <div className="text-right">
