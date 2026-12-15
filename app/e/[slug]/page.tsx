@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 
@@ -36,11 +37,15 @@ export default async function EnquiryPage({
   const supabase = await createClient();
   const { data: merchant } = await supabase
     .from("public_merchants")
-    .select("id, name")
+    .select("id, name, business_type")
     .eq("slug", slug)
     .maybeSingle();
 
   if (!merchant) notFound();
+
+  // Industry-aware vocabulary for this merchant
+  const businessType = merchant.business_type || "general_service";
+  const vl = getVerticalLabels(businessType, locale);
 
   const { data: services } = await supabase
     .from("public_services")
@@ -82,7 +87,7 @@ export default async function EnquiryPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {t(dict, "enq.suffix")} · {t(dict, "enq.directResponse")}
+                {vl.customer} {t(dict, "enq.suffix").toLowerCase()} · {t(dict, "enq.directResponse")}
               </span>
             </div>
           </div>
@@ -116,10 +121,10 @@ export default async function EnquiryPage({
           <div className="rounded-2xl border border-white/[0.08] bg-[#121915]/90 p-6 sm:p-7 backdrop-blur-xl shadow-2xl space-y-5">
             <div>
               <h1 className="text-xl font-bold text-white tracking-tight">
-                {merchant.name} — {t(dict, "enq.suffix")}
+                {merchant.name} — {vl.customer} {t(dict, "enq.suffix").toLowerCase()}
               </h1>
               <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                {t(dict, "enq.intro")}
+                {t(dict, "enq.intro").replace("enquiry", vl.customer.toLowerCase() + " enquiry")}
               </p>
             </div>
 
@@ -155,7 +160,7 @@ export default async function EnquiryPage({
 
               <div>
                 <label htmlFor="service" className="text-xs font-semibold text-zinc-300 uppercase tracking-wider block mb-1.5">
-                  {t(dict, "enq.serviceOptional")}
+                  {vl.service} ({t(dict, "enq.optional").toLowerCase()})
                 </label>
                 <select
                   id="service"

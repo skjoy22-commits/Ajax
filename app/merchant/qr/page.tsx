@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { getBaseUrl } from "@/lib/site-url";
+import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -12,7 +13,7 @@ async function getMerchant() {
   if (!user?.email) redirect("/login");
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug")
+    .select("id, name, slug, business_type")
     .eq("owner_email", user.email.toLowerCase())
     .maybeSingle();
   if (!merchant) redirect("/onboarding");
@@ -42,13 +43,15 @@ export default async function QRPage({
   } as const;
   const bookingQr = await QRCode.toDataURL(bookingUrl, qrStyle);
   const enquiryQr = await QRCode.toDataURL(enquiryUrl, qrStyle);
-  const cards = [
-    { key: "booking", url: bookingUrl, qr: bookingQr, path: bookingPath, scan: "Scan to Book Appointment" },
-    { key: "enquiry", url: enquiryUrl, qr: enquiryQr, path: enquiryPath, scan: "Scan to Send an Enquiry" },
-  ];
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  const vl = getVerticalLabels(merchant.business_type, locale);
+
+  const cards = [
+    { key: "booking", url: bookingUrl, qr: bookingQr, path: bookingPath, scan: locale === "bn" ? `স্ক্যান করে ${vl.booking.toLowerCase()} করুন` : `Scan to Book ${vl.booking}` },
+    { key: "enquiry", url: enquiryUrl, qr: enquiryQr, path: enquiryPath, scan: locale === "bn" ? `স্ক্যান করে ${vl.customer.toLowerCase()} যোগাযোগ করুন` : `Scan to Send ${vl.customer} Enquiry` },
+  ];
 
   return (
     <div className="max-w-3xl space-y-6">

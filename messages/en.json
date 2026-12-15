@@ -112,6 +112,7 @@
   "enq.nameLabel": "Name",
   "enq.phoneLabel": "Mobile",
   "enq.serviceOptional": "Service (optional)",
+  "enq.optional": "optional",
   "enq.selectPh": "— Select —",
   "enq.messageLabel": "Message",
   "enq.send": "Send",
