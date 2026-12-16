@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
@@ -10,11 +11,7 @@ async function getMerchant() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
+  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
   if (!merchant) redirect("/onboarding");
   return { supabase, merchant };
 }

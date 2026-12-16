@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { getLocale, getDict, t } from "@/lib/i18n";
@@ -11,11 +12,7 @@ async function getMerchant() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, name, slug, business_type")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
+  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
   if (!merchant) redirect("/onboarding");
   return { supabase, merchant };
 }
@@ -26,6 +23,7 @@ export default async function QRPage({
   searchParams: Promise<{ type?: string }>;
 }) {
   const { merchant } = await getMerchant();
+  const requestedType = ((await searchParams).type || '').toLowerCase();
 
   const base = await getBaseUrl();
   const bookingPath = `/b/${merchant.slug}`;
@@ -48,10 +46,10 @@ export default async function QRPage({
   const dict = getDict(locale);
   const vl = getVerticalLabels(merchant.business_type, locale);
 
-  const cards = [
+  let cards = [
     { key: "booking", url: bookingUrl, qr: bookingQr, path: bookingPath, scan: locale === "bn" ? `স্ক্যান করে ${vl.booking.toLowerCase()} করুন` : `Scan to Book ${vl.booking}` },
     { key: "enquiry", url: enquiryUrl, qr: enquiryQr, path: enquiryPath, scan: locale === "bn" ? `স্ক্যান করে ${vl.customer.toLowerCase()} যোগাযোগ করুন` : `Scan to Send ${vl.customer} Enquiry` },
-  ];
+  ].sort((a, b) => (b.key === requestedType ? 1 : 0) - (a.key === requestedType ? 1 : 0));
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -72,7 +70,7 @@ export default async function QRPage({
       {/* QR Cards — booking left column, enquiry right column */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {cards.map((c) => (
-          <div key={c.key} className="rounded-3xl border border-line-200 bg-white p-6 shadow-sm flex flex-col items-center text-center">
+          <div id={`card-${c.key}`} className={`rounded-3xl border border-line-200 bg-white p-6 shadow-sm flex flex-col items-center text-center ${requestedType === c.key ? "ring-2 ring-brass-500" : ""}`}>
             <div className="inline-flex items-center gap-2 rounded-full bg-paper-100 px-3 py-1 border border-line-200 mb-4">
               <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brass-500 text-[10px] font-bold text-ink-900">
                 {t(dict, "common.brandMark")}

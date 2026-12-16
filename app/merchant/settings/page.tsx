@@ -231,7 +231,7 @@ export default async function SettingsPage() {
                 <label className="text-xs font-semibold text-ink-800 block">{t(dict, "set.ownerLabel")}</label>
                 <input
                   disabled
-                  value={merchant.owner_email}
+                  value={merchant.owner_email ?? ""}
                   className="mt-1 w-full rounded-xl border border-line-200 bg-paper-50 px-3 py-2 text-xs text-ink-600 font-mono cursor-not-allowed"
                 />
               </div>

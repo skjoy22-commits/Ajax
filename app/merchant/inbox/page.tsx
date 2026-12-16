@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t } from "@/lib/i18n";
@@ -9,11 +10,7 @@ export default async function InboxPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
+  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
   if (!merchant) redirect("/onboarding");
 
   const { data: convs } = await supabase

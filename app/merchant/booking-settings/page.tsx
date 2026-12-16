@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
@@ -10,11 +11,7 @@ async function getMerchant() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, business_type, advance_percent, cancel_policy, slot_minutes")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
+  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
   if (!merchant) redirect("/onboarding");
   return { supabase, merchant };
 }
@@ -134,7 +131,7 @@ export default async function BookingSettingsPage() {
                   type="number"
                   min="15"
                   step="15"
-                  defaultValue={merchant.slot_minutes}
+                  defaultValue={merchant.slot_minutes ?? 30}
                   className="nums mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
                 />
               </div>
@@ -148,7 +145,7 @@ export default async function BookingSettingsPage() {
                   type="number"
                   min="0"
                   max="100"
-                  defaultValue={merchant.advance_percent}
+                  defaultValue={merchant.advance_percent ?? 0}
                   className="nums mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-brass-500"
                 />
               </div>
@@ -160,7 +157,7 @@ export default async function BookingSettingsPage() {
                   id="cancel_policy"
                   name="cancel_policy"
                   placeholder={t(dict, "bset.cancelPolicyPh")}
-                  defaultValue={merchant.cancel_policy}
+                  defaultValue={merchant.cancel_policy ?? ""}
                   className="mt-1 w-full rounded-xl border border-white/[0.1] bg-[#121915] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-brass-500"
                 />
               </div>
