@@ -89,7 +89,7 @@ export default async function MerchantHome() {
       .from("subscriptions")
       .select("plan_id, status, verified, expires_at")
       .eq("merchant_id", merchant.id)
-      .order("created_at", { ascending: false })
+      .order("started_at", { ascending: false })
       .limit(5),
 
     supabase.from("plans").select("id, price_bdt, credits, sms, max_channels"),
