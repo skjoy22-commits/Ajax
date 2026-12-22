@@ -22,6 +22,7 @@ interface MerchantSidebarProps {
   servicesCount: number;
   hoursCount: number;
   contactsCount: number;
+  paymentsEnabled?: boolean;
   onSignOut: () => Promise<void>;
 }
 
@@ -67,6 +68,7 @@ export function MerchantSidebar({
   servicesCount,
   hoursCount,
   contactsCount,
+  paymentsEnabled = false,
   onSignOut,
 }: MerchantSidebarProps) {
   const vl = verticalLabels ?? FALLBACK_LABELS;
@@ -127,6 +129,47 @@ export function MerchantSidebar({
     false, // First client booking
   ];
   const completedCount = stepItems.filter(Boolean).length;
+
+  const searchItems = [
+                { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
+                { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
+                { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
+                { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
+                { name: "Custom Fields", href: "/merchant/contacts/fields", icon: "📝", category: "CRM" },
+                { name: "Enquiry Form", href: "/merchant/contacts/enquiry", icon: "📋", category: "CRM" },
+                { name: "Deals Pipeline (Sales Kanban)", href: "/merchant/pipeline", icon: "📊", category: "Sales" },
+                { name: vl.isBn ? `${vl.servicePlural} ক্যাটালগ` : `${vl.servicePlural} & Catalog`, href: "/merchant/services", icon: "🛎️", category: "Catalog" },
+                { name: "Set up with Mitra", href: "/merchant/services/setup", icon: "🪄", category: "Catalog" },
+                { name: vl.isBn ? `${vl.bookingPlural} ও শিডিউল` : `${vl.bookingPlural} & Schedule`, href: "/merchant/bookings", icon: "📅", category: "Schedule" },
+                { name: "Inbox & Messages", href: "/merchant/inbox", icon: "💬", category: "Messages" },
+                { name: "Media Library & Uploads", href: "/merchant/media", icon: "🖼️", category: "Content" },
+                { name: "Courses & Academy", href: "/merchant/courses", icon: "🎓", category: "Education" },
+                { name: "Comments & Social Feed", href: "/merchant/comments", icon: "🗨️", category: "Community" },
+                { name: "Accounting & Ledger", href: "/merchant/accounting", icon: "📒", category: "Finance" },
+                { name: "Invoices & Receipts", href: "/merchant/invoices", icon: "🧾", category: "Finance" },
+                { name: "Content Studio (AI Copywriter)", href: "/merchant/content-studio", icon: "✍️", category: "Marketing" },
+                { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
+                { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
+                { name: "Billing & Plans", href: "/merchant/billing", icon: "💳", category: "Account" },
+                { name: vl.isBn ? `${vl.bookingHoursNav} ও সেটিংস` : `${vl.bookingHoursNav} & Settings`, href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
+                { name: "QR Codes Generator", href: "/merchant/qr", icon: "🏁", category: "Tools" },
+                { name: "Support Desk", href: "/merchant/support", icon: "🛟", category: "Help" },
+                { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },
+  ];
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const searchResults = searchItems.filter(
+    (item) =>
+      (vl.showCourses || item.href !== "/merchant/courses") &&
+      (item.name.toLowerCase().includes(normalizedSearch) ||
+        item.category.toLowerCase().includes(normalizedSearch))
+  );
+  const coursesSearchBlocked =
+    !vl.showCourses &&
+    normalizedSearch.length > 0 &&
+    ("courses academy education".includes(normalizedSearch) ||
+      normalizedSearch.includes("course") ||
+      normalizedSearch.includes("academy"));
+
 
   return (
     <>
@@ -280,7 +323,7 @@ export function MerchantSidebar({
         )}
 
         {/* Primary Workspace Navigation with Dakio Nested Accordion */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
           {/* 1. Home */}
           <Link
             href="/merchant"
@@ -600,7 +643,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.media", "Media")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -621,7 +663,6 @@ export function MerchantSidebar({
                     {!collapsed && (
                       <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.courses", "Courses")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                       </span>
                     )}
                   </Link>
@@ -642,7 +683,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.comments", "Comments")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -752,7 +792,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.adsStudio", "Ads Studio")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -858,12 +897,12 @@ export function MerchantSidebar({
                         <span>{L("nav.subscription", "Subscription & Plan")}</span>
                       </Link>
                       <Link
-                        href="/merchant/billing#payment"
+                        href={paymentsEnabled ? "/merchant/billing#payment" : "/merchant/billing"}
                         onClick={() => setMobileOpen(false)}
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>{L("nav.topups", "Top-ups (bKash/Nagad)")}</span>
+                        <span>{paymentsEnabled ? L("nav.topups", "Top-ups (bKash/Nagad)") : L("nav.planInfo", "Plan information (coming soon)")}</span>
                       </Link>
                     </div>
                   )}
@@ -920,7 +959,7 @@ export function MerchantSidebar({
 
         {/* Readiness Checklist Card (Exact Dakio "First Client 0/9" style with 9-dot timeline) */}
         {!collapsed && (
-          <div className="p-3 mx-2.5 mb-2 rounded-2xl bg-white/[0.05] border border-white/[0.1] text-xs shadow-xs">
+          <div className="mx-2.5 mb-2 shrink-0 rounded-2xl border border-white/[0.1] bg-white/[0.05] p-3 text-xs shadow-xs">
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brass-500 text-[11px] text-ink-900 font-bold">
@@ -997,38 +1036,7 @@ export function MerchantSidebar({
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-1 text-xs">
-              {[
-                { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
-                { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
-                { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
-                { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
-                { name: "Custom Fields", href: "/merchant/contacts/fields", icon: "📝", category: "CRM" },
-                { name: "Enquiry Form", href: "/merchant/contacts/enquiry", icon: "📋", category: "CRM" },
-                { name: "Deals Pipeline (Sales Kanban)", href: "/merchant/pipeline", icon: "📊", category: "Sales" },
-                { name: vl.isBn ? `${vl.servicePlural} ক্যাটালগ` : `${vl.servicePlural} & Catalog`, href: "/merchant/services", icon: "🛎️", category: "Catalog" },
-                { name: "Set up with Mitra", href: "/merchant/services/setup", icon: "🪄", category: "Catalog" },
-                { name: vl.isBn ? `${vl.bookingPlural} ও শিডিউল` : `${vl.bookingPlural} & Schedule`, href: "/merchant/bookings", icon: "📅", category: "Schedule" },
-                { name: "Inbox & Messages", href: "/merchant/inbox", icon: "💬", category: "Messages" },
-                { name: "Media Library & Uploads", href: "/merchant/media", icon: "🖼️", category: "Content" },
-                { name: "Courses & Academy", href: "/merchant/courses", icon: "🎓", category: "Education" },
-                { name: "Comments & Social Feed", href: "/merchant/comments", icon: "🗨️", category: "Community" },
-                { name: "Accounting & Ledger", href: "/merchant/accounting", icon: "📒", category: "Finance" },
-                { name: "Invoices & Receipts", href: "/merchant/invoices", icon: "🧾", category: "Finance" },
-                { name: "Content Studio (AI Copywriter)", href: "/merchant/content-studio", icon: "✍️", category: "Marketing" },
-                { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
-                { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
-                { name: "Billing & Plans", href: "/merchant/billing", icon: "💳", category: "Account" },
-                { name: vl.isBn ? `${vl.bookingHoursNav} ও সেটিংস` : `${vl.bookingHoursNav} & Settings`, href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
-                { name: "QR Codes Generator", href: "/merchant/qr", icon: "🏁", category: "Tools" },
-                { name: "Support Desk", href: "/merchant/support", icon: "🛟", category: "Help" },
-                { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },
-              ]
-                .filter((item) =>
-                  (vl.showCourses || item.href !== "/merchant/courses") &&
-                  (item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    item.category.toLowerCase().includes(searchQuery.toLowerCase()))
-                )
-                .map((item) => (
+              {searchResults.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -1042,6 +1050,19 @@ export function MerchantSidebar({
                     <span className="text-[10px] uppercase font-bold text-zinc-500">{item.category}</span>
                   </Link>
                 ))}
+              {coursesSearchBlocked ? (
+                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                  <p className="font-semibold text-zinc-100">Courses &amp; Academy</p>
+                  <p className="mt-1 text-zinc-400">
+                    Courses are enabled for coaching and education businesses. This workspace uses a different business type, so the module is hidden.
+                  </p>
+                </div>
+              ) : null}
+              {searchResults.length === 0 && !coursesSearchBlocked ? (
+                <p className="rounded-xl border border-dashed border-white/[0.12] p-4 text-center text-zinc-400">
+                  No results for “{searchQuery}”. Try “Bookings”, “Invoices” or “Mitra”.
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
