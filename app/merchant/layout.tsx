@@ -6,6 +6,7 @@ import { getVerticalLabels } from "@/lib/vertical";
 import { MitraAssistantWidget } from "@/components/mitra-assistant-widget";
 import { MerchantSidebar } from "@/components/merchant-sidebar";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
+import { arePaymentsEnabled } from "@/lib/subscription";
 
 export default async function MerchantLayout({
   children,
@@ -104,6 +105,7 @@ export default async function MerchantLayout({
         servicesCount={servicesCount ?? 0}
         hoursCount={hoursCount ?? 0}
         contactsCount={contactsCount ?? 0}
+        paymentsEnabled={arePaymentsEnabled()}
         onSignOut={handleSignOut}
       />
 
@@ -132,7 +134,7 @@ export default async function MerchantLayout({
         </header>
 
         {/* Content Body */}
-        <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
+        <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-28 md:p-8 md:pb-28">
           {children}
         </main>
       </div>

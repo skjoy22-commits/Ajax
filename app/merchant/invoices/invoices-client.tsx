@@ -31,10 +31,12 @@ interface InvoiceItem {
 
 export function InvoicesClient({
   initialInvoices,
+  initialQuotes = [],
   customerLabel,
   serviceLabel,
 }: {
-  initialInvoices: any[];
+  initialInvoices: InvoiceItem[];
+  initialQuotes?: QuoteItem[];
   customerLabel?: string;
   serviceLabel?: string;
 }) {
@@ -44,7 +46,7 @@ export function InvoicesClient({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Quotes state (operational empty until created)
-  const [quotes, setQuotes] = useState<QuoteItem[]>([]);
+  const [quotes, setQuotes] = useState<QuoteItem[]>(initialQuotes);
 
   // Invoices state (hydrated from Supabase)
   const [invoices, setInvoices] = useState<InvoiceItem[]>(initialInvoices ?? []);
@@ -313,6 +315,9 @@ export function InvoicesClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
+                  {filteredQuotes.length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-10 text-center text-zinc-400">No quotes found. Create a quote or clear the current filter.</td></tr>
+                  ) : null}
                   {filteredQuotes.map((q) => (
                     <tr key={q.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-brass-400">{q.quoteNumber}</td>
@@ -406,6 +411,9 @@ export function InvoicesClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
+                  {filteredInvoices.length === 0 ? (
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-zinc-400">No invoices found. Create an invoice or clear the current filter.</td></tr>
+                  ) : null}
                   {filteredInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-brass-400">{inv.invoiceNumber}</td>
