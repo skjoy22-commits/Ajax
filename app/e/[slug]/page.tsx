@@ -17,7 +17,7 @@ async function submitEnquiry(formData: FormData) {
     p_body: String(formData.get("body") || ""),
   });
   if (error || data?.error)
-    redirect(`/e/${slug}?err=${data?.error ?? error?.message ?? "failed"}`);
+    redirect(`/e/${slug}?err=${encodeURIComponent(data?.error ?? "failed")}`);
   redirect(`/e/${slug}?sent=1`);
 }
 
@@ -35,28 +35,16 @@ export default async function EnquiryPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const supabase = await createClient();
-  const { data: merchant } = await supabase
-    .from("public_merchants")
-    .select("id, name, business_type")
-    .eq("slug", slug)
-    .maybeSingle();
-
+  const { data: storefront } = await supabase.rpc("get_public_storefront", { p_slug: slug });
+  const merchant = storefront?.merchant;
   if (!merchant) notFound();
 
   // Industry-aware vocabulary for this merchant
   const businessType = merchant.business_type || "general_service";
   const vl = getVerticalLabels(businessType, locale);
 
-  const { data: services } = await supabase
-    .from("public_services")
-    .select("id, name, name_en, name_bn")
-    .eq("merchant_id", merchant.id);
-
-  const { data: addons } = await supabase
-    .from("merchant_addons")
-    .select("meta_pixel_id, gtm_id")
-    .eq("merchant_id", merchant.id)
-    .maybeSingle();
+  const services = storefront.services ?? [];
+  const addons = storefront.addons ?? {};
 
   const brandInitial = merchant.name ? merchant.name.trim().charAt(0).toUpperCase() : "A";
   const svcName = (row: { name: string; name_en?: string | null; name_bn?: string | null }) =>
@@ -170,7 +158,7 @@ export default async function EnquiryPage({
                   <option value="" className="bg-[#0E1412] text-zinc-400">
                     {t(dict, "enq.selectPh")}
                   </option>
-                  {(services ?? []).map((s) => (
+                  {(services ?? []).map((s: { id: string; name: string; name_en?: string | null; name_bn?: string | null }) => (
                     <option key={s.id} value={s.id} className="bg-[#0E1412] text-white">
                       {svcName(s)}
                     </option>
