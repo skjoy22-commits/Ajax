@@ -30,7 +30,7 @@ export function CopyLinkButton({
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
         copied
           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
           : "border-white/[0.1] bg-white/[0.05] text-zinc-200 hover:text-white hover:bg-white/[0.1]"

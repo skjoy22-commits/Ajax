@@ -69,7 +69,7 @@ export function ContentStudioClient({
         enJson?.copy ??
           `Looking for premier ${serviceFocus}? Book your verified appointment slot now via Ajax.`
       );
-      showToast(`Mitra AI (${bnJson?.model ?? "gemini-3.8-flash"}) generated fresh copy!`);
+      showToast(`Mitra AI (${bnJson?.model ?? "template-fallback"}) generated fresh copy!`);
     } catch {
       showToast("Could not reach AI service. Please try again.");
     } finally {
@@ -95,27 +95,40 @@ export function ContentStudioClient({
     setPostTitle("");
     setGeneratedBn("");
     setGeneratedEn("");
-    showToast("Post scheduled successfully in Content Studio!");
+    showToast("Local draft saved here only. Use Social & Calendar to schedule real publishing.");
   };
 
   const filteredPosts = posts.filter((p) => p.status === activeTab);
 
-  // 7-day planner days for Week view
-  const plannerDays = [
-    { day: "SUN", date: "22", fullDate: "2026-11-22" },
-    { day: "MON", date: "23", fullDate: "2026-11-23" },
-    { day: "TUE", date: "24", fullDate: "2026-11-24", isToday: true },
-    { day: "WED", date: "25", fullDate: "2026-11-25" },
-    { day: "THU", date: "26", fullDate: "2026-11-26" },
-    { day: "FRI", date: "27", fullDate: "2026-11-27" },
-    { day: "SAT", date: "28", fullDate: "2026-11-28" },
-  ];
+  // 7-day planner for the current local week (Sunday-Saturday)
+  const today = new Date();
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const plannerDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
+    const fullDate = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+    return {
+      day: date.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase(),
+      date: String(date.getDate()),
+      fullDate,
+      isToday: date.toDateString() === today.toDateString(),
+    };
+  });
+  const todayLabel = today
+    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+    .toUpperCase();
+  const weekRangeLabel = `${new Date(`${plannerDays[0].fullDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${new Date(`${plannerDays[6].fullDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  const todayIso = plannerDays.find((d) => d.isToday)?.fullDate;
+  const dueToday = posts.filter((p) => p.scheduledDate === todayIso);
 
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-ink-900 border border-brass-500/50 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 rounded-xl sm:inset-x-auto sm:right-6 bg-ink-900 border border-brass-500/50 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
           <span className="text-brass-400">✓</span>
           <span>{toastMessage}</span>
         </div>
@@ -129,7 +142,7 @@ export function ContentStudioClient({
             <span className="text-[11px] font-bold uppercase tracking-wider text-brass-400">Content Studio</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white mt-1">Content Studio</h1>
-          <p className="text-xs text-zinc-400">Plan posts, schedule social media updates, and let Mitra AI craft high-converting copy.</p>
+          <p className="text-xs text-zinc-300">Plan posts, schedule social media updates, and let Mitra AI craft high-converting copy.</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -154,7 +167,7 @@ export function ContentStudioClient({
       {showHowItWorks && (
         <div className="rounded-2xl border border-brass-500/30 bg-brass-500/5 p-4 text-xs text-zinc-300 space-y-2 animate-in fade-in">
           <p className="font-bold text-white text-sm">How Content Studio Drives Client Bookings:</p>
-          <ul className="list-disc pl-5 space-y-1 text-zinc-400">
+          <ul className="list-disc pl-5 space-y-1 text-zinc-300">
             <li><strong className="text-zinc-200">AI Copywriter:</strong> Select any service from your catalog, and Mitra AI writes both Bangla and English copy with relevant hashtags.</li>
             <li><strong className="text-zinc-200">Visual Weekly Planner:</strong> Plan what goes live each day so you maintain steady social consistency on Facebook and Instagram.</li>
             <li><strong className="text-zinc-200">1-Click Clipboard:</strong> Directly copy formatted post text to paste into Meta Business Suite or WhatsApp Broadcasts.</li>
@@ -166,10 +179,10 @@ export function ContentStudioClient({
       <div className="rounded-2xl border border-white/[0.08] bg-[#121915]/95 p-5 shadow-xl backdrop-blur-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-brass-400 block mb-1">
-            UP TODAY · TUE 24 NOV
+            UP TODAY · {todayLabel}
           </span>
-          <h3 className="text-base font-bold text-white">Nothing due today</h3>
-          <p className="text-xs text-zinc-400 mt-0.5">Plan a post and it shows up here on the day so you never miss an audience touchpoint.</p>
+          <h3 className="text-base font-bold text-white">{dueToday.length > 0 ? `${dueToday.length} post${dueToday.length === 1 ? "" : "s"} due today` : "Nothing due today"}</h3>
+          <p className="text-xs text-zinc-300 mt-0.5">Plan a post and it shows up here on the day so you never miss an audience touchpoint.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -201,7 +214,7 @@ export function ContentStudioClient({
               <button
                 type="button"
                 onClick={() => setPlannerView("week")}
-                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "week" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "week" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-300 hover:text-white"
                   }`}
               >
                 Week
@@ -209,16 +222,16 @@ export function ContentStudioClient({
               <button
                 type="button"
                 onClick={() => setPlannerView("month")}
-                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "month" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "month" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-300 hover:text-white"
                   }`}
               >
                 Month
               </button>
             </div>
-            <span className="text-xs text-zinc-400 font-mono hidden sm:inline">22 Nov – 28 Nov</span>
+            <span className="text-xs text-zinc-300 font-mono hidden sm:inline">{weekRangeLabel}</span>
           </div>
 
-          <span className="text-[11px] text-zinc-400 font-mono">
+          <span className="text-[11px] text-zinc-300 font-mono">
             {posts.filter((p) => p.status === "scheduled").length} Scheduled
           </span>
         </div>
@@ -236,7 +249,7 @@ export function ContentStudioClient({
                   }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${d.isToday ? "text-brass-400" : "text-zinc-400"}`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${d.isToday ? "text-brass-400" : "text-zinc-300"}`}>
                     {d.day}
                   </span>
                   <span className={`text-xs font-mono font-bold ${d.isToday ? "text-white" : "text-zinc-300"}`}>
@@ -256,7 +269,7 @@ export function ContentStudioClient({
                     </div>
                   ))}
                   {dayPosts.length === 0 && (
-                    <span className="text-[10px] text-zinc-400 italic">No posts</span>
+                    <span className="text-[10px] text-zinc-300 italic">No posts</span>
                   )}
                 </div>
 
@@ -266,7 +279,7 @@ export function ContentStudioClient({
                     setPostDate(d.fullDate);
                     setShowModal(true);
                   }}
-                  className="text-[10px] text-zinc-400 hover:text-brass-400 text-left font-semibold cursor-pointer transition"
+                  className="text-[10px] text-zinc-300 hover:text-brass-400 text-left font-semibold cursor-pointer transition"
                 >
                   + Add
                 </button>
@@ -300,7 +313,7 @@ export function ContentStudioClient({
                     }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-black/30 text-ink-950" : "bg-white/10 text-zinc-400"}`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-black/30 text-ink-950" : "bg-white/10 text-zinc-300"}`}>
                     {count}
                   </span>
                 </button>
@@ -309,7 +322,7 @@ export function ContentStudioClient({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-zinc-400 font-mono">
+            <span className="text-[11px] text-zinc-300 font-mono">
               Total {posts.length} entries
             </span>
           </div>
@@ -321,7 +334,7 @@ export function ContentStudioClient({
             <div className="rounded-xl border border-dashed border-white/[0.1] p-10 text-center space-y-2 bg-black/20">
               <span className="text-2xl block">✍️</span>
               <p className="text-xs text-zinc-300 font-semibold">No {activeTab} posts yet.</p>
-              <p className="text-[11px] text-zinc-400">Click below to start an AI-assisted draft for your store.</p>
+              <p className="text-[11px] text-zinc-300">Click below to start an AI-assisted draft for your store.</p>
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
@@ -342,18 +355,18 @@ export function ContentStudioClient({
                     <span className="rounded-md bg-brass-500/10 border border-brass-500/30 px-2 py-0.5 text-[10px] font-semibold text-brass-400">
                       {p.channel}
                     </span>
-                    <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-400">
+                    <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-300">
                       {p.theme}
                     </span>
                   </div>
-                  <span className="text-xs font-mono text-zinc-400">
+                  <span className="text-xs font-mono text-zinc-300">
                     📅 {p.scheduledDate}
                   </span>
                 </div>
 
                 <div className="rounded-lg bg-black/40 border border-white/[0.05] p-3 text-xs space-y-2 text-zinc-200">
                   <p className="leading-relaxed"><strong className="text-brass-400 font-medium">বাংলা:</strong> {p.bnCopy}</p>
-                  <p className="leading-relaxed text-zinc-400"><strong className="text-zinc-300 font-medium">English:</strong> {p.enCopy}</p>
+                  <p className="leading-relaxed text-zinc-300"><strong className="text-zinc-300 font-medium">English:</strong> {p.enCopy}</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-1 text-xs">
@@ -383,11 +396,11 @@ export function ContentStudioClient({
                           setPosts((prev) =>
                             prev.map((item) => (item.id === p.id ? { ...item, status: "published" } : item))
                           );
-                          showToast(`Post marked as Published!`);
+                          showToast("Not published. Open Social & Calendar to publish to a connected account.");
                         }}
                         className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-semibold text-[11px] transition cursor-pointer"
                       >
-                        Publish Now
+                        Publish via Calendar
                       </button>
                     )}
                   </div>
@@ -400,17 +413,17 @@ export function ContentStudioClient({
 
       {/* + New Post AI Creator Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-[#121915] border border-white/[0.12] p-6 shadow-2xl space-y-4 text-zinc-100 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-2xl bg-[#121915] border border-white/[0.12] p-4 sm:p-6 shadow-2xl space-y-4 text-zinc-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div>
                 <h3 className="text-base font-bold text-white">Mitra AI Post Creator</h3>
-                <p className="text-[11px] text-zinc-400">Generate high-converting bilingual copy for your services.</p>
+                <p className="text-[11px] text-zinc-300">Generate high-converting bilingual copy for your services.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="text-zinc-400 hover:text-white text-lg cursor-pointer"
+                className="text-zinc-300 hover:text-white text-lg cursor-pointer"
               >
                 ✕
               </button>
@@ -418,7 +431,7 @@ export function ContentStudioClient({
 
             <form onSubmit={handleSavePost} className="space-y-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                   Post Title
                 </label>
                 <input
@@ -431,9 +444,9 @@ export function ContentStudioClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Channel
                   </label>
                   <select
@@ -448,7 +461,7 @@ export function ContentStudioClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Service Focus
                   </label>
                   <input
@@ -461,9 +474,9 @@ export function ContentStudioClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Theme / Objective
                   </label>
                   <select
@@ -478,7 +491,7 @@ export function ContentStudioClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Schedule Date
                   </label>
                   <input
@@ -512,7 +525,7 @@ export function ContentStudioClient({
                   </div>
                   <div>
                     <span className="font-bold text-zinc-300 block mb-0.5">English Copy:</span>
-                    <p className="text-zinc-400 leading-relaxed">{generatedEn}</p>
+                    <p className="text-zinc-300 leading-relaxed">{generatedEn}</p>
                   </div>
                 </div>
               )}
@@ -521,7 +534,7 @@ export function ContentStudioClient({
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-zinc-400 hover:text-white text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-zinc-300 hover:text-white text-xs cursor-pointer"
                 >
                   Cancel
                 </button>

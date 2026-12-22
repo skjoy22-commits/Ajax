@@ -22,9 +22,11 @@ interface KanbanStage {
 
 export function PipelineClient({
   initialDealsByStage,
+  initialStage,
 }: {
   initialStages?: any[];
   initialDealsByStage?: Record<KanbanStage["id"], Deal[]>;
+  initialStage?: KanbanStage["id"];
 }) {
   const stagesConfig: KanbanStage[] = [
     { id: "new_enquiry", name: "New enquiry", badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
@@ -114,7 +116,7 @@ export function PipelineClient({
     showToast(`Deal for "${newDeal.name}" added to New Enquiry!`);
   };
 
-  const moveDeal = (deal: Deal, fromStage: KanbanStage["id"], toStage: KanbanStage["id"]) => {
+  const moveDeal = async (deal: Deal, fromStage: KanbanStage["id"], toStage: KanbanStage["id"]) => {
     if (fromStage === toStage) return;
 
     setDeals((prev) => ({
@@ -130,11 +132,39 @@ export function PipelineClient({
       won: "stage-won",
     };
 
-    fetch("/api/merchant/pipeline", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: deal.id, stage: stageMap[toStage] }),
-    }).catch(() => {});
+    try {
+      let dealId = deal.id;
+      if (deal.id.startsWith("enquiry-")) {
+        const created = await fetch("/api/merchant/pipeline", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer_name: deal.name,
+            customer_phone: deal.phone,
+            service_name: deal.service,
+            value_bdt: deal.value,
+            stage: stageMap[toStage],
+            source_tag: "Web enquiry",
+          }),
+        });
+        const json = created.ok ? await created.json() : null;
+        if (json?.deal?.id) {
+          dealId = json.deal.id;
+          setDeals((prev) => ({
+            ...prev,
+            [toStage]: prev[toStage].map((d) => (d.id === deal.id ? { ...d, id: dealId } : d)),
+          }));
+        }
+      } else {
+        await fetch("/api/merchant/pipeline", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: dealId, stage: stageMap[toStage] }),
+        });
+      }
+    } catch {
+      showToast("Stage changed locally; database update failed.");
+    }
 
     const targetName = stagesConfig.find((s) => s.id === toStage)?.name;
     showToast(`Moved deal "${deal.name}" to ${targetName}!`);
@@ -149,7 +179,7 @@ export function PipelineClient({
     <div className="space-y-6 text-zinc-100">
       {/* Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 rounded-xl sm:inset-x-auto sm:right-6 bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
           <span className="text-brass-400">✓</span>
           <span>{toastMessage}</span>
         </div>
@@ -230,9 +260,15 @@ export function PipelineClient({
         />
       </div>
 
+      {initialStage ? (
+        <div className="flex items-center justify-between rounded-xl border border-brass-500/30 bg-brass-500/[0.07] px-4 py-2 text-xs text-zinc-200">
+          <span>Showing one pipeline stage from Home.</span>
+          <a href="/merchant/pipeline" className="inline-flex min-h-11 items-center font-bold text-brass-300">Show all stages →</a>
+        </div>
+      ) : null}
       {/* 4-Stage Kanban Board (Exact Dakio Screenshot 52) */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start overflow-x-auto pb-4">
-        {stagesConfig.map((stage, stageIdx) => {
+      <div className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-4 lg:grid lg:snap-none lg:grid-cols-4 lg:overflow-visible">
+        {stagesConfig.filter((s) => !initialStage || s.id === initialStage).map((stage, stageIdx) => {
           const stageDeals = deals[stage.id]
             .filter((d) => channelFilter === "all" || d.channel === channelFilter)
             .filter((d) => d.name.toLowerCase().includes(searchQuery.toLowerCase()) || d.service.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -240,7 +276,7 @@ export function PipelineClient({
           const stageSum = stageDeals.reduce((sum, d) => sum + d.value, 0);
 
           return (
-            <div key={stage.id} className="rounded-2xl border border-white/[0.08] bg-[#0E1512]/85 backdrop-blur-md p-3.5 space-y-3 min-w-[260px]">
+            <div key={stage.id} className="w-[min(85vw,20rem)] shrink-0 snap-start space-y-3 rounded-2xl border border-white/[0.08] bg-[#0E1512]/85 p-3.5 backdrop-blur-md lg:w-auto lg:min-w-0">
               {/* Column Header */}
               <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
                 <div>
@@ -255,7 +291,7 @@ export function PipelineClient({
               </div>
 
               {/* Deal Cards */}
-              <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-0.5">
+              <div className="space-y-2.5 max-h-[min(600px,calc(100dvh-14rem))] overflow-y-auto overscroll-contain pr-0.5">
                 {stageDeals.map((d) => (
                   <div
                     key={d.id}
@@ -329,11 +365,11 @@ export function PipelineClient({
       {/* New Deal Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
+            role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-4 sm:p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
@@ -379,7 +415,7 @@ export function PipelineClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Estimated Value (BDT)</label>
                   <input

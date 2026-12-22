@@ -19,13 +19,9 @@ export interface SmsProvider {
 }
 
 /** লোকাল ডেভেলপমেন্ট ও টেস্টের জন্য মক SMS প্রোভাইডার */
-export class MockSmsProvider implements SmsProvider {
-  async send(to: string, message: string): Promise<SmsSendResult> {
-    console.log(`[MOCK SMS] To: ${to} | Body: "${message}"`);
-    return {
-      success: true,
-      gatewayMessageId: `mock-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    };
+export class UnconfiguredSmsProvider implements SmsProvider {
+  async send(): Promise<SmsSendResult> {
+    return { success: false, error: "SMS provider is not configured" };
   }
 }
 
@@ -69,7 +65,7 @@ export class BangladeshiGatewayProvider implements SmsProvider {
     } catch (err: unknown) {
       return {
         success: false,
-        error: err instanceof Error ? err.message : "SMS send failed",
+        error: "SMS send failed",
       };
     }
   }
@@ -84,21 +80,17 @@ export function getSmsProvider(): SmsProvider {
   if (apiKey && senderId) {
     return new BangladeshiGatewayProvider(apiKey, senderId, endpoint);
   }
-  return new MockSmsProvider();
+  return new UnconfiguredSmsProvider();
 }
 
 /** Supabase sms_queue টেবিলে রিমাইন্ডার শিডিউল করার হেল্পার */
 export async function queueSms(payload: SmsPayload) {
   const supabase = await createClient();
-  const sendAtIso = payload.sendAt ? payload.sendAt.toISOString() : new Date().toISOString();
-
-  return await supabase.from("sms_queue").insert({
-    merchant_id: payload.merchantId,
-    to_phone: payload.toPhone,
-    body: payload.body,
-    booking_id: payload.bookingId ?? null,
-    send_at: sendAtIso,
-    status: "pending",
-    attempts: 0,
+  return await supabase.rpc("queue_merchant_sms", {
+    p_merchant_id: payload.merchantId,
+    p_booking_id: payload.bookingId ?? null,
+    p_to_phone: payload.toPhone,
+    p_body: payload.body,
+    p_dedupe_key: null,
   });
 }

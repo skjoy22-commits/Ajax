@@ -39,7 +39,7 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
   // Dynamic preview text based on selected angle & service
   const getDynamicHeadline = () => {
     if (angle.includes("Urgency")) return `Exclusive 20% OFF on ${targetService} in Dhaka!`;
-    if (angle.includes("Social Proof")) return `Rated 4.9★ by 500+ Clients: Premium ${targetService}`;
+    if (angle.includes("Social Proof")) return `Premium ${targetService}, booked in minutes`;
     return `Doorstep ${targetService} at Your Convenient Time`;
   };
 
@@ -77,7 +77,7 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
     setShowCreateModal(false);
     setNewAdName("");
     setNewAdBudget("");
-    showToast(`Ad Campaign "${newAd.name}" launched successfully!`);
+    showToast(`Ad draft "${newAd.name}" saved in this workspace. Connect an ad account to publish it.`);
   };
 
   const toggleStatus = (id: string) => {
@@ -105,7 +105,7 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
     <div className="space-y-6 text-zinc-100">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 rounded-xl sm:inset-x-auto sm:right-6 bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
           <span className="text-brass-400">✓</span>
           <span>{toastMessage}</span>
         </div>
@@ -143,7 +143,7 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
             <span>Mitra AI Ad Copy & Format Generator</span>
           </h2>
           <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-brass-500/20 text-brass-300 border border-brass-500/30">
-            Dakio SS 74 / 75
+            Creative draft
           </span>
         </div>
         <p className="text-xs text-zinc-400">
@@ -215,10 +215,18 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
       {/* Ad Campaigns List */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold text-white flex items-center justify-between">
-          <span>Connected Ad Campaigns ({ads.length})</span>
-          <span className="text-xs text-zinc-400 font-normal">Auto-optimized by Mitra AI</span>
+          <span>Ad Drafts ({ads.length})</span>
+          <span className="text-xs text-zinc-400 font-normal">Connect Meta/Google to sync live metrics</span>
         </h2>
 
+        {ads.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-10 text-center">
+            <p className="text-sm font-semibold text-white">No ad drafts yet</p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-zinc-400">
+              Create a draft above. Live clicks, leads and cost metrics will appear only after a real ad account is connected.
+            </p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {ads.map((ad) => (
             <div
@@ -315,7 +323,7 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
                   </button>
                   <button
                     type="button"
-                    onClick={() => showToast(`Opening performance report for ${ad.name}`)}
+                    onClick={() => showToast("Connect an ad account to view live performance.")}
                     className="text-xs font-bold text-brass-400 hover:underline cursor-pointer"
                   >
                     View Analytics →
@@ -329,10 +337,10 @@ export function AdsStudioClient({ initialAds, merchantSlug }: { initialAds: AdCa
 
       {/* Create Ad Modal - Luxury Obsidian & Brass */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#121915] p-6 shadow-2xl border border-white/[0.12] space-y-4 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-[#121915] p-4 sm:p-6 shadow-2xl border border-white/[0.12] space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="text-base font-bold text-white">Launch New Ad Campaign</h3>
+              <h3 className="text-base font-bold text-white">Create Ad Draft</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}

@@ -18,7 +18,8 @@ export interface AiGenerateResult {
   error?: string;
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_MODEL =
+  process.env.GEMINI_MODEL?.trim() || "gemini-1.5-flash";
 export const DEFAULT_OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
 
 /**
@@ -56,9 +57,19 @@ export function resolveProviderAndModel(
 }
 
 export async function generateAiText(req: AiGenerateRequest): Promise<AiGenerateResult> {
+  const usingByok = Boolean(req.keys?.geminiKey || req.keys?.openrouterKey);
   const geminiKey = req.keys?.geminiKey || process.env.GEMINI_API_KEY;
   const openrouterKey = req.keys?.openrouterKey || process.env.OPENROUTER_API_KEY;
-  const { provider, model } = resolveProviderAndModel(req.provider, req.model, {
+  const allowlist = new Set(
+    (process.env.AJAX_AI_MODEL_ALLOWLIST || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+  );
+  const requestedModel =
+    usingByok || !req.model || allowlist.has(req.model) ? req.model : undefined;
+  const prompt = req.prompt.slice(0, 12_000);
+  const { provider, model } = resolveProviderAndModel(req.provider, requestedModel, {
     geminiKey,
     openrouterKey,
   });
@@ -73,14 +84,15 @@ export async function generateAiText(req: AiGenerateRequest): Promise<AiGenerate
           "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
           "X-Title": "Ajax Service OS",
         },
+        signal: AbortSignal.timeout(20_000),
         body: JSON.stringify({
           model,
-          messages: [{ role: "user", content: req.prompt }],
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 800,
         }),
       });
       if (!res.ok) {
-        const errText = await res.text();
-        return { ok: false, text: "", provider: "openrouter", model, error: `OpenRouter ${res.status}: ${errText.slice(0, 180)}` };
+        return { ok: false, text: "", provider: "openrouter", model, error: "AI provider request failed" };
       }
       const json = await res.json();
       const text = json?.choices?.[0]?.message?.content?.trim();
@@ -88,32 +100,27 @@ export async function generateAiText(req: AiGenerateRequest): Promise<AiGenerate
         return { ok: false, text: "", provider: "openrouter", model, error: "Empty OpenRouter response" };
       }
       return { ok: true, text, provider: "openrouter", model };
-    } catch (err) {
-      return {
-        ok: false,
-        text: "",
-        provider: "openrouter",
-        model,
-        error: err instanceof Error ? err.message : "OpenRouter request failed",
-      };
+    } catch {
+      return { ok: false, text: "", provider: "openrouter", model, error: "AI provider request failed" };
     }
   }
 
   if (provider === "gemini" && geminiKey) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          signal: AbortSignal.timeout(20_000),
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: req.prompt }] }],
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 800 },
           }),
         }
       );
       if (!res.ok) {
-        const errText = await res.text();
-        return { ok: false, text: "", provider: "gemini", model, error: `Gemini ${res.status}: ${errText.slice(0, 180)}` };
+        return { ok: false, text: "", provider: "gemini", model, error: "AI provider request failed" };
       }
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -121,14 +128,8 @@ export async function generateAiText(req: AiGenerateRequest): Promise<AiGenerate
         return { ok: false, text: "", provider: "gemini", model, error: "Empty Gemini response" };
       }
       return { ok: true, text, provider: "gemini", model };
-    } catch (err) {
-      return {
-        ok: false,
-        text: "",
-        provider: "gemini",
-        model,
-        error: err instanceof Error ? err.message : "Gemini request failed",
-      };
+    } catch {
+      return { ok: false, text: "", provider: "gemini", model, error: "AI provider request failed" };
     }
   }
 

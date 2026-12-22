@@ -3,42 +3,35 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getPublicIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 import { fetchGoogleCalendarBusySlots, mergeBusyRanges } from "@/lib/google-calendar";
-import { applyCouponDiscount } from "@/lib/coupons";
+import { decryptSecret } from "@/lib/secret-crypto";
 
 async function getStore(slug: string) {
   await connection();
   const supabase = await createClient();
-  const { data: merchant } = await supabase
-    .from("public_merchants")
-    .select("id, name, slot_minutes, advance_percent")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (!merchant) notFound();
-
-  // Store's industry (vertical). Needs migration 0019 on the public view;
-  // falls back silently to general_service until the view is updated.
-  let businessType = "general_service";
-  const { data: btRow } = await supabase
-    .from("public_merchants")
-    .select("business_type")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (btRow?.business_type) businessType = String(btRow.business_type);
-
-  return { supabase, merchant, businessType };
+  const { data } = await supabase.rpc("get_public_storefront", { p_slug: slug });
+  if (!data?.merchant) notFound();
+  return {
+    supabase,
+    merchant: data.merchant,
+    businessType: String(data.merchant.business_type || "general_service"),
+    services: data.services ?? [],
+    hours: data.hours ?? [],
+    addons: data.addons ?? {},
+  };
 }
 
 async function confirmBooking(formData: FormData) {
   "use server";
-  const slug = String(formData.get("slug") || "");
-  const serviceId = String(formData.get("service_id") || "");
-  const startAt = String(formData.get("start_at") || "");
-  const name = String(formData.get("name") || "").trim();
-  const phone = String(formData.get("phone") || "").trim();
+  const slug = String(formData.get("slug") || "").trim().slice(0, 82);
+  const serviceId = String(formData.get("service_id") || "").trim();
+  const startAt = String(formData.get("start_at") || "").trim();
+  const name = String(formData.get("name") || "").trim().slice(0, 120);
+  const phone = String(formData.get("phone") || "").trim().slice(0, 32);
+  const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase().slice(0, 32);
   if (!slug || !serviceId || !startAt || !name || !phone)
     redirect(`/b/${slug}?err=missing&slot=${encodeURIComponent(startAt)}`);
   const supabase = await createClient();
@@ -48,80 +41,14 @@ async function confirmBooking(formData: FormData) {
     p_start: startAt,
     p_name: name,
     p_phone: phone,
+    p_coupon_code: couponCode || null,
   });
   if (error || data?.error)
-    redirect(
-      `/b/${slug}?err=${data?.error ?? "failed"}&slot=${encodeURIComponent(startAt)}`
-    );
-
-  // Best-effort auto-sync booking to Pipeline & Invoices
-  try {
-    const { data: pubMerchant } = await supabase
-      .from("public_merchants")
-      .select("id")
-      .eq("slug", slug)
-      .maybeSingle();
-    if (pubMerchant?.id) {
-      // Always fetch authoritative price & name from DB (never trust client form hidden inputs)
-      const { data: realService } = await supabase
-        .from("public_services")
-        .select("name, price_min")
-        .eq("id", serviceId)
-        .eq("merchant_id", pubMerchant.id)
-        .maybeSingle();
-
-      const svcName = realService?.name || String(formData.get("service_name") || "Booked Service");
-      const basePrice = Number(realService?.price_min ?? 0);
-      const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
-      let finalValue = basePrice;
-
-      if (couponCode) {
-        const { data: couponRow } = await supabase
-          .from("coupons")
-          .select("id, discount_percent, uses_count")
-          .eq("merchant_id", pubMerchant.id)
-          .eq("code", couponCode)
-          .eq("active", true)
-          .maybeSingle();
-        if (couponRow) {
-          finalValue = applyCouponDiscount(basePrice, couponRow.discount_percent).finalPrice;
-          await supabase
-            .from("coupons")
-            .update({ uses_count: (couponRow.uses_count ?? 0) + 1 })
-            .eq("id", couponRow.id);
-        }
-      }
-
-      await Promise.all([
-        supabase.from("pipeline_deals").insert({
-          merchant_id: pubMerchant.id,
-          customer_name: name,
-          customer_phone: phone,
-          service_name: svcName,
-          value_bdt: finalValue,
-          stage: "stage-booked",
-          source_tag: couponCode ? `Coupon: ${couponCode}` : "Booking Storefront",
-        }),
-        supabase.from("invoices").insert({
-          merchant_id: pubMerchant.id,
-          invoice_number: `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-          customer_name: name,
-          customer_phone: phone,
-          service_name: svcName,
-          amount_bdt: finalValue,
-          paid_bdt: 0,
-          status: "unpaid",
-        }),
-      ]);
-    }
-  } catch {
-    // non-blocking if 0013 migration not yet applied
-  }
-
+    redirect(`/b/${slug}?err=${encodeURIComponent(data?.error ?? "failed")}&slot=${encodeURIComponent(startAt)}`);
   revalidatePath(`/b/${slug}`);
   redirect(
     `/b/${slug}?booked=1&at=${encodeURIComponent(startAt)}&svc=${encodeURIComponent(
-      String(formData.get("service_name") || "")
+      String(formData.get("service_name") || "").slice(0, 200)
     )}&name=${encodeURIComponent(name)}`
   );
 }
@@ -153,43 +80,22 @@ export default async function BookingPage({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { supabase, merchant, businessType } = await getStore(slug);
+  const { supabase, merchant, businessType, services, hours: allHours, addons } = await getStore(slug);
 
-  const { data: addons } = await supabase
-    .from("merchant_addons")
-    .select("meta_pixel_id, gtm_id")
-    .eq("merchant_id", merchant.id)
-    .maybeSingle();
 
   const locale = await getLocale();
   const dict = getDict(locale);
   const il = intlLocale(locale);
   // Store's industry vocabulary — the customer sees this industry's words
   const vl = getVerticalLabels(businessType, locale);
+  const industryLabel = getPublicIndustryLabel(businessType, locale);
 
-  const { data: services } = await supabase
-    .from("public_services")
-    .select("id, name, name_en, name_bn, price_mode, price_min, price_max, duration_min")
-    .eq("merchant_id", merchant.id)
-    .eq("active", true)
-    .order("name");
 
   const date = sp.date ?? dayStr(0);
   const weekday = new Date(date + "T00:00:00Z").getUTCDay();
-  const { data: hours } = await supabase
-    .from("public_hours")
-    .select("start_time, end_time")
-    .eq("merchant_id", merchant.id)
-    .eq("weekday", weekday)
-    .maybeSingle();
+  const hours = allHours.find((h: { weekday: number }) => h.weekday === weekday) ?? null;
 
-  const { data: bookings } = await supabase
-    .from("public_busy")
-    .select("start_at, end_at")
-    .eq("merchant_id", merchant.id)
-    .neq("status", "cancelled")
-    .gte("start_at", date + "T00:00:00Z")
-    .lt("start_at", date + "T23:59:59Z");
+  const { data: bookings } = await supabase.rpc("get_public_busy", { p_slug: slug, p_date: date });
 
   const slots: { iso: string; label: string }[] = [];
   if (hours) {
@@ -198,20 +104,17 @@ export default async function BookingPage({
     const [eh, em] = hours.end_time.split(":").map(Number);
     const startMin = sh * 60 + sm;
     const endMin = eh * 60 + em;
-    const busyBase: Array<[number, number]> = (bookings ?? []).map((b) => [
+    const busyBase: Array<[number, number]> = (bookings ?? []).map((b: { start_at: string; end_at: string }) => [
       new Date(b.start_at).getTime(),
       new Date(b.end_at).getTime(),
     ]);
 
     let busy = busyBase;
     try {
-      const { data: gcal } = await supabase
-        .from("google_calendar_connections")
-        .select("calendar_id, access_token, sync_enabled")
-        .eq("merchant_id", merchant.id)
-        .maybeSingle();
-      if (gcal?.sync_enabled && gcal?.access_token) {
-        const extBusy = await fetchGoogleCalendarBusySlots(gcal.access_token, gcal.calendar_id, date);
+      const { data: gcal } = await supabase.rpc("get_public_google_calendar_ciphertext", { p_slug: slug });
+      const googleToken = decryptSecret(gcal?.access_token_encrypted);
+      if (gcal?.calendar_id && googleToken) {
+        const extBusy = await fetchGoogleCalendarBusySlots(googleToken, gcal.calendar_id, date);
         busy = mergeBusyRanges(busyBase, extBusy);
       }
     } catch {
@@ -229,8 +132,8 @@ export default async function BookingPage({
   }
 
   const svc =
-    sp.service && services?.find((s) => s.id === sp.service)
-      ? services.find((s) => s.id === sp.service)!
+    sp.service && services?.find((s: { id: string }) => s.id === sp.service)
+      ? services.find((s: { id: string }) => s.id === sp.service)!
       : null;
 
   const days = Array.from({ length: 14 }, (_, i) => dayStr(i));
@@ -241,26 +144,20 @@ export default async function BookingPage({
   const couponCode = sp.coupon ? sp.coupon.trim().toUpperCase() : null;
   let activeCoupon: { code: string; discount_percent: number } | null = null;
   if (couponCode) {
-    const { data: couponRow } = await supabase
-      .from("coupons")
-      .select("code, discount_percent")
-      .eq("merchant_id", merchant.id)
-      .eq("code", couponCode)
-      .eq("active", true)
-      .maybeSingle();
+    const { data: couponRow } = await supabase.rpc("validate_public_coupon", { p_slug: slug, p_code: couponCode });
     if (couponRow) activeCoupon = couponRow;
   }
 
   return (
-    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
+    <div className="min-h-dvh bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
       <AnalyticsScripts
         metaPixelId={addons?.meta_pixel_id}
         gtmId={addons?.gtm_id}
       />
 
       {/* Top Customer Storefront Header Bar */}
-      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 py-3">
-        <div className="max-w-xl mx-auto flex items-center justify-between">
+      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-400 to-brass-600 text-sm font-black text-ink-950 shadow-md shadow-brass-500/20">
               {brandInitial}
@@ -276,7 +173,7 @@ export default async function BookingPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {vl.instantBooking}
+                {industryLabel ? `${industryLabel} · ` : ""}{vl.instantBooking}
               </span>
             </div>
           </div>
@@ -378,7 +275,7 @@ export default async function BookingPage({
 
           <div className="space-y-2">
             {services?.length ? (
-              services.map((s) => {
+              services.map((s: { id: string; name: string; name_en?: string | null; name_bn?: string | null; price_min?: number | null; price_max?: number | null; duration_min: number; price_mode?: string }) => {
                 const isSelected = svc?.id === s.id;
                 return (
                   <a

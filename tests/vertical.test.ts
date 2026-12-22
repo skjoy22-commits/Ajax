@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
-import { VERTICAL_PROFILES, getVerticalLabels } from "@/lib/vertical";
+import { INDUSTRY_OPTIONS, VERTICAL_PROFILES, getIndustryLabel, getPublicIndustryLabel, getVerticalLabels, industrySelectionValue, isValidIndustrySelection, normalizeBusinessType, resolveIndustry } from "@/lib/vertical";
 
 describe("Vertical Profiles (industry-aware workspace)", () => {
   it("covers every business template + the general fallback", () => {
@@ -120,5 +120,86 @@ describe("Vertical Profiles (industry-aware workspace)", () => {
     expect(doctorBn.bookingHoursNav).toBe("সিরিয়াল সময়");
     expect(doctorBn.bookingSettingsTitle).toBe("সিরিয়াল সেটিংস");
     expect(doctorBn.availabilityIntro).toContain("রোগী");
+  });
+
+  it("shows a human industry label beside the company name", () => {
+    expect(getIndustryLabel("beauty_parlour", "bn")).toBe("বিউটি পার্লার");
+    expect(getIndustryLabel("doctor_chamber", "en")).toBe("Doctor's Chamber");
+    expect(getIndustryLabel("general_service", "bn")).toBe("ইন্ডাস্ট্রি নির্বাচন করুন");
+    expect(getIndustryLabel(null, "en")).toBe("Select industry");
+    expect(getIndustryLabel("custom_home_service", "en")).toBe("Custom Home Service");
+    expect(getIndustryLabel("custom:হোম টিউশন সার্ভিস", "bn")).toBe("হোম টিউশন সার্ভিস");
+    expect(getPublicIndustryLabel("general_service", "bn")).toBeNull();
+  });
+});
+
+describe("Industry selection integrity", () => {
+  it("exposes every signup template as a selectable industry", () => {
+    expect(INDUSTRY_OPTIONS.map((o) => o.id)).toEqual(BUSINESS_TEMPLATES.map((t) => t.id));
+    for (const option of INDUSTRY_OPTIONS) {
+      expect(option.name.bn.length).toBeGreaterThan(0);
+      expect(option.name.en.length).toBeGreaterThan(0);
+      expect(isValidIndustrySelection(option.id)).toBe(true);
+    }
+  });
+
+  it("normalizes legacy aliases but rejects generic/missing selections", () => {
+    expect(normalizeBusinessType("Beauty Salon")).toBe("beauty_parlour");
+    expect(normalizeBusinessType("coaching-center")).toBe("coaching_centre");
+    expect(normalizeBusinessType("Other Service Business")).toBe("general_service");
+    expect(isValidIndustrySelection("general_service")).toBe(false);
+    expect(isValidIndustrySelection("")).toBe(false);
+    expect(isValidIndustrySelection("unknown_vertical")).toBe(false);
+  });
+
+  it("preserves an Other industry as exact custom text", () => {
+    const value = industrySelectionValue("general_service", "  হোম   টিউশন সার্ভিস ");
+    expect(value).toBe("custom:হোম টিউশন সার্ভিস");
+    expect(isValidIndustrySelection(value)).toBe(true);
+    expect(industrySelectionValue("general_service", "")).toBe("");
+    expect(industrySelectionValue("dental_clinic", "ignored")).toBe("dental_clinic");
+  });
+
+  it("recovers specific industry from metadata/auth only when merchant is generic", () => {
+    expect(resolveIndustry("general_service", "bn", { metadata: { industry: "dental_clinic" } }))
+      .toMatchObject({ value: "dental_clinic", label: "ডেন্টাল ক্লিনিক", selected: true, source: "metadata" });
+    expect(resolveIndustry(null, "en", { authBusinessType: "gym" }))
+      .toMatchObject({ value: "gym_fitness", selected: true, source: "auth" });
+    expect(resolveIndustry("beauty_parlour", "en", { authBusinessType: "gym_fitness" }).value)
+      .toBe("beauty_parlour");
+    expect(resolveIndustry("general_service", "bn"))
+      .toMatchObject({ label: "ইন্ডাস্ট্রি নির্বাচন করুন", selected: false, source: "missing" });
+  });
+});
+
+describe("Signup industry survives to homepage label (regression)", () => {
+  it("every signup selection round-trips: form value -> stored business_type -> homepage label", () => {
+    for (const option of INDUSTRY_OPTIONS) {
+      // signup form submits the template id; provision stores it verbatim
+      const stored = industrySelectionValue(option.id, "");
+      expect(isValidIndustrySelection(stored)).toBe(true);
+      const resolved = resolveIndustry(stored, "en");
+      expect(resolved.selected).toBe(true);
+      expect(resolved.value).toBe(option.id);
+      expect(resolved.label).toBe(option.name.en);
+      expect(resolveIndustry(stored, "bn").label).toBe(option.name.bn);
+    }
+  });
+
+  it("custom Other signup industry round-trips with its exact name", () => {
+    const stored = industrySelectionValue("general_service", "হোম টিউশন সার্ভিস");
+    expect(resolveIndustry(stored, "bn")).toMatchObject({
+      selected: true,
+      label: "হোম টিউশন সার্ভিস",
+    });
+  });
+
+  it("legacy seed default general_service is missing, never a fake industry", () => {
+    // Migration 0017 added business_type DEFAULT 'general_service' to
+    // merchants created before signup industry existed (e.g. Shop A).
+    const resolved = resolveIndustry("general_service", "en");
+    expect(resolved.selected).toBe(false);
+    expect(resolved.label).toBe("Select industry");
+    expect(resolved.label).not.toContain("Service Business");
   });
 });

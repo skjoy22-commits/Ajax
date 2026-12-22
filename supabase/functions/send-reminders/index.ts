@@ -4,7 +4,44 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+function constantTimeEqual(supplied: string, expected: string): boolean {
+  let diff = supplied.length ^ expected.length;
+  const length = Math.max(supplied.length, expected.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (supplied.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function requireCronSecret(req: Request): Response | null {
+  const expected = Deno.env.get("AJAX_CRON_SECRET");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!expected && !serviceRoleKey) {
+    return new Response(JSON.stringify({ error: "Cron is not configured" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+  const supplied = req.headers.get("x-cron-secret") || "";
+  const authorization = req.headers.get("authorization") || "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7)
+    : "";
+  const authorized =
+    Boolean(expected && constantTimeEqual(supplied, expected)) ||
+    Boolean(serviceRoleKey && constantTimeEqual(bearer, serviceRoleKey));
+  if (!authorized) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
+  const cronError = requireCronSecret(req);
+  if (cronError) return cronError;
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -36,27 +73,21 @@ Deno.serve(async (req) => {
       .gte("start_at", h2Start)
       .lte("start_at", h2End);
 
-    // --- প্ল্যান-লিমিট: মার্চেন্ট প্রতি মাসিক SMS কোটা (ক্যাশসহ) ---
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    // --- Canonical entitlement: expired/pending plans never grant SMS quota ---
     const remainingCache = new Map<string, number>();
     const exhausted = new Set<string>();
     const remainingFor = async (merchantId: string): Promise<number> => {
       if (remainingCache.has(merchantId)) return remainingCache.get(merchantId)!;
-      const { data: sub } = await supabase
-        .from("subscriptions")
-        .select("plan_id, plans(sms)")
-        .eq("merchant_id", merchantId)
-        .eq("status", "active")
-        .eq("verified", true)
-        .maybeSingle();
-      const limit = sub?.plans && !Array.isArray(sub.plans)
-        ? (sub.plans as { sms: number }).sms
-        : 10; // সক্রিয় পেইড প্ল্যান না থাকলে ফ্রি-টিয়ার সীমা
+      const { data: entitlement } = await supabase.rpc("get_merchant_entitlement", {
+        p_merchant_id: merchantId,
+      });
+      const limit = Number(entitlement?.sms ?? 0);
+      const periodStart = entitlement?.period_start || new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
       const { count } = await supabase
         .from("sms_queue")
         .select("id", { count: "exact", head: true })
         .eq("merchant_id", merchantId)
-        .gte("send_at", monthStart);
+        .gte("send_at", periodStart);
       const remaining = Math.max(0, limit - (count ?? 0));
       remainingCache.set(merchantId, remaining);
       if (remaining <= 0) exhausted.add(merchantId);
@@ -95,7 +126,7 @@ Deno.serve(async (req) => {
 
         const body = `[${tag}] আসসালামু আলাইকুম ${cust.name}, ${merch?.name}-এ আপনার বুকিং ${timeStr} টায়। ডিউ: ৳${b.advance_due}। কনফার্ম/বাতিল: https://ajax.app/b/${merch?.slug}`;
 
-        await supabase.from("sms_queue").insert({
+        const { error: insertError } = await supabase.from("sms_queue").insert({
           merchant_id: b.merchant_id,
           booking_id: b.id,
           to_phone: cust.phone,
@@ -103,8 +134,9 @@ Deno.serve(async (req) => {
           send_at: new Date().toISOString(),
           status: "pending",
           attempts: 0,
+          dedupe_key: `reminder:${b.id}:${tag}`,
         });
-
+        if (insertError) continue;
         remainingCache.set(b.merchant_id, (remainingCache.get(b.merchant_id) ?? 1) - 1);
         queuedCount++;
       }
@@ -128,9 +160,9 @@ Deno.serve(async (req) => {
       JSON.stringify({ success: true, queued: queuedCount, quotaSkipped }),
       { headers: { "Content-Type": "application/json" } }
     );
-  } catch (err: unknown) {
+  } catch {
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Error" }),
+      JSON.stringify({ error: "Reminder job failed" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }

@@ -17,34 +17,7 @@ async function getMerchant() {
 export default async function AdsStudioPage() {
   const { merchant } = await getMerchant();
 
-  const sampleAdCampaigns = [
-    {
-      id: "ad1",
-      name: "Weekend Special Booking Promo",
-      platform: "Meta (Facebook & Instagram)",
-      status: "Active" as const,
-      budget: "৳ 2,500 / week",
-      clicks: 432,
-      leads: 38,
-      cpa: "৳ 65.70",
-      headline: "Professional Salon & Spa at your doorstep in Dhaka",
-      body: "বুক করুন সহজে — কোনো অগ্রিম ঝামেলা ছাড়াই! আমাদের প্রিমিয়াম প্যাকেজে পাচ্ছেন ২০% ছাড়। আজই আপনার স্লট রিজার্ভ করুন।",
-      cta: "Book on WhatsApp",
-    },
-    {
-      id: "ad2",
-      name: "Corporate Headshots & Photography",
-      platform: "Google Search & Local",
-      status: "Paused" as const,
-      budget: "৳ 5,000 / month",
-      clicks: 810,
-      leads: 42,
-      cpa: "৳ 119.00",
-      headline: "Fast & High Quality Studio Photography in Banani",
-      body: "High-resolution corporate headshots with 24-hour turnaround. Trusted by top tech founders.",
-      cta: "View Availability",
-    },
-  ];
+  const sampleAdCampaigns: never[] = [];
 
   return (
     <div className="max-w-5xl">

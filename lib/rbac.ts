@@ -10,6 +10,7 @@ export type MerchantModule =
   | "invoices"
   | "accounting"
   | "campaigns"
+  | "social"
   | "decisions"
   | "mitra"
   | "billing"
@@ -26,6 +27,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, MerchantModule[]> = {
     "invoices",
     "accounting",
     "campaigns",
+    "social",
     "decisions",
     "mitra",
     "billing",
@@ -40,6 +42,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, MerchantModule[]> = {
     "pipeline",
     "invoices",
     "campaigns",
+    "social",
     "decisions",
     "mitra",
   ],

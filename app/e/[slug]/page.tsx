@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getDict, t } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getPublicIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 
@@ -17,7 +17,7 @@ async function submitEnquiry(formData: FormData) {
     p_body: String(formData.get("body") || ""),
   });
   if (error || data?.error)
-    redirect(`/e/${slug}?err=${data?.error ?? error?.message ?? "failed"}`);
+    redirect(`/e/${slug}?err=${encodeURIComponent(data?.error ?? "failed")}`);
   redirect(`/e/${slug}?sent=1`);
 }
 
@@ -35,43 +35,32 @@ export default async function EnquiryPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const supabase = await createClient();
-  const { data: merchant } = await supabase
-    .from("public_merchants")
-    .select("id, name, business_type")
-    .eq("slug", slug)
-    .maybeSingle();
-
+  const { data: storefront } = await supabase.rpc("get_public_storefront", { p_slug: slug });
+  const merchant = storefront?.merchant;
   if (!merchant) notFound();
 
   // Industry-aware vocabulary for this merchant
   const businessType = merchant.business_type || "general_service";
   const vl = getVerticalLabels(businessType, locale);
+  const industryLabel = getPublicIndustryLabel(businessType, locale);
 
-  const { data: services } = await supabase
-    .from("public_services")
-    .select("id, name, name_en, name_bn")
-    .eq("merchant_id", merchant.id);
-
-  const { data: addons } = await supabase
-    .from("merchant_addons")
-    .select("meta_pixel_id, gtm_id")
-    .eq("merchant_id", merchant.id)
-    .maybeSingle();
+  const services = storefront.services ?? [];
+  const addons = storefront.addons ?? {};
 
   const brandInitial = merchant.name ? merchant.name.trim().charAt(0).toUpperCase() : "A";
   const svcName = (row: { name: string; name_en?: string | null; name_bn?: string | null }) =>
     locale === "bn" ? row.name_bn || row.name : row.name_en || row.name;
 
   return (
-    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
+    <div className="min-h-dvh bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
       <AnalyticsScripts
         metaPixelId={addons?.meta_pixel_id}
         gtmId={addons?.gtm_id}
       />
 
       {/* Top Header */}
-      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 py-3">
-        <div className="max-w-xl mx-auto flex items-center justify-between">
+      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-400 to-brass-600 text-sm font-black text-ink-950 shadow-md shadow-brass-500/20">
               {brandInitial}
@@ -87,7 +76,7 @@ export default async function EnquiryPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {vl.customer} {t(dict, "enq.suffix").toLowerCase()} · {t(dict, "enq.directResponse")}
+                {industryLabel ? `${industryLabel} · ` : ""}{vl.customer} {t(dict, "enq.suffix").toLowerCase()} · {t(dict, "enq.directResponse")}
               </span>
             </div>
           </div>
@@ -170,7 +159,7 @@ export default async function EnquiryPage({
                   <option value="" className="bg-[#0E1412] text-zinc-400">
                     {t(dict, "enq.selectPh")}
                   </option>
-                  {(services ?? []).map((s) => (
+                  {(services ?? []).map((s: { id: string; name: string; name_en?: string | null; name_bn?: string | null }) => (
                     <option key={s.id} value={s.id} className="bg-[#0E1412] text-white">
                       {svcName(s)}
                     </option>

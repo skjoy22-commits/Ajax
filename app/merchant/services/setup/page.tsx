@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
+import { normalizeBusinessType } from "@/lib/vertical";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -65,10 +66,11 @@ export default async function ServicesSetupPage({
   const sp = await searchParams;
   const { merchant } = await getMerchant();
   // Default to the merchant's own industry — Mitra connects them at signup
-  const selectedId = sp.selected || merchant.business_type || BUSINESS_TEMPLATES[0].id;
+  const ownIndustry = normalizeBusinessType(merchant.industry_value || merchant.business_type);
+  const selectedId = sp.selected || ownIndustry || BUSINESS_TEMPLATES[0].id;
   const selectedTemplate =
     BUSINESS_TEMPLATES.find((t) => t.id === selectedId) || BUSINESS_TEMPLATES[0];
-  const isOwnIndustry = !sp.selected && Boolean(merchant.business_type) && selectedTemplate.id === merchant.business_type;
+  const isOwnIndustry = !sp.selected && selectedTemplate.id === ownIndustry;
 
   const locale = await getLocale();
   const dict = getDict(locale);

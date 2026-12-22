@@ -13,70 +13,14 @@ interface MediaItem {
   thumbnailUrl?: string;
 }
 
-export function MediaClient({ initialMedia }: { initialMedia: any[] }) {
+export function MediaClient() {
   const [activeCategory, setActiveCategory] = useState<string>("All media");
   const [shapeFilter, setShapeFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Dakio Screenshot 65 media library items
-  const [mediaList, setMediaList] = useState<MediaItem[]>([
-    {
-      id: "med-1",
-      title: "bridal-makeover-cover.jpg",
-      category: "Products",
-      shape: "Square (1:1)",
-      size: "1.4 MB",
-      sizeKb: 1400,
-      date: "24 Nov 2026",
-    },
-    {
-      id: "med-2",
-      title: "story-promo-20-off.png",
-      category: "Ads & creatives",
-      shape: "Story (9:16)",
-      size: "820 KB",
-      sizeKb: 820,
-      date: "23 Nov 2026",
-    },
-    {
-      id: "med-3",
-      title: "salon-interior-atmosphere.jpg",
-      category: "Uploads",
-      shape: "Landscape (16:9)",
-      size: "2.1 MB",
-      sizeKb: 2100,
-      date: "22 Nov 2026",
-    },
-    {
-      id: "med-4",
-      title: "brand-logo-gold-symbol.svg",
-      category: "Website & logo",
-      shape: "Square (1:1)",
-      size: "45 KB",
-      sizeKb: 45,
-      date: "20 Nov 2026",
-    },
-    {
-      id: "med-5",
-      title: "facebook-feed-routine.png",
-      category: "Posts",
-      shape: "Landscape (16:9)",
-      size: "1.1 MB",
-      sizeKb: 1100,
-      date: "19 Nov 2026",
-    },
-    {
-      id: "med-6",
-      title: "hair-treatment-reel.mp4",
-      category: "Videos",
-      shape: "Story (9:16)",
-      size: "8.5 MB",
-      sizeKb: 8500,
-      date: "18 Nov 2026",
-    },
-  ]);
+  const [mediaList, setMediaList] = useState<MediaItem[]>([]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -91,7 +35,7 @@ export function MediaClient({ initialMedia }: { initialMedia: any[] }) {
     const newItem: MediaItem = {
       id: "med-" + Date.now(),
       title: file.name,
-      category: (activeCategory === "All media" || activeCategory === "Trash" ? "Uploads" : activeCategory) as any,
+      category: (activeCategory === "All media" || activeCategory === "Trash" ? "Uploads" : activeCategory) as MediaItem["category"],
       shape: file.type.startsWith("video") ? "Story (9:16)" : "Square (1:1)",
       size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
       sizeKb,
@@ -99,7 +43,7 @@ export function MediaClient({ initialMedia }: { initialMedia: any[] }) {
     };
 
     setMediaList((prev) => [newItem, ...prev]);
-    showToast(`Uploaded "${file.name}" to ${newItem.category}!`);
+    showToast(`"${file.name}" added as a local preview. Cloud storage is not connected yet.`);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -143,7 +87,7 @@ export function MediaClient({ initialMedia }: { initialMedia: any[] }) {
     <div className="space-y-6 text-zinc-100">
       {/* Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 rounded-xl sm:inset-x-auto sm:right-6 bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
           <span className="text-brass-400">✓</span>
           <span>{toastMessage}</span>
         </div>
@@ -296,8 +240,7 @@ export function MediaClient({ initialMedia }: { initialMedia: any[] }) {
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard.writeText(`https://ajax.bio/cdn/${m.id}`);
-                          showToast(`URL for ${m.title} copied!`);
+                          showToast("No public URL yet. Connect cloud storage before sharing this asset.");
                         }}
                         className="text-[11px] font-semibold text-brass-400 hover:underline cursor-pointer"
                       >

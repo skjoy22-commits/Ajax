@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
+import { randomBytes } from "crypto";
+import { industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 async function createMerchant(formData: FormData) {
   "use server";
@@ -12,21 +14,22 @@ async function createMerchant(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
 
-  const name = String(formData.get("name") || "").trim();
-  const businessType = String(formData.get("business_type") || "general_service").trim();
-  const service = String(formData.get("service") || "").trim();
-  const price = Number(formData.get("price") || 0);
-  const duration = Number(formData.get("duration") || 60);
+  const name = String(formData.get("name") || "").trim().slice(0, 160);
+  const businessType = industrySelectionValue(String(formData.get("business_type") || ""), String(formData.get("custom_industry") || ""));
+  const service = String(formData.get("service") || "").trim().slice(0, 200);
+  const price = Math.min(10_000_000, Math.max(0, Number(formData.get("price") || 0) || 0));
+  const duration = [15,30,45,60,90,120,180].includes(Number(formData.get("duration"))) ? Number(formData.get("duration")) : 60;
   const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
 
-  if (!name || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
+  if (!name || !isValidIndustrySelection(businessType) || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
 
-  const slug =
+  const baseSlug =
     name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 40) || `store-${Date.now()}`;
+      .slice(0, 40) || "store";
+  const slug = `${baseSlug}-${randomBytes(4).toString("hex")}`;
 
   const { data: merch, error: mErr } = await supabase
     .from("merchants")
@@ -40,7 +43,7 @@ async function createMerchant(formData: FormData) {
     })
     .select("id")
     .single();
-  if (mErr) redirect(`/onboarding?err=${encodeURIComponent(mErr.message)}`);
+  if (mErr) redirect("/onboarding?err=create_failed");
 
   const servicesToInsert: Array<Record<string, unknown>> = [];
   if (template) {
@@ -72,7 +75,10 @@ async function createMerchant(formData: FormData) {
 
   if (servicesToInsert.length > 0) {
     const { error: sErr } = await supabase.from("services").insert(servicesToInsert);
-    if (sErr) redirect(`/onboarding?err=${encodeURIComponent(sErr.message)}`);
+    if (sErr) {
+      await supabase.from("merchants").delete().eq("id", merch!.id);
+      redirect("/onboarding?err=create_failed");
+    }
   }
 
   const { error: hErr } = await supabase.from("booking_hours").insert(
@@ -83,7 +89,10 @@ async function createMerchant(formData: FormData) {
       end_time: "20:00",
     }))
   );
-  if (hErr) redirect(`/onboarding?err=${encodeURIComponent(hErr.message)}`);
+  if (hErr) {
+    await supabase.from("merchants").delete().eq("id", merch!.id);
+    redirect("/onboarding?err=create_failed");
+  }
 
   revalidatePath("/merchant");
   redirect("/merchant");
@@ -100,8 +109,8 @@ export default async function OnboardingPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-7 shadow-2xl backdrop-blur-2xl">
+    <main className="flex min-h-dvh items-center justify-center bg-[#080C0B] px-4 py-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl">
         <div className="mb-6 flex items-center justify-between border-b border-white/[0.08] pb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-lg font-black text-ink-950 shadow-sm shadow-brass-500/20">
@@ -130,18 +139,29 @@ export default async function OnboardingPage({
               id="business_type"
               name="business_type"
               required
-              defaultValue="beauty_parlour"
+              defaultValue=""
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500"
             >
+              <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
               {BUSINESS_TEMPLATES.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
                   {locale === "bn" ? `${tpl.name.bn} (${tpl.name.en})` : tpl.name.en}
                 </option>
               ))}
               <option value="general_service">
-                {locale === "bn" ? "অন্যান্য সার্ভিস ব্যবসা" : "Other Service Business"}
+                {locale === "bn" ? "অন্যান্য (নিচে প্রকৃত নাম লিখুন)" : "Other (write the actual name below)"}
               </option>
             </select>
+            <label htmlFor="custom_industry" className="mt-2 block text-xs font-semibold text-zinc-300">
+              {locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, write the actual industry name"}
+            </label>
+            <input
+              id="custom_industry"
+              name="custom_industry"
+              maxLength={72}
+              placeholder={locale === "bn" ? "যেমন: হোম টিউশন সার্ভিস" : "e.g. Home Tuition Service"}
+              className="mt-1 min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
+            />
           </div>
           <div>
             <label htmlFor="name" className="text-xs font-semibold text-zinc-300 block mb-1">

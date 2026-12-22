@@ -71,7 +71,7 @@ export async function seedDefaultFaqs(
       merchant_id: merchantId,
       question: q.en,
       answer: "",
-      enabled: true,
+      enabled: false,
     }));
   if (toInsert.length > 0) {
     const { error } = await supabase.from("nova_faq").insert(toInsert);

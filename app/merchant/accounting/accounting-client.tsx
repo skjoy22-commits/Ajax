@@ -30,8 +30,8 @@ interface ChartOfAccountItem {
   balance: number;
 }
 
-export function AccountingClient({ initialRecords }: { initialRecords: LedgerRecord[] }) {
-  const [activeTab, setActiveTab] = useState<"overview" | "ledger" | "accounts" | "reports">("overview");
+export function AccountingClient({ initialRecords, initialTab = "overview" }: { initialRecords: LedgerRecord[]; initialTab?: "overview" | "ledger" | "accounts" | "reports" }) {
+  const [activeTab, setActiveTab] = useState<"overview" | "ledger" | "accounts" | "reports">(initialTab);
   const [records, setRecords] = useState<LedgerRecord[]>(initialRecords);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -40,18 +40,26 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
   // Accounts list (empty until merchant adds their own bank/MFS accounts)
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
 
-  // Chart of accounts (Dakio Screenshot 69 style)
+  const totalCashAndBanks = accounts.reduce((acc, a) => acc + a.balance, 0);
+  const totalRevenue = records.filter((r) => r.rawAmount > 0).reduce((acc, r) => acc + r.rawAmount, 0);
+  const totalExpenses = Math.abs(
+    records.filter((r) => r.rawAmount < 0).reduce((acc, r) => acc + r.rawAmount, 0)
+  );
+  const totalNet = records.reduce((acc, r) => acc + r.rawAmount, 0);
+  const marginPercent = totalRevenue > 0 ? Math.round((totalNet / totalRevenue) * 1000) / 10 : 0;
+
+  // Chart of accounts derived only from recorded ledger entries.
   const chartOfAccounts: ChartOfAccountItem[] = [
-    { code: "1010", name: "Cash & Mobile Financial Services", type: "Asset", balance: 133700 },
-    { code: "1020", name: "Client Advances Receivable", type: "Asset", balance: 4200 },
-    { code: "1030", name: "Salon Consumables & Stock", type: "Asset", balance: 18500 },
-    { code: "2010", name: "Customer Deposits / Unearned Revenue", type: "Liability", balance: 4200 },
-    { code: "2020", name: "Staff Payroll Payable", type: "Liability", balance: 22000 },
-    { code: "4010", name: "Service Bookings Revenue", type: "Revenue", balance: 94500 },
-    { code: "4020", name: "Academy & Coaching Revenue", type: "Revenue", balance: 35000 },
-    { code: "5010", name: "Product & Supplies Expense", type: "Expense", balance: 12400 },
-    { code: "5020", name: "Store Utilities & Rent", type: "Expense", balance: 28000 },
-    { code: "5030", name: "Meta & SMS Marketing", type: "Expense", balance: 8500 },
+    { code: "1010", name: "Cash & Mobile Financial Services", type: "Asset", balance: totalCashAndBanks },
+    { code: "1020", name: "Client Advances Receivable", type: "Asset", balance: 0 },
+    { code: "1030", name: "Consumables & Stock", type: "Asset", balance: 0 },
+    { code: "2010", name: "Customer Deposits / Unearned Revenue", type: "Liability", balance: 0 },
+    { code: "2020", name: "Staff Payroll Payable", type: "Liability", balance: 0 },
+    { code: "4010", name: "Service Revenue", type: "Revenue", balance: totalRevenue },
+    { code: "4020", name: "Other Revenue", type: "Revenue", balance: 0 },
+    { code: "5010", name: "Product & Supplies Expense", type: "Expense", balance: totalExpenses },
+    { code: "5020", name: "Store Utilities & Rent", type: "Expense", balance: 0 },
+    { code: "5030", name: "Marketing Expense", type: "Expense", balance: 0 },
   ];
 
   // Transaction form state
@@ -148,15 +156,12 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
     showToast("Ledger CSV downloaded!");
   };
 
-  const totalCashAndBanks = accounts.reduce((acc, a) => acc + a.balance, 0);
-  const totalGross = records.filter((r) => r.rawAmount > 0).reduce((acc, curr) => acc + curr.rawAmount, 0);
-  const totalNet = records.reduce((acc, curr) => acc + curr.rawAmount, 0);
 
   return (
     <div className="space-y-6 text-zinc-100">
       {/* Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 rounded-xl sm:inset-x-auto sm:right-6 bg-[#141D18] border border-brass-500/60 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-bounce">
           <span className="text-brass-400">✓</span>
           <span>{toastMessage}</span>
         </div>
@@ -232,12 +237,12 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
             <div className="obsidian-card rounded-2xl p-4">
               <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Month Profit</div>
               <div className="text-xl font-bold font-mono text-brass-400 mt-1">৳ {totalNet.toLocaleString()}</div>
-              <div className="text-[10px] text-zinc-400 mt-0.5">Margin ~68.4%</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5">{records.length > 0 ? `Margin ${marginPercent}%` : "No ledger entries yet"}</div>
             </div>
             <div className="obsidian-card rounded-2xl p-4">
               <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Stock Value</div>
-              <div className="text-xl font-bold font-mono text-white mt-1">৳ 18,500</div>
-              <div className="text-[10px] text-zinc-400 mt-0.5">Salon consumables</div>
+              <div className="text-xl font-bold font-mono text-white mt-1">৳ 0</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5">No stock records yet</div>
             </div>
             <div className="obsidian-card rounded-2xl p-4">
               <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Couriers Holding</div>
@@ -246,8 +251,8 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
             </div>
             <div className="obsidian-card rounded-2xl p-4 col-span-2 sm:col-span-1">
               <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Suppliers Due</div>
-              <div className="text-xl font-bold font-mono text-red-400 mt-1">৳ 2,400</div>
-              <div className="text-[10px] text-zinc-400 mt-0.5">Due in 5 days</div>
+              <div className="text-xl font-bold font-mono text-red-400 mt-1">৳ 0</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5">No supplier dues recorded</div>
             </div>
           </div>
 
@@ -267,6 +272,11 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
               </button>
             </div>
 
+            {accounts.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/[0.12] p-6 text-center text-xs text-zinc-400">
+                No bank or wallet accounts added yet.
+              </p>
+            ) : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {accounts.map((acc) => (
                 <div key={acc.id} className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 space-y-2">
@@ -310,6 +320,9 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
+                  {records.length === 0 ? (
+                    <tr><td colSpan={5} className="px-4 py-10 text-center text-zinc-400">No ledger entries yet. Record a transaction to start your books.</td></tr>
+                  ) : null}
                   {records.slice(0, 6).map((r) => (
                     <tr key={r.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-3 px-4 font-mono text-zinc-300">{r.date}</td>
@@ -502,57 +515,57 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
                 <h3 className="text-sm font-bold text-white">Profit & Loss Statement (Monthly)</h3>
                 <p className="text-xs text-zinc-400">Current fiscal month breakdown of revenues and operating expenses.</p>
               </div>
-              <span className="text-xs font-mono text-brass-400 font-semibold">November 2026</span>
+              <span className="text-xs font-mono text-brass-400 font-semibold">{new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
             </div>
 
             <div className="space-y-3 max-w-2xl">
               <div className="flex justify-between py-1.5 border-b border-white/[0.04] text-xs font-bold text-white">
                 <span>1. Operating Revenue</span>
-                <span className="font-mono text-emerald-400">+ ৳ 129,500</span>
+                <span className="font-mono text-emerald-400">+ ৳ {totalRevenue.toLocaleString()}</span>
               </div>
               <div className="pl-4 space-y-1 text-xs text-zinc-300">
                 <div className="flex justify-between">
                   <span>• Service Bookings & Packages</span>
-                  <span className="font-mono">৳ 94,500</span>
+                  <span className="font-mono">৳ {totalRevenue.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>• Coaching & Academy Enrollments</span>
-                  <span className="font-mono">৳ 35,000</span>
+                  <span>• Other recorded revenue</span>
+                  <span className="font-mono">৳ 0</span>
                 </div>
               </div>
 
               <div className="flex justify-between py-1.5 border-b border-white/[0.04] text-xs font-bold text-white pt-2">
                 <span>2. Cost of Sales & Direct Supplies</span>
-                <span className="font-mono text-red-400">- ৳ 12,400</span>
+                <span className="font-mono text-red-400">- ৳ {totalExpenses.toLocaleString()}</span>
               </div>
 
               <div className="flex justify-between py-1.5 bg-white/[0.03] px-3 rounded-lg text-xs font-bold text-zinc-100">
-                <span>Gross Profit Margin (90.4%)</span>
-                <span className="font-mono text-brass-400">৳ 117,100</span>
+                <span>Net Margin ({marginPercent}%)</span>
+                <span className="font-mono text-brass-400">৳ {totalNet.toLocaleString()}</span>
               </div>
 
               <div className="flex justify-between py-1.5 border-b border-white/[0.04] text-xs font-bold text-white pt-2">
                 <span>3. Operating & Administrative Expenses</span>
-                <span className="font-mono text-red-400">- ৳ 58,500</span>
+                <span className="font-mono text-red-400">- ৳ 0</span>
               </div>
               <div className="pl-4 space-y-1 text-xs text-zinc-300">
                 <div className="flex justify-between">
                   <span>• Store Rent & Utilities</span>
-                  <span className="font-mono">৳ 28,000</span>
+                  <span className="font-mono">৳ 0</span>
                 </div>
                 <div className="flex justify-between">
                   <span>• Staff Salaries & Payroll</span>
-                  <span className="font-mono">৳ 22,000</span>
+                  <span className="font-mono">৳ 0</span>
                 </div>
                 <div className="flex justify-between">
                   <span>• Meta Ads & SMS Broadcasts</span>
-                  <span className="font-mono">৳ 8,500</span>
+                  <span className="font-mono">৳ 0</span>
                 </div>
               </div>
 
               <div className="flex justify-between py-3 border-t border-brass-500/40 bg-brass-500/10 px-4 rounded-xl text-sm font-bold text-white">
                 <span>Net Monthly Profit</span>
-                <span className="font-mono text-brass-400 text-base">৳ 58,600</span>
+                <span className="font-mono text-brass-400 text-base">৳ {totalNet.toLocaleString()}</span>
               </div>
             </div>
           </div>
@@ -562,11 +575,11 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
       {/* Transaction Modal */}
       {showTransactionModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4"
           onClick={() => setShowTransactionModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
+            role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-4 sm:p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
@@ -593,7 +606,7 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Transaction Type</label>
                   <select
@@ -659,11 +672,11 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
       {/* Account Modal */}
       {showAccountModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4"
           onClick={() => setShowAccountModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
+            role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-[#121915] border border-white/[0.12] shadow-2xl p-4 sm:p-6 text-zinc-100 space-y-4 animate-in fade-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
@@ -690,7 +703,7 @@ export function AccountingClient({ initialRecords }: { initialRecords: LedgerRec
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Account Type</label>
                   <select

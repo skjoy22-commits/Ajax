@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusinessSwitcher } from "./business-switcher";
-import type { VerticalLabels } from "@/lib/vertical";
+import { getIndustryLabel, type VerticalLabels } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
   name: string;
   slug: string;
+  business_type?: string | null;
 }
 
 interface MerchantSidebarProps {
@@ -22,6 +23,9 @@ interface MerchantSidebarProps {
   servicesCount: number;
   hoursCount: number;
   contactsCount: number;
+  paymentsEnabled?: boolean;
+  isPlatformAdmin?: boolean;
+  locale?: "bn" | "en";
   onSignOut: () => Promise<void>;
 }
 
@@ -67,6 +71,9 @@ export function MerchantSidebar({
   servicesCount,
   hoursCount,
   contactsCount,
+  paymentsEnabled = false,
+  isPlatformAdmin = false,
+  locale = "en",
   onSignOut,
 }: MerchantSidebarProps) {
   const vl = verticalLabels ?? FALLBACK_LABELS;
@@ -81,6 +88,45 @@ export function MerchantSidebar({
     Array<{ id: string; title: string; desc: string; time: string; unread: boolean }>
   >([]);
   const [showMore, setShowMore] = useState(true);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Mobile drawer: lock body scroll, move focus in, Escape closes and
+  // returns focus to the menu button. Desktop sidebar is unaffected.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
+
+  // Collapsed icon-rail is a desktop-only state; phones get full labels.
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const apply = () => {
+      if (mq.matches) setCollapsed(false);
+    };
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Route change always closes the drawer (covers links without onClick).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+  }
 
   // Keyboard shortcut listener for Ctrl+K or Cmd+K
   useEffect(() => {
@@ -128,32 +174,92 @@ export function MerchantSidebar({
   ];
   const completedCount = stepItems.filter(Boolean).length;
 
+  const searchItems = [
+                { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
+                ...(isPlatformAdmin
+                  ? [{ name: "Platform Admin Panel", href: "/admin", icon: "🛡️", category: "Admin" }]
+                  : []),
+                { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
+                { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
+                { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
+                { name: "Custom Fields", href: "/merchant/contacts/fields", icon: "📝", category: "CRM" },
+                { name: "Enquiry Form", href: "/merchant/contacts/enquiry", icon: "📋", category: "CRM" },
+                { name: "Deals Pipeline (Sales Kanban)", href: "/merchant/pipeline", icon: "📊", category: "Sales" },
+                { name: vl.isBn ? `${vl.servicePlural} ক্যাটালগ` : `${vl.servicePlural} & Catalog`, href: "/merchant/services", icon: "🛎️", category: "Catalog" },
+                { name: "Set up with Mitra", href: "/merchant/services/setup", icon: "🪄", category: "Catalog" },
+                { name: vl.isBn ? `${vl.bookingPlural} ও শিডিউল` : `${vl.bookingPlural} & Schedule`, href: "/merchant/bookings", icon: "📅", category: "Schedule" },
+                { name: "Inbox & Messages", href: "/merchant/inbox", icon: "💬", category: "Messages" },
+                { name: "Media Library & Uploads", href: "/merchant/media", icon: "🖼️", category: "Content" },
+                { name: "Courses & Academy", href: "/merchant/courses", icon: "🎓", category: "Education" },
+                { name: "Comments & Social Feed", href: "/merchant/comments", icon: "🗨️", category: "Community" },
+                { name: "Accounting & Ledger", href: "/merchant/accounting", icon: "📒", category: "Finance" },
+                { name: "Invoices & Receipts", href: "/merchant/invoices", icon: "🧾", category: "Finance" },
+                { name: "Social & Content Calendar", href: "/merchant/social", icon: "🗓️", category: "Marketing" },
+                { name: "Content Studio (AI Copywriter)", href: "/merchant/content-studio", icon: "✍️", category: "Marketing" },
+                { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
+                { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
+                { name: "Billing & Plans", href: "/merchant/billing", icon: "💳", category: "Account" },
+                { name: vl.isBn ? `${vl.bookingHoursNav} ও সেটিংস` : `${vl.bookingHoursNav} & Settings`, href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
+                { name: "QR Codes Generator", href: "/merchant/qr", icon: "🏁", category: "Tools" },
+                { name: "Support Desk", href: "/merchant/support", icon: "🛟", category: "Help" },
+                { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },
+  ];
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const searchResults = searchItems.filter(
+    (item) =>
+      (vl.showCourses || item.href !== "/merchant/courses") &&
+      (item.name.toLowerCase().includes(normalizedSearch) ||
+        item.category.toLowerCase().includes(normalizedSearch))
+  );
+  const coursesSearchBlocked =
+    !vl.showCourses &&
+    normalizedSearch.length > 0 &&
+    ("courses academy education".includes(normalizedSearch) ||
+      normalizedSearch.includes("course") ||
+      normalizedSearch.includes("academy"));
+
+
   return (
     <>
       {/* Mobile Header Bar */}
-      <div className="md:hidden flex items-center justify-between bg-[#121815] border-b border-ink-800 px-3.5 py-2.5 sticky top-0 z-40 text-zinc-100 shadow-sm">
+      <div className="md:hidden flex w-full items-center justify-between gap-2 bg-[#121815] border-b border-ink-800 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sticky top-0 z-40 text-zinc-100 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
+            ref={menuButtonRef}
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-1.5 rounded-lg hover:bg-white/10"
-            aria-label="Toggle menu"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="merchant-sidebar"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div className="flex items-center gap-2 font-black tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brass-500 text-xs font-black text-ink-900 shadow-xs">
+          <div className="flex min-w-0 items-center gap-2 font-black tracking-tight">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brass-500 text-xs font-black text-ink-900 shadow-xs">
               {brandMark}
             </span>
-            <span className="text-base text-zinc-100 font-bold">ajax</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block max-w-[4.25rem] truncate text-sm min-[360px]:max-w-28 text-zinc-100 font-bold min-[430px]:max-w-44" title={currentMerchant.name}>{currentMerchant.name}</span>
+              <span className="block max-w-[4.25rem] truncate text-[11px] min-[360px]:max-w-28 font-semibold text-brass-300 min-[430px]:max-w-44" title={getIndustryLabel(currentMerchant.business_type, locale)}>{getIndustryLabel(currentMerchant.business_type, locale)}</span>
+            </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isPlatformAdmin && (
+            <Link
+              href="/admin"
+              className="inline-flex min-h-11 items-center rounded-lg border border-brass-500/40 bg-brass-500/15 px-2.5 py-1.5 text-xs font-bold text-brass-300"
+            >
+              Admin
+            </Link>
+          )}
           <Link
             href={`/b/${currentMerchant.slug}`}
             target="_blank"
-            className="text-xs bg-ink-800/90 border border-ink-700/80 px-2.5 py-1.5 rounded-lg text-brass-400 font-semibold hover:bg-ink-700"
+            className="inline-flex min-h-11 items-center whitespace-nowrap text-xs bg-ink-800/90 border border-ink-700/80 px-2.5 py-1.5 rounded-lg text-brass-400 font-semibold hover:bg-ink-700"
           >
             {L("dash.storeLink", "Store ↗")}
           </Link>
@@ -162,16 +268,23 @@ export function MerchantSidebar({
 
       {/* Mobile Backdrop */}
       {mobileOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Close menu"
           className="fixed inset-0 z-40 bg-black/60 md:hidden backdrop-blur-xs"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setMobileOpen(false);
+            menuButtonRef.current?.focus();
+          }}
         />
       )}
 
       {/* Left Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-[#121815] border-r border-ink-800/90 text-zinc-100 transition-all duration-200 select-none ${collapsed ? "w-20" : "w-64"
-          } ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        id="merchant-sidebar"
+        aria-label="Merchant navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-3rem))] flex-col bg-[#121815] border-r border-ink-800/90 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-zinc-100 transition-all duration-200 select-none ${collapsed ? "md:w-20" : "md:w-64"
+          } ${mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full md:visible md:translate-x-0"
           }`}
       >
         {/* Top Branding & Expand/Collapse Toggle */}
@@ -188,8 +301,24 @@ export function MerchantSidebar({
             )}
           </div>
           <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              menuButtonRef.current?.focus();
+            }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-200 hover:bg-white/10 md:hidden"
+            aria-label="Close menu"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className="hidden md:flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             <svg
@@ -210,10 +339,10 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowSearchModal(true)}
-                className="relative flex-1 flex items-center justify-between rounded-xl bg-white/[0.05] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-zinc-300 hover:border-brass-400 hover:text-white transition-all cursor-pointer text-left"
+                className="relative flex min-h-11 flex-1 items-center justify-between rounded-xl bg-white/[0.05] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-zinc-300 hover:border-brass-400 hover:text-white transition-all cursor-pointer text-left"
               >
                 <svg
-                  className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5"
+                  className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -229,7 +358,9 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 rounded-xl bg-ink-800/80 border border-ink-700/60 text-zinc-200 hover:text-white font-medium hover:bg-ink-700/80 transition-colors cursor-pointer"
+                aria-expanded={showNotifications}
+                aria-label="Notifications"
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-800/80 border border-ink-700/60 text-zinc-200 hover:text-white font-medium hover:bg-ink-700/80 transition-colors cursor-pointer"
                 title="Notifications"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,7 +382,7 @@ export function MerchantSidebar({
                     onClick={() =>
                       setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                     }
-                    className="text-[10px] text-brass-400 hover:underline cursor-pointer font-semibold"
+                    className="inline-flex min-h-11 items-center text-[11px] text-brass-400 hover:underline cursor-pointer font-semibold"
                   >
                     {L("common.markAllRead", "Mark all read")}
                   </button>
@@ -280,7 +411,7 @@ export function MerchantSidebar({
         )}
 
         {/* Primary Workspace Navigation with Dakio Nested Accordion */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
           {/* 1. Home */}
           <Link
             href="/merchant"
@@ -295,6 +426,19 @@ export function MerchantSidebar({
             </svg>
             {!collapsed && <span>{L("nav.home", "Home")}</span>}
           </Link>
+
+          {isPlatformAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 rounded-xl border border-brass-500/30 bg-brass-500/10 px-3 py-2 text-xs font-bold text-brass-300 transition-all hover:bg-brass-500/20 hover:text-brass-200"
+            >
+              <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.6-2A11.9 11.9 0 0112 3a11.9 11.9 0 01-8.6 3A12 12 0 003 12c0 5 3.8 8.7 9 9 5.2-.3 9-4 9-9 0-.7-.1-1.4-.4-2z" />
+              </svg>
+              {!collapsed && <span>Platform Admin</span>}
+            </Link>
+          )}
 
           {/* 2. Mitra AI (Collapsible) */}
           <div>
@@ -600,7 +744,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.media", "Media")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -621,7 +764,6 @@ export function MerchantSidebar({
                     {!collapsed && (
                       <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.courses", "Courses")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                       </span>
                     )}
                   </Link>
@@ -642,7 +784,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.comments", "Comments")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -722,6 +863,21 @@ export function MerchantSidebar({
                   {!collapsed && <span>{L("nav.invoices", "Invoices")}</span>}
                 </Link>
 
+                {/* Social & Content Calendar */}
+                <Link
+                  href="/merchant/social"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${pathname === "/merchant/social"
+                      ? "bg-brass-500 text-ink-900 shadow-xs font-bold"
+                      : "text-zinc-100 hover:text-white hover:bg-white/10"
+                    }`}
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  {!collapsed && <span>{vl.isBn ? "সোশ্যাল ও ক্যালেন্ডার" : "Social & Calendar"}</span>}
+                </Link>
+
                 {/* 13. Content Studio */}
                 <Link
                   href="/merchant/content-studio"
@@ -752,7 +908,6 @@ export function MerchantSidebar({
                   {!collapsed && (
                     <span className="flex flex-1 items-center justify-between">
                       <span>{L("nav.adsStudio", "Ads Studio")}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">{L("common.soon", "Soon")}</span>
                     </span>
                   )}
                 </Link>
@@ -858,12 +1013,12 @@ export function MerchantSidebar({
                         <span>{L("nav.subscription", "Subscription & Plan")}</span>
                       </Link>
                       <Link
-                        href="/merchant/billing#payment"
+                        href={paymentsEnabled ? "/merchant/billing#payment" : "/merchant/billing"}
                         onClick={() => setMobileOpen(false)}
                         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <span>•</span>
-                        <span>{L("nav.topups", "Top-ups (bKash/Nagad)")}</span>
+                        <span>{paymentsEnabled ? L("nav.topups", "Top-ups (bKash/Nagad)") : L("nav.planInfo", "Plan information (coming soon)")}</span>
                       </Link>
                     </div>
                   )}
@@ -920,7 +1075,7 @@ export function MerchantSidebar({
 
         {/* Readiness Checklist Card (Exact Dakio "First Client 0/9" style with 9-dot timeline) */}
         {!collapsed && (
-          <div className="p-3 mx-2.5 mb-2 rounded-2xl bg-white/[0.05] border border-white/[0.1] text-xs shadow-xs">
+          <div className="mx-2.5 mb-2 shrink-0 rounded-2xl border border-white/[0.1] bg-white/[0.05] p-3 text-xs shadow-xs">
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brass-500 text-[11px] text-ink-900 font-bold">
@@ -960,6 +1115,7 @@ export function MerchantSidebar({
             currentMerchant={currentMerchant}
             merchants={merchants}
             brandMark={brandMark}
+            locale={locale}
             onSignOut={onSignOut}
           />
         </div>
@@ -968,11 +1124,14 @@ export function MerchantSidebar({
       {/* Quick Command Palette / Search Dialog */}
       {showSearchModal && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-4 sm:pt-20"
           onClick={() => setShowSearchModal(false)}
         >
           <div
-            className="w-full max-w-xl rounded-2xl bg-[#121815] border border-ink-700 shadow-2xl p-4 text-zinc-100 space-y-3"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search pages and tools"
+            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl bg-[#121815] border border-ink-700 shadow-2xl p-4 text-zinc-100 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
@@ -990,50 +1149,19 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowSearchModal(false)}
-                className="absolute right-3 top-3 text-zinc-300 hover:text-white text-xs px-1.5 py-0.5 rounded bg-ink-700 cursor-pointer"
+                className="absolute right-1.5 top-1/2 flex min-h-11 -translate-y-1/2 items-center text-zinc-300 hover:text-white text-xs px-2.5 rounded-lg bg-ink-700 cursor-pointer"
               >
                 ESC
               </button>
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-1 text-xs">
-              {[
-                { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
-                { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
-                { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
-                { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
-                { name: "Custom Fields", href: "/merchant/contacts/fields", icon: "📝", category: "CRM" },
-                { name: "Enquiry Form", href: "/merchant/contacts/enquiry", icon: "📋", category: "CRM" },
-                { name: "Deals Pipeline (Sales Kanban)", href: "/merchant/pipeline", icon: "📊", category: "Sales" },
-                { name: vl.isBn ? `${vl.servicePlural} ক্যাটালগ` : `${vl.servicePlural} & Catalog`, href: "/merchant/services", icon: "🛎️", category: "Catalog" },
-                { name: "Set up with Mitra", href: "/merchant/services/setup", icon: "🪄", category: "Catalog" },
-                { name: vl.isBn ? `${vl.bookingPlural} ও শিডিউল` : `${vl.bookingPlural} & Schedule`, href: "/merchant/bookings", icon: "📅", category: "Schedule" },
-                { name: "Inbox & Messages", href: "/merchant/inbox", icon: "💬", category: "Messages" },
-                { name: "Media Library & Uploads", href: "/merchant/media", icon: "🖼️", category: "Content" },
-                { name: "Courses & Academy", href: "/merchant/courses", icon: "🎓", category: "Education" },
-                { name: "Comments & Social Feed", href: "/merchant/comments", icon: "🗨️", category: "Community" },
-                { name: "Accounting & Ledger", href: "/merchant/accounting", icon: "📒", category: "Finance" },
-                { name: "Invoices & Receipts", href: "/merchant/invoices", icon: "🧾", category: "Finance" },
-                { name: "Content Studio (AI Copywriter)", href: "/merchant/content-studio", icon: "✍️", category: "Marketing" },
-                { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
-                { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
-                { name: "Billing & Plans", href: "/merchant/billing", icon: "💳", category: "Account" },
-                { name: vl.isBn ? `${vl.bookingHoursNav} ও সেটিংস` : `${vl.bookingHoursNav} & Settings`, href: "/merchant/booking-settings", icon: "⏰", category: "Settings" },
-                { name: "QR Codes Generator", href: "/merchant/qr", icon: "🏁", category: "Tools" },
-                { name: "Support Desk", href: "/merchant/support", icon: "🛟", category: "Help" },
-                { name: "Store Settings", href: "/merchant/settings", icon: "⚙️", category: "Settings" },
-              ]
-                .filter((item) =>
-                  (vl.showCourses || item.href !== "/merchant/courses") &&
-                  (item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    item.category.toLowerCase().includes(searchQuery.toLowerCase()))
-                )
-                .map((item) => (
+              {searchResults.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setShowSearchModal(false)}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
+                    className="flex min-h-11 items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-base">{item.icon}</span>
@@ -1042,6 +1170,19 @@ export function MerchantSidebar({
                     <span className="text-[10px] uppercase font-bold text-zinc-500">{item.category}</span>
                   </Link>
                 ))}
+              {coursesSearchBlocked ? (
+                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                  <p className="font-semibold text-zinc-100">Courses &amp; Academy</p>
+                  <p className="mt-1 text-zinc-400">
+                    Courses are enabled for coaching and education businesses. This workspace uses a different business type, so the module is hidden.
+                  </p>
+                </div>
+              ) : null}
+              {searchResults.length === 0 && !coursesSearchBlocked ? (
+                <p className="rounded-xl border border-dashed border-white/[0.12] p-4 text-center text-zinc-400">
+                  No results for “{searchQuery}”. Try “Bookings”, “Invoices” or “Mitra”.
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

@@ -1,23 +1,16 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
+import { cleanString, finiteAmount, isUuid, oneOf } from "@/lib/api-validation";
 
 async function getAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return { supabase, merchant: null };
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
-  return { supabase, merchant };
+  const access = await getMerchantApiAccess("pipeline");
+  return access;
 }
 
 export async function GET() {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getAuth();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
   const { data, error } = await supabase
     .from("pipeline_deals")
@@ -25,13 +18,14 @@ export async function GET() {
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Request could not be completed" }, { status: 500 });
   return NextResponse.json({ deals: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getAuth();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
   const body = await request.json().catch(() => ({}));
   if (!body.customer_name || !body.service_name) {
@@ -42,35 +36,37 @@ export async function POST(request: Request) {
     .from("pipeline_deals")
     .insert({
       merchant_id: merchant.id,
-      customer_name: String(body.customer_name).trim(),
-      customer_phone: String(body.customer_phone ?? "").trim(),
-      service_name: String(body.service_name).trim(),
-      value_bdt: Number(body.value_bdt ?? 0),
-      stage: body.stage || "stage-lead",
-      source_tag: String(body.source_tag || "Direct"),
+      customer_name: cleanString(body.customer_name, 160),
+      customer_phone: cleanString(body.customer_phone, 32),
+      service_name: cleanString(body.service_name, 200),
+      value_bdt: finiteAmount(body.value_bdt ?? 0) ?? 0,
+      stage: oneOf(body.stage, ["stage-lead", "stage-contacted", "stage-booked", "stage-won"] as const) ?? "stage-lead",
+      source_tag: cleanString(body.source_tag, 80) || "Direct",
     })
     .select("*")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Request could not be completed" }, { status: 500 });
   return NextResponse.json({ deal: data });
 }
 
 export async function PATCH(request: Request) {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getAuth();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
   const body = await request.json().catch(() => ({}));
-  if (!body.id || !body.stage) {
+  const stage = oneOf(body.stage, ["stage-lead", "stage-contacted", "stage-booked", "stage-won"] as const);
+  if (!isUuid(body.id) || !stage) {
     return NextResponse.json({ error: "Missing id or stage" }, { status: 400 });
   }
 
   const { error } = await supabase
     .from("pipeline_deals")
-    .update({ stage: body.stage })
+    .update({ stage })
     .eq("id", body.id)
     .eq("merchant_id", merchant.id);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Request could not be completed" }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

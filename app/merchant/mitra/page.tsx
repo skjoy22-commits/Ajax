@@ -3,7 +3,7 @@ import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "@/lib/i18n";
-import { listMerchantFaqs, getFaqStats, seedDefaultFaqs, upsertFaqRow, deleteFaqRow, pendingSuggestions } from "@/lib/nova-faq";
+import { listMerchantFaqs, getFaqStats, seedDefaultFaqs, upsertFaqRow, deleteFaqRow, pendingSuggestions, isAnswered } from "@/lib/nova-faq";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -93,7 +93,7 @@ export default async function MitraPage() {
                 <form key={`suggestion-${idx}`} action={saveFaq} className="inline-flex">
                   <input type="hidden" name="question" value={q} />
                   <input type="hidden" name="answer" value="" />
-                  <input type="hidden" name="enabled" value="true" />
+                  <input type="hidden" name="enabled" value="false" />
                   <button
                     type="submit"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300 hover:border-brass-500/50 hover:bg-brass-500/10 hover:text-brass-300 transition shadow-xs cursor-pointer"
@@ -134,18 +134,22 @@ export default async function MitraPage() {
                 <div className="flex items-center gap-2">
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                      faq.enabled
+                      isAnswered(faq)
                         ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
                         : "bg-white/[0.05] text-zinc-400 border border-white/[0.08]"
                     }`}
                   >
-                    {faq.enabled
+                    {isAnswered(faq)
                       ? isBn
                         ? "প্রম্পটে সক্রিয় ✓"
                         : "Active in AI Prompt"
-                      : isBn
-                      ? "নিষ্ক্রিয়"
-                      : "Disabled"}
+                      : faq.enabled
+                        ? isBn
+                          ? "উত্তর দিলে সক্রিয় হবে"
+                          : "Needs an answer"
+                        : isBn
+                          ? "নিষ্ক্রিয়"
+                          : "Disabled"}
                   </span>
                 </div>
               </div>

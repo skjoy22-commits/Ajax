@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // গার্ড: /merchant/** ও /onboarding লগইন-শর্তাধীন; /b/**, /login, /api/integration/** পাবলিক
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const response = NextResponse.next({ request });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,7 +26,8 @@ export async function middleware(request: NextRequest) {
 
   const guarded =
     request.nextUrl.pathname.startsWith("/merchant") ||
-    request.nextUrl.pathname.startsWith("/onboarding");
+    request.nextUrl.pathname.startsWith("/onboarding") ||
+    request.nextUrl.pathname.startsWith("/admin");
 
   if (guarded && !user) {
     const url = request.nextUrl.clone();
@@ -39,5 +40,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/merchant/:path*", "/onboarding"],
+  matcher: ["/merchant/:path*", "/onboarding", "/admin/:path*"],
 };

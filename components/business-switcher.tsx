@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { INDUSTRY_OPTIONS, getIndustryLabel, industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
   name: string;
   slug: string;
+  business_type?: string | null;
 }
 
 interface BusinessSwitcherProps {
@@ -15,6 +17,7 @@ interface BusinessSwitcherProps {
   merchants: MerchantSummary[];
   mitraName?: string;
   brandMark: string;
+  locale?: "bn" | "en";
   onSignOut?: () => Promise<void>;
 }
 
@@ -23,11 +26,14 @@ export function BusinessSwitcher({
   merchants,
   mitraName = "মিত্র (Mitra)",
   brandMark,
+  locale = "en",
   onSignOut,
 }: BusinessSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [addingBusiness, setAddingBusiness] = useState(false);
   const [newBizName, setNewBizName] = useState("");
+  const [newBizIndustry, setNewBizIndustry] = useState("");
+  const [newBizCustomIndustry, setNewBizCustomIndustry] = useState("");
   const [creatingBiz, setCreatingBiz] = useState(false);
   const [editingMitra, setEditingMitra] = useState(false);
   const [nameInput, setNameInput] = useState(mitraName);
@@ -35,6 +41,19 @@ export function BusinessSwitcher({
   const [savingMitra, setSavingMitra] = useState(false);
   const [currentLang, setCurrentLang] = useState<string>("en");
   const router = useRouter();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setAddingBusiness(false);
+        setEditingMitra(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // Load language from cookie on mount
   useEffect(() => {
@@ -52,13 +71,14 @@ export function BusinessSwitcher({
 
   const handleCreateBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newBizName.trim()) return;
+    const businessType = industrySelectionValue(newBizIndustry, newBizCustomIndustry);
+    if (!newBizName.trim() || !isValidIndustrySelection(businessType)) return;
     setCreatingBiz(true);
     try {
       const res = await fetch("/api/merchant/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newBizName.trim() }),
+        body: JSON.stringify({ name: newBizName.trim(), business_type: businessType, custom_industry: newBizCustomIndustry.trim() }),
       });
       const data = await res.json();
       if (res.ok && data.merchant?.id) {
@@ -100,9 +120,12 @@ export function BusinessSwitcher({
     <div className="relative">
       {/* Profile Bar (Bottom Left of Sidebar - exact Dakio Screenshot 1-9) */}
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/10 transition-colors text-left w-full cursor-pointer group"
+        className="flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/10 transition-colors text-left w-full cursor-pointer group"
         aria-label="Switch business or edit Mitra profile"
+        aria-expanded={open}
+        aria-haspopup="dialog"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-sm font-black text-ink-900 shrink-0 shadow-xs group-hover:scale-105 transition-transform">
           {brandMark}
@@ -121,7 +144,10 @@ export function BusinessSwitcher({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
             </svg>
           </div>
-          <span className="text-[11px] text-zinc-300 font-medium block truncate mt-0.5">
+          <span className="mt-0.5 block truncate text-[11px] font-semibold text-brass-300">
+            {getIndustryLabel(currentMerchant.business_type, locale)}
+          </span>
+          <span className="text-[11px] text-zinc-300 font-medium block truncate">
             AI: <span className="text-brass-400 font-bold">{currentMitra}</span>
           </span>
         </div>
@@ -138,7 +164,7 @@ export function BusinessSwitcher({
               setEditingMitra(false);
             }}
           />
-          <div className="absolute left-0 bottom-full mb-2 w-76 rounded-2xl bg-[#161D19] border border-ink-700/80 text-zinc-100 p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2">
+          <div role="dialog" aria-label="Switch business" className="absolute bottom-full left-0 z-50 mb-2 max-h-[min(32rem,calc(100dvh-6rem))] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-ink-700/80 bg-[#161D19] p-3 text-zinc-100 shadow-2xl animate-in fade-in slide-in-from-bottom-2">
             {/* Header: Stores Roster */}
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink-800">
               <span className="text-[11px] font-bold text-zinc-100/70 uppercase tracking-wider">
@@ -163,7 +189,7 @@ export function BusinessSwitcher({
                         window.location.reload();
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left transition-colors cursor-pointer ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left transition-colors cursor-pointer ${
                       isActive
                         ? "bg-brass-500/20 text-brass-300 font-bold border border-brass-500/30"
                         : "hover:bg-white/5 text-zinc-100/80"
@@ -171,6 +197,7 @@ export function BusinessSwitcher({
                   >
                     <div className="truncate">
                       <div className="truncate font-semibold">{m.name}</div>
+                      <div className="truncate text-[10px] font-semibold text-brass-300">{getIndustryLabel(m.business_type, locale)}</div>
                       <div className="text-[10px] text-zinc-100/50 font-mono">/{m.slug}</div>
                     </div>
                     {isActive && (
@@ -203,6 +230,27 @@ export function BusinessSwitcher({
                   maxLength={50}
                   autoFocus
                 />
+                <select
+                  value={newBizIndustry}
+                  onChange={(e) => setNewBizIndustry(e.target.value)}
+                  required
+                  aria-label={locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}
+                  className="min-h-11 w-full rounded-xl bg-ink-900 border border-ink-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-brass-500"
+                >
+                  <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
+                  {INDUSTRY_OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id}>{locale === "bn" ? `${option.name.bn} (${option.name.en})` : option.name.en}</option>
+                  ))}
+                  <option value="general_service">{locale === "bn" ? "অন্যান্য (নাম লিখুন)" : "Other (write name)"}</option>
+                </select>
+                <input
+                  type="text"
+                  value={newBizCustomIndustry}
+                  onChange={(e) => setNewBizCustomIndustry(e.target.value)}
+                  className="min-h-11 w-full rounded-xl bg-ink-900 border border-ink-700 px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-100/40 focus:outline-none focus:border-brass-500"
+                  placeholder={locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, actual industry name"}
+                  maxLength={72}
+                />
                 <div className="flex justify-end gap-1.5 pt-1">
                   <button
                     type="button"
@@ -213,7 +261,7 @@ export function BusinessSwitcher({
                   </button>
                   <button
                     type="submit"
-                    disabled={creatingBiz || !newBizName.trim()}
+                    disabled={creatingBiz || !newBizName.trim() || !isValidIndustrySelection(industrySelectionValue(newBizIndustry, newBizCustomIndustry))}
                     className="px-3 py-1 text-[11px] rounded-lg bg-brass-500 text-ink-900 font-bold hover:bg-brass-400 disabled:opacity-50"
                   >
                     {creatingBiz ? "Creating..." : "Create"}

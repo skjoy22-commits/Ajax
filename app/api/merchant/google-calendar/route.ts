@@ -1,58 +1,63 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
+import { cleanString } from "@/lib/api-validation";
+import { encryptSecret } from "@/lib/secret-crypto";
 
-async function getAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return { supabase, merchant: null };
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
-  return { supabase, merchant };
+async function getOwnerAccess() {
+  const access = await getMerchantApiAccess("settings");
+  return access?.role === "owner" ? access : null;
 }
 
 export async function GET() {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const { data } = await supabase
-    .from("google_calendar_connections")
-    .select("calendar_id, sync_enabled, updated_at, access_token")
-    .eq("merchant_id", merchant.id)
-    .maybeSingle();
-
-  return NextResponse.json({
-    calendar_id: data?.calendar_id ?? "primary",
-    sync_enabled: Boolean(data?.sync_enabled),
-    has_token: Boolean(data?.access_token),
-    updated_at: data?.updated_at ?? null,
+  const access = await getOwnerAccess();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
+  const { data, error } = await supabase.rpc("get_google_calendar_status", {
+    p_merchant_id: merchant.id,
   });
+  if (error) {
+    return NextResponse.json(
+      { error: "Secure calendar storage is not configured yet." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  const status = (data ?? {}) as Record<string, unknown>;
+  return NextResponse.json(
+    {
+      calendar_id: status.calendar_id ?? "primary",
+      sync_enabled: Boolean(status.sync_enabled),
+      has_token: Boolean(status.has_token),
+      updated_at: status.updated_at ?? null,
+    },
+    { headers: { "Cache-Control": "no-store, private" } }
+  );
 }
 
 export async function POST(request: Request) {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const body = await request.json().catch(() => ({}));
-  const payload: Record<string, unknown> = {
-    merchant_id: merchant.id,
-    calendar_id: String(body.calendar_id || "primary").trim() || "primary",
-    sync_enabled: Boolean(body.sync_enabled),
-    updated_at: new Date().toISOString(),
-  };
-
-  if (typeof body.access_token === "string" && body.access_token.trim()) {
-    payload.access_token = body.access_token.trim();
+  const access = await getOwnerAccess();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const accessToken = cleanString(body.access_token, 4096);
+  const encryptedToken = accessToken ? encryptSecret(accessToken) : null;
+  if (accessToken && !encryptedToken) {
+    return NextResponse.json(
+      { error: "Secret encryption is not configured yet." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
   }
-
-  const { error } = await supabase
-    .from("google_calendar_connections")
-    .upsert(payload, { onConflict: "merchant_id" });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  const { error } = await supabase.rpc("set_google_calendar_connection", {
+    p_merchant_id: merchant.id,
+    p_calendar_id: cleanString(body.calendar_id, 320) || "primary",
+    p_sync_enabled: Boolean(body.sync_enabled),
+    p_access_token: encryptedToken,
+    p_clear_token: Boolean(body.clear_token),
+  });
+  if (error) {
+    return NextResponse.json(
+      { error: "Secure calendar storage is not configured yet." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

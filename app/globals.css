@@ -280,3 +280,147 @@ body {
 .merchant-workspace table tbody tr:hover {
   background-color: rgba(255, 255, 255, 0.02) !important;
 }
+
+/* ============================================================
+   Mobile optimization layer (merchant + auth + public)
+   Scoped to small viewports / coarse pointers so desktop and
+   Admin layouts keep their existing density.
+   ============================================================ */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+/* Long emails / slugs / keys / URLs must wrap instead of pushing layout */
+:where(p, li, td, th, dd, dt) {
+  overflow-wrap: break-word;
+}
+:where(code, pre) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Dynamic viewport units: no jump/clip under mobile browser chrome */
+.h-screen {
+  height: 100dvh;
+}
+.min-h-screen {
+  min-height: 100dvh;
+}
+
+/* Safe-area helpers (notch / home indicator) */
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pl-safe { padding-left: env(safe-area-inset-left); }
+.pr-safe { padding-right: env(safe-area-inset-right); }
+
+@media (max-width: 767px) {
+  /* iOS Safari auto-zooms inputs under 16px; keep every field at 16px */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),
+  select {
+    min-height: 44px;
+  }
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
+    min-width: 0;
+    width: 100%;
+  }
+  textarea {
+    min-height: 44px;
+  }
+
+  /* Touch targets >= 44px */
+  button,
+  [role="button"],
+  input[type="submit"],
+  input[type="button"] {
+    min-height: 44px;
+  }
+  .merchant-workspace :where(nav, header, aside) a {
+    min-height: 44px;
+  }
+  .merchant-workspace :where(nav) a {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Readable micro-type floor on phones */
+  [class*="text-[9px]"],
+  [class*="text-[10px]"] {
+    font-size: 11px !important;
+    line-height: 1.45;
+  }
+  [class*="text-[11px]"] {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+
+  /* Flex/grid children may shrink instead of forcing page overflow */
+  .merchant-workspace :where(div, section, article, form, fieldset, li) {
+    min-width: 0;
+  }
+
+  /* Tables: controlled horizontal scroll inside their wrapper */
+  .merchant-workspace .overflow-x-auto,
+  .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .merchant-workspace table {
+    min-width: 34rem;
+  }
+
+  /* Modals / sheets: never taller than the visible (keyboard) viewport */
+  .fixed.inset-0 > :not(button) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* KPI / stat grids keep two columns but cells may shrink + wrap */
+  .merchant-workspace :where(.grid) > * {
+    min-width: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  [role="button"],
+  select {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

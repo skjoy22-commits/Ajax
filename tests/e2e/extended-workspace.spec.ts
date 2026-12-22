@@ -1,17 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { loginWithE2ECredentials } from "./helpers/auth";
 
-const DEMO_EMAIL = "skjoy22@gmail.com";
-const DEMO_PASSWORD = "ajax-demo-2026";
 
 test.describe("Extended Workspace Features: Dakio Parity with Ajax Brand Identity", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/login");
-    await page.fill("input[name='pw-email']", DEMO_EMAIL);
-    await page.fill("input[name='pw-password']", DEMO_PASSWORD);
-    await Promise.all([
-      page.waitForURL("**/merchant", { timeout: 30000 }),
-      page.click("button:has-text('Log in with password')"),
-    ]);
+    await loginWithE2ECredentials(page);
   });
 
   test("Left Sidebar contains all extended navigation links and 0 user-facing Nova references", async ({ page, isMobile }) => {

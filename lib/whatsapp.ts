@@ -56,8 +56,7 @@ export async function sendWhatsAppText(
   const phoneNumberId = options?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
 
   if (!token || !phoneNumberId) {
-    console.log(`[MOCK WHATSAPP] To: ${toPhone} | Body: "${body}"`);
-    return { ok: true };
+    return { ok: false, error: "WhatsApp is not configured" };
   }
 
   const res = await fetch(

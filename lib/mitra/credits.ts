@@ -106,41 +106,27 @@ export async function recordMitraUsage(
   }
 ): Promise<{ ok: boolean; balance: number; error?: string }> {
   const credits = Math.max(1, Math.round(input.credits));
-
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("credit_balance")
-    .eq("id", input.merchantId)
-    .maybeSingle();
-
-  const currentBalance = merchant?.credit_balance ?? 0;
-  if (currentBalance < credits) {
-    return { ok: false, balance: currentBalance, error: "Insufficient Mitra credits" };
+  if (!Number.isFinite(credits) || credits > 1000) {
+    return { ok: false, balance: 0, error: "Invalid credit amount" };
   }
 
-  const nextBalance = currentBalance - credits;
+  // Atomic in Postgres: balance check, deduction, and usage ledger insert
+  // happen in one transaction, so concurrent AI calls cannot double-spend.
+  const { data, error } = await supabase.rpc("spend_mitra_credits", {
+    p_merchant_id: input.merchantId,
+    p_feature: input.feature.slice(0, 80),
+    p_credits: credits,
+    p_model: (input.model ?? "unknown").slice(0, 120),
+    p_metadata: input.metadata ?? {},
+  });
 
-  const [{ error: insertErr }, { error: updateErr }] = await Promise.all([
-    supabase.from("mitra_usage").insert({
-      merchant_id: input.merchantId,
-      feature: input.feature,
-      credits,
-      model: input.model ?? "gemini-3.8-flash",
-      metadata: input.metadata ?? {},
-    }),
-    supabase
-      .from("merchants")
-      .update({ credit_balance: nextBalance })
-      .eq("id", input.merchantId),
-  ]);
-
-  if (insertErr || updateErr) {
-    return {
-      ok: false,
-      balance: currentBalance,
-      error: insertErr?.message ?? updateErr?.message ?? "Failed to record usage",
-    };
+  if (error) {
+    return { ok: false, balance: 0, error: "Credit service unavailable" };
   }
-
-  return { ok: true, balance: nextBalance };
+  const result = data as { ok?: boolean; balance?: number; error?: string } | null;
+  return {
+    ok: Boolean(result?.ok),
+    balance: Number(result?.balance ?? 0),
+    error: result?.error,
+  };
 }

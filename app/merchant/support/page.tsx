@@ -1,27 +1,19 @@
-import { createClient } from "@/lib/supabase/server";
-import { getActiveMerchant } from "@/lib/merchant-auth";
+import { requireMerchantAccess } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 async function getMerchant() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) redirect("/login");
-
-  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
-  if (!merchant) redirect("/onboarding");
-  return { supabase, merchant, user };
+  return requireMerchantAccess("home");
 }
 
 async function createTicket(formData: FormData) {
   "use server";
-  const subject = String(formData.get("subject") || "").trim();
-  const message = String(formData.get("message") || "").trim();
-  const category = String(formData.get("category") || "general").trim();
+  const subject = String(formData.get("subject") || "").trim().slice(0, 200);
+  const message = String(formData.get("message") || "").trim().slice(0, 5000);
+  const categoryRaw = String(formData.get("category") || "general").trim();
+  const category = ["general","billing","technical","account"].includes(categoryRaw) ? categoryRaw : "general";
   if (!subject || !message) return;
 
   const { supabase, merchant } = await getMerchant();
@@ -54,12 +46,17 @@ export default async function SupportPage({
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false });
 
-  if (filter !== "all") {
+  if (["open","resolved","closed"].includes(filter)) {
     query = query.eq("status", filter);
   }
 
   const { data: tickets } = await query;
   const rows = tickets ?? [];
+  const ticketMessages = new Map<string, Array<{ id: string; author_type: string; body: string; created_at: string }>>();
+  await Promise.all(rows.map(async (ticket) => {
+    const { data } = await supabase.rpc("get_support_ticket_messages", { p_ticket: ticket.id });
+    if (Array.isArray(data)) ticketMessages.set(ticket.id, data);
+  }));
 
   const locale = await getLocale();
   const dict = getDict(locale);
@@ -288,6 +285,14 @@ export default async function SupportPage({
               <p className="mt-1 whitespace-pre-line text-xs text-ink-800">
                 {ticket.message}
               </p>
+              {(ticketMessages.get(ticket.id) ?? []).map((message) => (
+                <div key={message.id} className="mt-3 rounded-xl border border-brass-500/25 bg-brass-500/[0.07] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brass-300">
+                    Ajax Support · {new Date(message.created_at).toLocaleString(il)}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-100">{message.body}</p>
+                </div>
+              ))}
             </div>
           ))
         )}

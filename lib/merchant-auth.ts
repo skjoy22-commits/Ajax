@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { canAccessModule, type MerchantModule, type StaffRole } from "@/lib/rbac";
+import { resolveIndustry } from "@/lib/vertical";
 
 export interface ActiveMerchantRow {
   id: string;
@@ -9,56 +10,91 @@ export interface ActiveMerchantRow {
   slug: string;
   business_type?: string | null;
   owner_email?: string | null;
-  integration_key?: string | null;
   mitra_paused?: boolean | null;
   advance_percent?: number | null;
   cancel_policy?: string | null;
   slot_minutes?: number | null;
   locale?: string | null;
+  metadata?: Record<string, unknown> | null;
+  industry_value?: string;
+  industry_selected?: boolean;
+  industry_source?: string;
   [key: string]: unknown;
 }
 
-/**
- * Resolves the store the owner/staff member is CURRENTLY working in.
- * Priority: ajax_active_merchant cookie (BusinessSwitcher) -> oldest store.
- * Covers owners AND invited staff. Returns null when the user has no store.
- */
-export async function getActiveMerchant(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  email: string
-): Promise<ActiveMerchantRow | null> {
-  const cookieStore = await cookies();
-  const activeId = cookieStore.get("ajax_active_merchant")?.value;
+const MERCHANT_COLUMNS =
+  "id, name, slug, owner_email, business_type, metadata, locale, mitra_paused, advance_percent, cancel_policy, slot_minutes, created_at, credit_balance, monthly_credit_cap";
 
-  const { data: ownedStores } = await supabase
-    .from("merchants")
-    .select("*")
-    .eq("owner_email", email)
-    .order("created_at", { ascending: true });
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-  if (ownedStores && ownedStores.length > 0) {
-    const list = ownedStores as ActiveMerchantRow[];
-    return list.find((s) => s.id === activeId) || list[0];
-  }
-
-  const { data: staffRows } = await supabase
-    .from("staff_members")
-    .select("created_at, role, merchants(*)")
-    .eq("email", email)
-    .eq("active", true)
-    .order("created_at", { ascending: true });
-
-  const staffStores = (staffRows ?? [])
-    .map((r: Record<string, unknown>) => (Array.isArray(r.merchants) ? r.merchants[0] : r.merchants))
-    .filter(Boolean) as ActiveMerchantRow[];
-
-  if (staffStores.length === 0) return null;
-  return staffStores.find((s) => s.id === activeId) || staffStores[0];
+interface Membership {
+  merchant: ActiveMerchantRow;
+  role: StaffRole;
 }
 
 /**
- * Resolves the active merchant for an owner or invited staff member and enforces module-level RBAC.
+ * All stores this identity may work in, with the role held in THAT store.
+ * A role in one business must never authorize another business.
  */
+async function getMemberships(supabase: Supabase, email: string): Promise<Membership[]> {
+  const [{ data: ownedStores }, { data: staffRows }] = await Promise.all([
+    supabase
+      .from("merchants")
+      .select(MERCHANT_COLUMNS)
+      .eq("owner_email", email)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("staff_members")
+      .select(`created_at, role, merchant_id, merchants(${MERCHANT_COLUMNS})`)
+      .eq("email", email)
+      .eq("active", true)
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const memberships: Membership[] = ((ownedStores ?? []) as ActiveMerchantRow[]).map(
+    (merchant) => ({ merchant, role: "owner" as StaffRole })
+  );
+
+  for (const row of staffRows ?? []) {
+    const raw = row as Record<string, unknown>;
+    const merchant = (
+      Array.isArray(raw.merchants) ? raw.merchants[0] : raw.merchants
+    ) as ActiveMerchantRow | undefined;
+    if (!merchant || memberships.some((m) => m.merchant.id === merchant.id)) continue;
+    const role = (["manager", "receptionist", "accountant"].includes(String(raw.role))
+      ? raw.role
+      : "receptionist") as StaffRole;
+    memberships.push({ merchant, role });
+  }
+  return memberships;
+}
+
+async function resolveMembership(
+  supabase: Supabase,
+  email: string
+): Promise<Membership | null> {
+  const cookieStore = await cookies();
+  const activeId = cookieStore.get("ajax_active_merchant")?.value;
+  const memberships = await getMemberships(supabase, email);
+  if (memberships.length === 0) return null;
+  // Cookie is only a selector among verified memberships, never authorization.
+  return memberships.find((m) => m.merchant.id === activeId) ?? memberships[0];
+}
+
+export async function getActiveMerchant(
+  supabase: Supabase,
+  email: string
+): Promise<ActiveMerchantRow | null> {
+  const membership = await resolveMembership(supabase, email);
+  if (!membership) return null;
+  const industry = resolveIndustry(membership.merchant.business_type, "en", { metadata: membership.merchant.metadata });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
+  return membership.merchant;
+}
+
+/** Page/server-action guard: redirects when unauthenticated or forbidden. */
 export async function requireMerchantAccess(mod: MerchantModule) {
   const supabase = await createClient();
   const {
@@ -67,41 +103,37 @@ export async function requireMerchantAccess(mod: MerchantModule) {
   if (!user?.email) redirect("/login");
 
   const email = user.email.toLowerCase();
-  const merchant = await getActiveMerchant(supabase, email);
+  const membership = await resolveMembership(supabase, email);
+  if (!membership) redirect("/onboarding");
+  const industry = resolveIndustry(membership.merchant.business_type, "en", {
+    metadata: membership.merchant.metadata,
+    authBusinessType: typeof user.user_metadata?.business_type === "string" ? user.user_metadata.business_type : null,
+  });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
+  if (!canAccessModule(membership.role, mod)) redirect("/merchant?err=forbidden");
 
-  if (merchant && merchant.owner_email === email) {
-    return { supabase, merchant, role: "owner" as StaffRole };
-  }
+  return { supabase, merchant: membership.merchant, role: membership.role, email };
+}
 
-  const { data: staffRow } = await supabase
-    .from("staff_members")
-    .select("role, merchants(id, name, slug, owner_email, integration_key, mitra_paused)")
-    .eq("email", email)
-    .eq("active", true)
-    .limit(1)
-    .maybeSingle();
+/** Route-handler guard: returns null instead of redirecting. */
+export async function getMerchantApiAccess(mod: MerchantModule) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return null;
 
-  const staffMerchant = Array.isArray(staffRow?.merchants)
-    ? staffRow.merchants[0]
-    : staffRow?.merchants;
-
-  if (!staffMerchant) redirect("/onboarding");
-
-  const role = (staffRow?.role as StaffRole) || "receptionist";
-  if (!canAccessModule(role, mod)) {
-    redirect("/merchant?err=forbidden");
-  }
-
-  return {
-    supabase,
-    merchant: staffMerchant as {
-      id: string;
-      name: string;
-      slug: string;
-      owner_email: string;
-      integration_key: string;
-      mitra_paused: boolean;
-    },
-    role,
-  };
+  const email = user.email.toLowerCase();
+  const membership = await resolveMembership(supabase, email);
+  if (!membership || !canAccessModule(membership.role, mod)) return null;
+  const industry = resolveIndustry(membership.merchant.business_type, "en", {
+    metadata: membership.merchant.metadata,
+    authBusinessType: typeof user.user_metadata?.business_type === "string" ? user.user_metadata.business_type : null,
+  });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
+  return { supabase, merchant: membership.merchant, role: membership.role, email };
 }
