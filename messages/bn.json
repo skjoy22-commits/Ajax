@@ -430,5 +430,12 @@
   "up.smsShort": "SMS",
   "up.channels": "চ্যানেল",
   "up.current": "বর্তমান",
-  "up.month": "মাস"
+  "up.month": "মাস",
+  "hero.trustPaymentsOff": "কোনো কার্ড লাগবে না · ২ মিনিটে লাইভ বুকিং লিংক · পেইড প্ল্যান শীঘ্রই আসছে",
+  "pricing.paymentsOffNote": "পেইড প্ল্যান এখন শুধু তথ্যের জন্য দেখানো হচ্ছে। পেমেন্ট ও আপগ্রেড এখন চালু নেই; আজই ফ্রিতে শুরু করুন।",
+  "pricing.comingSoon": "শীঘ্রই আসছে",
+  "up.bannerTitlePaymentsOff": "পেইড প্ল্যান শীঘ্রই আসছে",
+  "up.bannerSubPaymentsOff": "আপনার Free প্ল্যান সম্পূর্ণ চালু আছে। পেমেন্ট ও আপগ্রেড এখনো চালু হয়নি।",
+  "up.viewPlans": "প্ল্যানের তথ্য দেখুন",
+  "nav.planInfo": "প্ল্যানের তথ্য (শীঘ্রই আসছে)"
 }
