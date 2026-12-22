@@ -51,15 +51,15 @@ export default async function EnquiryPage({
     locale === "bn" ? row.name_bn || row.name : row.name_en || row.name;
 
   return (
-    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
+    <div className="min-h-dvh bg-[#080C0B] text-zinc-100 flex flex-col selection:bg-brass-500/30 selection:text-brass-300">
       <AnalyticsScripts
         metaPixelId={addons?.meta_pixel_id}
         gtmId={addons?.gtm_id}
       />
 
       {/* Top Header */}
-      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 py-3">
-        <div className="max-w-xl mx-auto flex items-center justify-between">
+      <header className="border-b border-white/[0.08] bg-[#0E1412]/80 backdrop-blur-md sticky top-0 z-30 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-400 to-brass-600 text-sm font-black text-ink-950 shadow-md shadow-brass-500/20">
               {brandInitial}

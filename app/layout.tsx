@@ -34,6 +34,11 @@ export const viewport: Viewport = {
   themeColor: "#0b1f1a",
   width: "device-width",
   initialScale: 1,
+  // Draw under notch/home-indicator; components pad with safe-area insets.
+  // Zoom stays enabled (no maximumScale) for accessibility.
+  viewportFit: "cover",
+  // Keyboard resizes layout viewport so fixed sheets/forms stay visible.
+  interactiveWidget: "resizes-content",
 };
 
 // ভাষা-প্রিফারেন্স cookie থেকে আসে — route blocking দরকার (Next 16 cache components)

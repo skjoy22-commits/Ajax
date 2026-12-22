@@ -93,7 +93,7 @@ export default function CallbackClient({
   }, [failBrowserUrl, failExpiredUrl, failGenericUrl, isRecovery, next]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100">
+    <main className="flex min-h-dvh items-center justify-center bg-[#080C0B] px-4 text-zinc-100">
       <p className="text-sm text-zinc-300">{loadingText}</p>
     </main>
   );

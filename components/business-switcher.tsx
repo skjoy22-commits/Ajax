@@ -40,6 +40,19 @@ export function BusinessSwitcher({
   const [currentLang, setCurrentLang] = useState<string>("en");
   const router = useRouter();
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setAddingBusiness(false);
+        setEditingMitra(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   // Load language from cookie on mount
   useEffect(() => {
     const match = document.cookie.match(/ajax-locale=([^;]+)/);
@@ -104,9 +117,12 @@ export function BusinessSwitcher({
     <div className="relative">
       {/* Profile Bar (Bottom Left of Sidebar - exact Dakio Screenshot 1-9) */}
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/10 transition-colors text-left w-full cursor-pointer group"
+        className="flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/10 transition-colors text-left w-full cursor-pointer group"
         aria-label="Switch business or edit Mitra profile"
+        aria-expanded={open}
+        aria-haspopup="dialog"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-sm font-black text-ink-900 shrink-0 shadow-xs group-hover:scale-105 transition-transform">
           {brandMark}
@@ -145,7 +161,7 @@ export function BusinessSwitcher({
               setEditingMitra(false);
             }}
           />
-          <div className="absolute left-0 bottom-full mb-2 w-76 rounded-2xl bg-[#161D19] border border-ink-700/80 text-zinc-100 p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2">
+          <div role="dialog" aria-label="Switch business" className="absolute bottom-full left-0 z-50 mb-2 max-h-[min(32rem,calc(100dvh-6rem))] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-ink-700/80 bg-[#161D19] p-3 text-zinc-100 shadow-2xl animate-in fade-in slide-in-from-bottom-2">
             {/* Header: Stores Roster */}
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink-800">
               <span className="text-[11px] font-bold text-zinc-100/70 uppercase tracking-wider">
@@ -170,7 +186,7 @@ export function BusinessSwitcher({
                         window.location.reload();
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-left transition-colors cursor-pointer ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left transition-colors cursor-pointer ${
                       isActive
                         ? "bg-brass-500/20 text-brass-300 font-bold border border-brass-500/30"
                         : "hover:bg-white/5 text-zinc-100/80"

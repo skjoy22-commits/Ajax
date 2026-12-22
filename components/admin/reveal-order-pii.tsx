@@ -29,12 +29,12 @@ export function RevealOrderPii({ orderId }: { orderId: string }) {
       {result ? (
         <dl className="mt-3 space-y-2 text-sm">
           {[["Owner email", result.owner_email], ["Sender", result.sender_msisdn], ["TrxID", result.trx_id]].map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd className="break-all font-mono text-zinc-100">{value || "—"}</dd></div>
+            <div key={label} className="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt className="text-zinc-500">{label}</dt><dd className="min-w-0 break-all text-right font-mono text-zinc-100">{value || "—"}</dd></div>
           ))}
         </dl>
       ) : (
         <div className="mt-3 space-y-3">
-          <input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Reveal-এর কারণ লিখুন" className="min-h-11 w-full rounded-xl border border-white/[0.09] bg-[#090c0b] px-3 py-2 text-sm text-white outline-none focus:border-brass-500/60" aria-label="PII reveal reason" />
+          <input value={reason} onChange={(event) => setReason(event.target.value)} autoComplete="off" placeholder="Reveal-এর কারণ লিখুন" className="min-h-11 w-full rounded-xl border border-white/[0.09] bg-[#090c0b] px-3 py-2 text-sm text-white outline-none focus:border-brass-500/60" aria-label="PII reveal reason" />
           <button type="button" disabled={busy || reason.trim().length < 3} onClick={reveal} className="min-h-11 w-full rounded-xl border border-brass-500/35 bg-brass-500/10 px-4 py-2 text-sm font-bold text-brass-200 disabled:opacity-45">
             {busy ? "Revealing…" : "Reveal with audit"}
           </button>

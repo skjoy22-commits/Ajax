@@ -20,7 +20,7 @@ export default async function UsagePage() {
           <div className="border-b border-white/[0.07] p-5"><h2 className="font-bold text-white">Top merchants by AI usage</h2></div>
           {snapshot.usage.top_merchants.length === 0 ? <div className="p-5"><EmptyState title="Usage data নেই" detail="AI usage হলে top merchant এখানে দেখা যাবে।" /></div> : (
             <div className="overflow-x-auto"><table className={tableClass}><thead><tr><th className={thClass}>Merchant</th><th className={thClass}>AI credits 30d</th><th className={thClass}>SMS records 30d</th></tr></thead>
-            <tbody className="divide-y divide-white/[0.06]">{snapshot.usage.top_merchants.map((row) => <tr key={row.merchant_id}><td className={tdClass}><Link href={`/admin/merchants/${row.merchant_id}`} className="font-semibold text-white hover:text-brass-300">{row.merchant_name}</Link></td><td className={`${tdClass} nums`}>{row.ai_credits.toLocaleString()}</td><td className={`${tdClass} nums`}>{row.sms_count}</td></tr>)}</tbody></table></div>
+            <tbody className="divide-y divide-white/[0.06]">{snapshot.usage.top_merchants.map((row) => <tr key={row.merchant_id}><td data-label="Merchant" className={tdClass}><Link href={`/admin/merchants/${row.merchant_id}`} className="font-semibold text-white hover:text-brass-300">{row.merchant_name}</Link></td><td data-label="AI credits 30d" className={`${tdClass} nums`}>{row.ai_credits.toLocaleString()}</td><td data-label="SMS records 30d" className={`${tdClass} nums`}>{row.sms_count}</td></tr>)}</tbody></table></div>
           )}
         </Card>
         <Card className="h-fit p-5">

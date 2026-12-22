@@ -45,13 +45,13 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Pr
             <tbody className="divide-y divide-white/[0.06]">{merchants.map((merchant) => {
               const flags = merchantRiskFlags(merchant);
               return <tr key={merchant.id} className="hover:bg-white/[0.02]">
-                <td className={tdClass}><Link href={`/admin/merchants/${merchant.id}`} className="font-semibold text-white hover:text-brass-300">{merchant.name}</Link><span className="block text-xs text-zinc-500">{merchant.business_type} · /{merchant.slug} · {maskEmail(merchant.owner_email)}</span>{merchant.tags.length ? <span className="mt-1 block text-xs text-brass-300">{merchant.tags.join(", ")}</span> : null}</td>
-                <td className={tdClass}><StatusPill value={merchant.plan_id} />{merchant.admin_status === "suspended" ? <span className="ml-2"><StatusPill value="suspended" /></span> : null}</td>
-                <td className={tdClass}>{activationStage(merchant).label}</td>
-                <td className={`${tdClass} nums`}>{merchant.bookings_30d}</td>
-                <td className={`${tdClass} nums`}>{merchant.credit_balance.toLocaleString()} / {merchant.monthly_credit_cap.toLocaleString()}</td>
-                <td className={`${tdClass} max-w-64 whitespace-normal text-xs leading-5`}>{flags.slice(0, 2).join(" · ") || "—"}</td>
-                <td className={tdClass}>{formatDateTime(merchant.created_at)}</td>
+                <td data-label="Business" className={tdClass}><Link href={`/admin/merchants/${merchant.id}`} className="font-semibold text-white hover:text-brass-300">{merchant.name}</Link><span className="block text-xs text-zinc-500">{merchant.business_type} · /{merchant.slug} · {maskEmail(merchant.owner_email)}</span>{merchant.tags.length ? <span className="mt-1 block text-xs text-brass-300">{merchant.tags.join(", ")}</span> : null}</td>
+                <td data-label="Plan" className={tdClass}><StatusPill value={merchant.plan_id} />{merchant.admin_status === "suspended" ? <span className="ml-2"><StatusPill value="suspended" /></span> : null}</td>
+                <td data-label="Activation" className={tdClass}>{activationStage(merchant).label}</td>
+                <td data-label="Bookings 30d" className={`${tdClass} nums`}>{merchant.bookings_30d}</td>
+                <td data-label="Credits" className={`${tdClass} nums`}>{merchant.credit_balance.toLocaleString()} / {merchant.monthly_credit_cap.toLocaleString()}</td>
+                <td data-label="Risk" className={`${tdClass} max-w-64 whitespace-normal text-xs leading-5`}>{flags.slice(0, 2).join(" · ") || "—"}</td>
+                <td data-label="Joined" className={tdClass}>{formatDateTime(merchant.created_at)}</td>
               </tr>;
             })}</tbody>
           </table></div>

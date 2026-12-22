@@ -162,7 +162,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 </div>
               ))}
             </div>
-            <Link href="/admin/settings" className="ax-link" style={{ display: "inline-block", marginTop: 12 }}>Settings-এ বিস্তারিত দেখুন →</Link>
+            <Link href="/admin/settings" className="ax-link" style={{ marginTop: 4 }}>Settings-এ বিস্তারিত দেখুন →</Link>
           </section>
 
           <section className="ax-card" aria-label="System health">
@@ -177,7 +177,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 </div>
               ))}
             </div>
-            <Link href="/admin/health" className="ax-link" style={{ display: "inline-block", marginTop: 12 }}>System Health খুলুন →</Link>
+            <Link href="/admin/health" className="ax-link" style={{ marginTop: 4 }}>System Health খুলুন →</Link>
           </section>
         </div>
       </div>
@@ -221,7 +221,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               </div>
             ))}
           </div>
-          <Link href="/admin/activation" className="ax-link" style={{ display: "inline-block", marginTop: 16 }}>Activation বিস্তারিত →</Link>
+          <Link href="/admin/activation" className="ax-link" style={{ marginTop: 8 }}>Activation বিস্তারিত →</Link>
         </section>
 
         <section className="ax-card" aria-label="Plan distribution">
@@ -239,7 +239,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               </div>
             ))}
           </div>
-          <Link href="/admin/plans" className="ax-link" style={{ display: "inline-block", marginTop: 16 }}>Plans ও entitlement →</Link>
+          <Link href="/admin/plans" className="ax-link" style={{ marginTop: 8 }}>Plans ও entitlement →</Link>
         </section>
       </div>
     </>

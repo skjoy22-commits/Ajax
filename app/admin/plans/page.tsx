@@ -40,7 +40,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <div className="overflow-x-auto"><table className={tableClass}><thead><tr><th className={thClass}>Entitlement</th>{snapshot.plans.map((plan) => <th key={plan.id} className={`${thClass} capitalize`}>{plan.id}</th>)}</tr></thead>
         <tbody className="divide-y divide-white/[0.06]">
           {[["Price", snapshot.plans.map((plan) => formatBdt(plan.price_bdt))], ["AI credits", snapshot.plans.map((plan) => plan.credits.toLocaleString())], ["SMS", snapshot.plans.map((plan) => plan.sms.toLocaleString())], ["Channels", snapshot.plans.map((plan) => String(plan.max_channels))]].map(([label, values]) => (
-            <tr key={String(label)}><td className={`${tdClass} font-semibold text-white`}>{label}</td>{(values as string[]).map((value, index) => <td key={index} className={`${tdClass} nums`}>{value}</td>)}</tr>
+            <tr key={String(label)}><td data-label="Entitlement" className={`${tdClass} font-semibold text-white`}>{label}</td>{(values as string[]).map((value, index) => <td key={index} className={`${tdClass} nums`}>{value}</td>)}</tr>
           ))}
         </tbody></table></div>
       </Card>

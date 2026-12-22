@@ -68,8 +68,8 @@ export default async function AuthCallbackPage({
 
   if (sp.token_hash) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100">
-        <div className="w-full max-w-sm rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-7 shadow-2xl">
+      <main className="flex min-h-dvh items-center justify-center bg-[#080C0B] px-4 py-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-zinc-100">
+        <div className="w-full max-w-sm rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-5 shadow-2xl sm:p-7">
           <h1 className="text-lg font-bold tracking-tight text-white">
             {isRecovery
               ? bn

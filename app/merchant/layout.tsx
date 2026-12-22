@@ -98,7 +98,7 @@ export default async function MerchantLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#080C0B] text-zinc-100 flex selection:bg-brass-500/30 selection:text-brass-300 merchant-workspace">
+    <div className="min-h-dvh bg-[#080C0B] text-zinc-100 flex flex-col md:flex-row selection:bg-brass-500/30 selection:text-brass-300 merchant-workspace">
       {/* Left Sidebar */}
       <MerchantSidebar
         currentMerchant={merchant}
@@ -116,13 +116,13 @@ export default async function MerchantLayout({
       />
 
       {/* Main Content Area offset by sidebar */}
-      <div className="flex-1 flex flex-col md:pl-64 min-w-0 transition-all bg-[#080C0B]">
+      <div className="flex-1 flex flex-col md:pl-64 min-w-0 w-full transition-all bg-[#080C0B]">
         {/* Top Header Breadcrumb / Store Bar */}
         <header className="hidden md:flex sticky top-0 z-30 h-14 items-center justify-between border-b border-white/[0.08] bg-[#080C0B]/85 px-6 backdrop-blur-xl">
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{t(dict, "dash.store")}</span>
-            <span className="text-sm font-bold text-white tracking-tight">{merchant.name}</span>
-            <span className="inline-flex max-w-56 items-center truncate rounded-full border border-brass-500/30 bg-brass-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-brass-300" title={getIndustryLabel(merchant.business_type, locale)}>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-zinc-500">{t(dict, "dash.store")}</span>
+            <span className="max-w-48 truncate text-sm font-bold text-white tracking-tight lg:max-w-72" title={merchant.name}>{merchant.name}</span>
+            <span className="inline-flex max-w-40 shrink truncate items-center rounded-full border border-brass-500/30 bg-brass-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-brass-300 lg:max-w-56" title={getIndustryLabel(merchant.business_type, locale)}>
               {getIndustryLabel(merchant.business_type, locale)}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
@@ -135,7 +135,7 @@ export default async function MerchantLayout({
               href={`/b/${merchant.slug}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] hover:border-brass-500/40 transition-all shadow-xs"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] hover:border-brass-500/40 transition-all shadow-xs"
             >
               <span>{verticalLabels.viewBookingLink}</span>
             </a>
@@ -143,7 +143,7 @@ export default async function MerchantLayout({
         </header>
 
         {/* Content Body */}
-        <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-28 md:p-8 md:pb-28">
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(7rem+env(safe-area-inset-bottom))] md:p-8 md:pb-28">
           {children}
         </main>
       </div>

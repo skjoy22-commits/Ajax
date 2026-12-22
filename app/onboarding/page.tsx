@@ -108,8 +108,8 @@ export default async function OnboardingPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-7 shadow-2xl backdrop-blur-2xl">
+    <main className="flex min-h-dvh items-center justify-center bg-[#080C0B] px-4 py-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl">
         <div className="mb-6 flex items-center justify-between border-b border-white/[0.08] pb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-lg font-black text-ink-950 shadow-sm shadow-brass-500/20">

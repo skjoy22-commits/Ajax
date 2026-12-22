@@ -10,10 +10,10 @@ export default async function Home() {
   const paymentsEnabled = arePaymentsEnabled();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#080C0B] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300 antialiased">
+    <div className="flex min-h-dvh flex-col bg-[#080C0B] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300 antialiased">
       {/* Top Navigation Bar — Obsidian Glass Header */}
       <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#080C0B]/85 backdrop-blur-xl shadow-lg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-500 text-lg font-black text-ink-950 shadow-sm shadow-brass-500/20">
               এ
@@ -22,12 +22,12 @@ export default async function Home() {
               <span className="text-xl font-black tracking-tight text-white">
                 {t(d, "brand.name")}
               </span>
-              <span className="text-[10px] font-bold text-brass-400 uppercase tracking-widest">
+              <span className="hidden text-[10px] font-bold text-brass-400 uppercase tracking-widest min-[430px]:inline">
                 PRO
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <LanguageSwitcher />
             <a
               href="/login"
@@ -37,7 +37,7 @@ export default async function Home() {
             </a>
             <a
               href="/login?mode=signup"
-              className="inline-flex min-h-10 cursor-pointer items-center rounded-xl metallic-brass-btn px-4 py-2 text-xs sm:text-sm font-bold text-ink-950 shadow-md transition hover:scale-[1.02]"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl metallic-brass-btn px-3 py-2 sm:px-4 text-xs sm:text-sm font-bold text-ink-950 shadow-md transition hover:scale-[1.02]"
             >
               {t(d, "nav.start")}
             </a>

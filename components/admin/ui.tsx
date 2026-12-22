@@ -5,7 +5,7 @@ export function PageHeader({ eyebrow, title, description, action }: {
 }) {
   return (
     <div className="ax-page-head">
-      <div>
+      <div className="ax-page-head-main">
         <p className="ax-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         <p className="ax-principle">{description}</p>
@@ -69,7 +69,7 @@ export function Notice({ searchParams }: { searchParams: { success?: string; err
   const raw = searchParams.success || searchParams.error;
   const message = raw ? (NOTICE_MESSAGES.has(raw) ? raw : searchParams.error ? "Action সম্পন্ন হয়নি।" : "Action সম্পন্ন হয়েছে।") : null;
   if (!message) return null;
-  return <div role="status" className={`ax-banner ${searchParams.error ? "is-red" : "is-green"}`}>{message}</div>;
+  return <div role={searchParams.error ? "alert" : "status"} className={`ax-banner ${searchParams.error ? "is-red" : "is-green"}`}>{message}</div>;
 }
 
 export function SetupRequired({ message }: { message: string }) {

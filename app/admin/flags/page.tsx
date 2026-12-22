@@ -23,7 +23,7 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
               {flag.enforcement_status === "server_enforced" ? "Server-enforced" : "Not wired yet — database value only, product behaviour এখনো বদলায় না।"}
             </p>
             <p className="mt-3 text-xs text-zinc-500">Updated {formatDateTime(flag.updated_at)} · {maskEmail(flag.updated_by)}</p>
-            <form action={updateFeatureFlag} className="mt-5 flex flex-wrap items-end gap-3 border-t border-white/[0.07] pt-5">
+            <form action={updateFeatureFlag} className="ax-flag-form mt-5 flex flex-wrap items-end gap-3 border-t border-white/[0.07] pt-5">
               <input type="hidden" name="key" value={flag.key} /><input type="hidden" name="return_to" value="/admin/flags" />
               <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-300"><input type="checkbox" name="enabled" value="1" defaultChecked={flag.enabled} className="h-5 w-5 accent-[#c9a227]" /> Enabled</label>
               <label className="text-xs font-semibold text-zinc-400">Rollout %<input name="rollout" type="number" min="0" max="100" defaultValue={flag.rollout_percent} className={`${inputClass} mt-1 w-28`} /></label>

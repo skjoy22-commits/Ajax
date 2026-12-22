@@ -159,7 +159,7 @@ export default async function MerchantHome() {
               {merchant.mitra_paused ? t(dict, "dash.mitraPaused") : t(dict, "dash.mitraActive")}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="text-2xl font-black tracking-tight text-white">{merchant.name}</h1>
+              <h1 className="break-words text-xl font-black tracking-tight text-white sm:text-2xl">{merchant.name}</h1>
               <span className="inline-flex max-w-full items-center truncate rounded-full border border-brass-500/35 bg-brass-500/12 px-3 py-1 text-[11px] font-bold text-brass-200">
                 {getIndustryLabel(merchant.business_type, locale)}
               </span>
@@ -367,7 +367,7 @@ export default async function MerchantHome() {
               {t(dict, "common.today")}
             </span>
           </div>
-          <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
+          <p className="nums mt-3 break-words text-2xl font-extrabold sm:text-3xl text-white tracking-tight">
             {(todayBookings ?? []).length}
           </p>
           <Link
@@ -388,7 +388,7 @@ export default async function MerchantHome() {
               {t(dict, "common.confirmed")}
             </span>
           </div>
-          <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
+          <p className="nums mt-3 break-words text-2xl font-extrabold sm:text-3xl text-white tracking-tight">
             ৳{totalAdvanceDue.toLocaleString(il)}
           </p>
           <span className="mt-3 block text-xs text-zinc-400">{t(dict, "dash.dueFromConfirmed")}</span>
@@ -403,7 +403,7 @@ export default async function MerchantHome() {
               Mitra AI
             </span>
           </div>
-          <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
+          <p className="nums mt-3 break-words text-2xl font-extrabold sm:text-3xl text-white tracking-tight">
             {waitingDecisions ?? 0}
           </p>
           <Link
@@ -424,7 +424,7 @@ export default async function MerchantHome() {
               {t(dict, "nav.inbox")}
             </span>
           </div>
-          <p className="nums mt-3 text-3xl font-extrabold text-white tracking-tight">
+          <p className="nums mt-3 break-words text-2xl font-extrabold sm:text-3xl text-white tracking-tight">
             {newEnquiries ?? 0}
           </p>
           <Link

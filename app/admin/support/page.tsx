@@ -56,7 +56,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
               </div>
               <label className="block text-sm font-semibold text-zinc-200">Reply to merchant<textarea name="reply" rows={4} maxLength={5000} placeholder="স্পষ্ট, সহায়ক উত্তর লিখুন" className={`${inputClass} mt-2`} /></label>
               <label className="block text-sm font-semibold text-amber-200">Internal note<textarea name="internal_note" rows={3} maxLength={5000} placeholder="শুধু admin team দেখবে" className={`${inputClass} mt-2 border-amber-400/20`} /></label>
-              <button disabled={!canManage} className={`${buttonClass} w-full`}>Save support update</button>
+              <button disabled={!canManage} className={`${buttonClass} ax-sticky-action w-full`}>Save support update</button>
               {!canManage ? <p className="text-xs text-zinc-500">আপনার role-এ support manage permission নেই।</p> : null}
             </form>
           </Card>

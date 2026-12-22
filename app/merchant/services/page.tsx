@@ -120,7 +120,7 @@ export default async function ServicesPage() {
                 className="min-h-10 mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#080C0B] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-brass-500"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="price_mode" className="text-xs font-semibold text-zinc-300 block">
                   {t(dict, "svc.priceMode")}
@@ -151,7 +151,7 @@ export default async function ServicesPage() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="price_min" className="text-xs font-semibold text-zinc-300 block">
                   {t(dict, "svc.priceLabel")}

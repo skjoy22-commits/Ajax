@@ -37,7 +37,7 @@ export function PasswordInput({
       <input
         {...props}
         type={visible ? "text" : "password"}
-        className={`${className} pr-11`}
+        className={`${className} min-h-11 pr-11`}
       />
       <button
         type="button"
@@ -46,7 +46,7 @@ export function PasswordInput({
         aria-pressed={visible}
         title={toggleLabel}
         tabIndex={0}
-        className={`absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-500 ${
+        className={`absolute inset-y-0 right-0 flex min-h-11 w-11 cursor-pointer items-center justify-center rounded-r-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-500 ${
           tone === "dark"
             ? "text-zinc-400 hover:text-brass-300"
             : "text-ink-500 hover:text-ink-900"

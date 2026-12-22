@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusinessSwitcher } from "./business-switcher";
@@ -88,6 +88,45 @@ export function MerchantSidebar({
     Array<{ id: string; title: string; desc: string; time: string; unread: boolean }>
   >([]);
   const [showMore, setShowMore] = useState(true);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Mobile drawer: lock body scroll, move focus in, Escape closes and
+  // returns focus to the menu button. Desktop sidebar is unaffected.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
+
+  // Collapsed icon-rail is a desktop-only state; phones get full labels.
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const apply = () => {
+      if (mq.matches) setCollapsed(false);
+    };
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Route change always closes the drawer (covers links without onClick).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+  }
 
   // Keyboard shortcut listener for Ctrl+K or Cmd+K
   useEffect(() => {
@@ -182,12 +221,16 @@ export function MerchantSidebar({
   return (
     <>
       {/* Mobile Header Bar */}
-      <div className="md:hidden flex items-center justify-between bg-[#121815] border-b border-ink-800 px-3.5 py-2.5 sticky top-0 z-40 text-zinc-100 shadow-sm">
+      <div className="md:hidden flex w-full items-center justify-between gap-2 bg-[#121815] border-b border-ink-800 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sticky top-0 z-40 text-zinc-100 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
+            ref={menuButtonRef}
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-1.5 rounded-lg hover:bg-white/10"
-            aria-label="Toggle menu"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="merchant-sidebar"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -198,8 +241,8 @@ export function MerchantSidebar({
               {brandMark}
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block max-w-32 truncate text-sm text-zinc-100 font-bold">{currentMerchant.name}</span>
-              <span className="block max-w-32 truncate text-[10px] font-semibold text-brass-300">{getIndustryLabel(currentMerchant.business_type, locale)}</span>
+              <span className="block max-w-[4.25rem] truncate text-sm min-[360px]:max-w-28 text-zinc-100 font-bold min-[430px]:max-w-44" title={currentMerchant.name}>{currentMerchant.name}</span>
+              <span className="block max-w-[4.25rem] truncate text-[11px] min-[360px]:max-w-28 font-semibold text-brass-300 min-[430px]:max-w-44" title={getIndustryLabel(currentMerchant.business_type, locale)}>{getIndustryLabel(currentMerchant.business_type, locale)}</span>
             </span>
           </div>
         </div>
@@ -207,7 +250,7 @@ export function MerchantSidebar({
           {isPlatformAdmin && (
             <Link
               href="/admin"
-              className="rounded-lg border border-brass-500/40 bg-brass-500/15 px-2.5 py-1.5 text-xs font-bold text-brass-300"
+              className="inline-flex min-h-11 items-center rounded-lg border border-brass-500/40 bg-brass-500/15 px-2.5 py-1.5 text-xs font-bold text-brass-300"
             >
               Admin
             </Link>
@@ -215,7 +258,7 @@ export function MerchantSidebar({
           <Link
             href={`/b/${currentMerchant.slug}`}
             target="_blank"
-            className="text-xs bg-ink-800/90 border border-ink-700/80 px-2.5 py-1.5 rounded-lg text-brass-400 font-semibold hover:bg-ink-700"
+            className="inline-flex min-h-11 items-center whitespace-nowrap text-xs bg-ink-800/90 border border-ink-700/80 px-2.5 py-1.5 rounded-lg text-brass-400 font-semibold hover:bg-ink-700"
           >
             {L("dash.storeLink", "Store ↗")}
           </Link>
@@ -224,16 +267,23 @@ export function MerchantSidebar({
 
       {/* Mobile Backdrop */}
       {mobileOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Close menu"
           className="fixed inset-0 z-40 bg-black/60 md:hidden backdrop-blur-xs"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setMobileOpen(false);
+            menuButtonRef.current?.focus();
+          }}
         />
       )}
 
       {/* Left Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-[#121815] border-r border-ink-800/90 text-zinc-100 transition-all duration-200 select-none ${collapsed ? "w-20" : "w-64"
-          } ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        id="merchant-sidebar"
+        aria-label="Merchant navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-3rem))] flex-col bg-[#121815] border-r border-ink-800/90 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-zinc-100 transition-all duration-200 select-none ${collapsed ? "md:w-20" : "md:w-64"
+          } ${mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full md:visible md:translate-x-0"
           }`}
       >
         {/* Top Branding & Expand/Collapse Toggle */}
@@ -250,8 +300,24 @@ export function MerchantSidebar({
             )}
           </div>
           <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              menuButtonRef.current?.focus();
+            }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-200 hover:bg-white/10 md:hidden"
+            aria-label="Close menu"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className="hidden md:flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors"
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             <svg
@@ -272,10 +338,10 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowSearchModal(true)}
-                className="relative flex-1 flex items-center justify-between rounded-xl bg-white/[0.05] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-zinc-300 hover:border-brass-400 hover:text-white transition-all cursor-pointer text-left"
+                className="relative flex min-h-11 flex-1 items-center justify-between rounded-xl bg-white/[0.05] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-zinc-300 hover:border-brass-400 hover:text-white transition-all cursor-pointer text-left"
               >
                 <svg
-                  className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5"
+                  className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -291,7 +357,9 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 rounded-xl bg-ink-800/80 border border-ink-700/60 text-zinc-200 hover:text-white font-medium hover:bg-ink-700/80 transition-colors cursor-pointer"
+                aria-expanded={showNotifications}
+                aria-label="Notifications"
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-800/80 border border-ink-700/60 text-zinc-200 hover:text-white font-medium hover:bg-ink-700/80 transition-colors cursor-pointer"
                 title="Notifications"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -313,7 +381,7 @@ export function MerchantSidebar({
                     onClick={() =>
                       setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                     }
-                    className="text-[10px] text-brass-400 hover:underline cursor-pointer font-semibold"
+                    className="inline-flex min-h-11 items-center text-[11px] text-brass-400 hover:underline cursor-pointer font-semibold"
                   >
                     {L("common.markAllRead", "Mark all read")}
                   </button>
@@ -1040,11 +1108,14 @@ export function MerchantSidebar({
       {/* Quick Command Palette / Search Dialog */}
       {showSearchModal && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-4 sm:pt-20"
           onClick={() => setShowSearchModal(false)}
         >
           <div
-            className="w-full max-w-xl rounded-2xl bg-[#121815] border border-ink-700 shadow-2xl p-4 text-zinc-100 space-y-3"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search pages and tools"
+            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl bg-[#121815] border border-ink-700 shadow-2xl p-4 text-zinc-100 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
@@ -1062,7 +1133,7 @@ export function MerchantSidebar({
               <button
                 type="button"
                 onClick={() => setShowSearchModal(false)}
-                className="absolute right-3 top-3 text-zinc-300 hover:text-white text-xs px-1.5 py-0.5 rounded bg-ink-700 cursor-pointer"
+                className="absolute right-1.5 top-1/2 flex min-h-11 -translate-y-1/2 items-center text-zinc-300 hover:text-white text-xs px-2.5 rounded-lg bg-ink-700 cursor-pointer"
               >
                 ESC
               </button>
@@ -1074,7 +1145,7 @@ export function MerchantSidebar({
                     key={item.href}
                     href={item.href}
                     onClick={() => setShowSearchModal(false)}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
+                    className="flex min-h-11 items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-base">{item.icon}</span>

@@ -70,7 +70,7 @@ export default async function QRPage({
       {/* QR Cards — booking left column, enquiry right column */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {cards.map((c) => (
-          <div id={`card-${c.key}`} className={`rounded-3xl border border-line-200 bg-white p-6 shadow-sm flex flex-col items-center text-center ${requestedType === c.key ? "ring-2 ring-brass-500" : ""}`}>
+          <div id={`card-${c.key}`} className={`rounded-3xl border border-line-200 bg-white p-4 sm:p-6 shadow-sm flex flex-col items-center text-center ${requestedType === c.key ? "ring-2 ring-brass-500" : ""}`}>
             <div className="inline-flex items-center gap-2 rounded-full bg-paper-100 px-3 py-1 border border-line-200 mb-4">
               <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brass-500 text-[10px] font-bold text-ink-900">
                 {t(dict, "common.brandMark")}
@@ -88,7 +88,7 @@ export default async function QRPage({
               <img
                 src={c.qr}
                 alt={`${merchant.name} ${c.key} QR Code`}
-                className="w-56 h-56 rounded-xl shadow-xs"
+                className="aspect-square h-auto w-full max-w-56 rounded-xl shadow-xs"
               />
             </div>
 
@@ -100,7 +100,7 @@ export default async function QRPage({
               <a
                 href={c.qr}
                 download={`${merchant.slug}-${c.key}-qr.png`}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-ink-900 text-paper-50 px-5 text-xs font-semibold hover:bg-ink-800 transition shadow-xs"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink-900 text-paper-50 px-5 text-xs font-semibold hover:bg-ink-800 transition shadow-xs"
               >
                 Download PNG
               </a>

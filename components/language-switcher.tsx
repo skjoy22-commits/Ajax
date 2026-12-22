@@ -20,12 +20,12 @@ export default async function LanguageSwitcher() {
     <form action={switchLocale}>
       <button
         type="submit"
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-xs font-semibold text-zinc-200 transition-all hover:border-brass-500/40 hover:bg-white/[0.1] hover:text-white"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-xs font-semibold text-zinc-200 transition-all hover:border-brass-500/40 hover:bg-white/[0.1] hover:text-white"
         aria-label="Switch language"
         title={`Switch language to ${labels[next]}`}
       >
         <span className="text-brass-400">🌐</span>
-        <span>{labels[next]}</span>
+        <span className="hidden min-[430px]:inline">{labels[next]}</span>
       </button>
     </form>
   );

@@ -13,7 +13,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader eyebrow="Protect" title="Audit Log" description="Admin action, actor, target ও before/after metadata। Audit entry edit/delete করার UI নেই।" />
-      <form className="mb-5 flex max-w-xl gap-2" action="/admin/audit"><input name="q" defaultValue={sp.q || ""} placeholder="Action, actor বা merchant খুঁজুন" className={inputClass} aria-label="Search audit log" /><button className={secondaryButtonClass}>Search</button></form>
+      <form className="ax-toolbar" style={{ maxWidth: 560 }} action="/admin/audit"><input name="q" defaultValue={sp.q || ""} placeholder="Action, actor বা merchant খুঁজুন" className={inputClass} aria-label="Search audit log" /><button className={secondaryButtonClass}>Search</button></form>
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card className="overflow-hidden">
           {rows.length === 0 ? <div className="p-5"><EmptyState title="Audit entry পাওয়া যায়নি" detail="Search বদলে দেখুন।" /></div> : (

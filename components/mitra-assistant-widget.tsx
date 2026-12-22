@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { VerticalLabels } from "@/lib/vertical";
 
@@ -61,6 +61,19 @@ export function MitraAssistantWidget({
 }: MitraWidgetProps) {
   const vl = verticalLabels ?? FALLBACK;
   const [isOpen, setIsOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
   const [tab, setTab] = useState<"chat" | "checklist">("chat");
   const [inputMsg, setInputMsg] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -180,11 +193,14 @@ export function MitraAssistantWidget({
   return (
     <>
       {/* Floating Toggle Button (Screenshot 89/90 bottom-right) */}
-      <aside aria-label="Mitra AI Assistant" className="fixed bottom-6 right-6 z-40">
+      <aside aria-label="Mitra AI Assistant" className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-30 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-[calc(1.5rem+env(safe-area-inset-right))]">
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
+          aria-controls="mitra-assistant-panel"
+          aria-label={isOpen ? "Close Mitra AI Assistant" : "Open Mitra AI Assistant"}
           className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-gradient-to-tr from-brass-500 to-brass-400 text-ink-950 shadow-2xl transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-brass-500/40 border-2 border-brass-300"
           title="Mitra AI Assistant"
         >
@@ -203,9 +219,9 @@ export function MitraAssistantWidget({
 
       {/* Floating Drawer / Widget Overlay - Luxury Obsidian & Brass */}
       {isOpen && (
-        <div className="fixed bottom-24 right-6 z-40 w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-white/[0.12] bg-[#121915]/95 backdrop-blur-xl p-4 shadow-2xl animate-in fade-in slide-in-from-bottom-4 flex flex-col max-h-[580px]">
+        <div id="mitra-assistant-panel" role="dialog" aria-label="Mitra AI Assistant" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex max-h-[min(580px,calc(100dvh-7rem))] flex-col rounded-2xl border border-white/[0.12] bg-[#121915]/95 p-4 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 sm:inset-x-auto sm:right-[calc(1.5rem+env(safe-area-inset-right))] sm:w-96 sm:max-w-[calc(100vw-3rem)]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-brass-500 to-brass-400 text-xs font-black text-ink-950 shadow-sm">
                 ম
@@ -217,7 +233,7 @@ export function MitraAssistantWidget({
                     24/7 Live
                   </span>
                 </h3>
-                <p className="text-[11px] text-zinc-400">
+                <p className="max-w-44 truncate text-[11px] text-zinc-400" title={`${merchantName} · ${vl.name}`}>
                   {merchantName} · {vl.name}
                 </p>
               </div>
@@ -228,7 +244,7 @@ export function MitraAssistantWidget({
               <button
                 type="button"
                 onClick={() => setTab("chat")}
-                className={`px-2.5 py-1 rounded-md font-semibold transition ${tab === "chat"
+                className={`min-h-11 px-3 py-1 rounded-md font-semibold transition ${tab === "chat"
                     ? "bg-brass-500 text-ink-950 shadow-sm"
                     : "text-zinc-400 hover:text-white"
                   }`}
@@ -238,7 +254,7 @@ export function MitraAssistantWidget({
               <button
                 type="button"
                 onClick={() => setTab("checklist")}
-                className={`px-2.5 py-1 rounded-md font-semibold transition flex items-center gap-1 ${tab === "checklist"
+                className={`min-h-11 px-3 py-1 rounded-md font-semibold transition flex items-center gap-1 ${tab === "checklist"
                     ? "bg-brass-500 text-ink-950 shadow-sm"
                     : "text-zinc-400 hover:text-white"
                   }`}
@@ -255,7 +271,7 @@ export function MitraAssistantWidget({
           {tab === "chat" ? (
             <div className="flex-1 flex flex-col min-h-0 pt-3">
               {/* Message list */}
-              <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-3 pr-1 text-sm sm:text-xs">
                 {messages.map((m) => (
                   <div
                     key={m.id}
@@ -263,7 +279,7 @@ export function MitraAssistantWidget({
                       }`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${m.sender === "user"
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words sm:text-xs ${m.sender === "user"
                           ? "bg-brass-500 text-ink-950 font-medium rounded-br-none"
                           : "bg-white/[0.06] border border-white/[0.08] text-zinc-200 rounded-bl-none shadow-sm"
                         }`}
@@ -304,7 +320,7 @@ export function MitraAssistantWidget({
                       key={qp.label}
                       type="button"
                       onClick={() => handleSend(qp.query)}
-                      className="text-[11px] px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition cursor-pointer"
+                      className="inline-flex min-h-11 items-center text-[12px] px-3.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition cursor-pointer"
                     >
                       {qp.label}
                     </button>
@@ -325,12 +341,12 @@ export function MitraAssistantWidget({
                   value={inputMsg}
                   onChange={(e) => setInputMsg(e.target.value)}
                   placeholder="Ask Mitra AI anything about your store..."
-                  className="flex-1 rounded-xl border border-white/[0.12] bg-black/50 px-3 py-2 text-xs text-white placeholder-zinc-400 focus:border-brass-500 focus:outline-none"
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-black/50 px-3 py-2 text-base text-white placeholder-zinc-400 focus:border-brass-500 focus:outline-none sm:text-xs"
                 />
                 <button
                   type="submit"
                   disabled={!inputMsg.trim()}
-                  className="px-3.5 py-2 rounded-xl bg-brass-500 hover:bg-brass-400 disabled:opacity-40 text-ink-950 font-bold text-xs transition cursor-pointer"
+                  className="min-h-11 shrink-0 px-3.5 py-2 rounded-xl bg-brass-500 hover:bg-brass-400 disabled:opacity-40 text-ink-950 font-bold text-xs transition cursor-pointer"
                 >
                   Send
                 </button>
@@ -338,7 +354,7 @@ export function MitraAssistantWidget({
             </div>
           ) : (
             /* Setup Checklist Tab */
-            <div className="mt-3 space-y-2.5 overflow-y-auto">
+            <div className="mt-3 min-h-0 space-y-2.5 overflow-y-auto overscroll-contain">
               <p className="text-xs text-zinc-300 font-medium">
                 Guide your store to full autopilot:
               </p>

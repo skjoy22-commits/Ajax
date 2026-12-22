@@ -45,13 +45,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               <tbody className="divide-y divide-white/[0.06]">{orders.map((order) => {
                 const fails = orderRiskChecks(order).filter((check) => check.state === "fail").length;
                 return <tr key={order.id} className={selected?.id === order.id ? "is-selected" : ""}>
-                  <td className={tdClass}>{ageLabel(order.submitted_at)}</td>
-                  <td className={tdClass}><Link className="font-semibold text-white hover:text-brass-300" href={`/admin/orders?view=${view}&order=${order.id}`}>{order.merchant_name}</Link><span className="block text-xs text-zinc-500">{maskEmail(order.owner_email)}</span></td>
-                  <td className={tdClass}><span className="capitalize">{order.plan_id}</span><span className="nums block text-xs text-zinc-500">{formatBdt(order.amount_bdt)}</span></td>
-                  <td className={tdClass}>{order.payment_method || "—"}<span className="block text-xs text-zinc-500">{maskPhone(order.sender_msisdn)}</span></td>
-                  <td className={`${tdClass} font-mono text-xs`}>{maskTrxId(order.trx_id)}</td>
-                  <td className={tdClass}>{fails ? <StatusPill value="fail" /> : <StatusPill value="pass" />}</td>
-                  <td className={tdClass}><StatusPill value={order.status} /></td>
+                  <td data-label="Age" className={tdClass}>{ageLabel(order.submitted_at)}</td>
+                  <td data-label="Merchant" className={tdClass}><Link className="font-semibold text-white hover:text-brass-300" href={`/admin/orders?view=${view}&order=${order.id}`}>{order.merchant_name}</Link><span className="block text-xs text-zinc-500">{maskEmail(order.owner_email)}</span></td>
+                  <td data-label="Plan / Amount" className={tdClass}><span className="capitalize">{order.plan_id}</span><span className="nums block text-xs text-zinc-500">{formatBdt(order.amount_bdt)}</span></td>
+                  <td data-label="Method" className={tdClass}>{order.payment_method || "—"}<span className="block text-xs text-zinc-500">{maskPhone(order.sender_msisdn)}</span></td>
+                  <td data-label="TrxID" className={`${tdClass} font-mono text-xs`}>{maskTrxId(order.trx_id)}</td>
+                  <td data-label="Risk" className={tdClass}>{fails ? <StatusPill value="fail" /> : <StatusPill value="pass" />}</td>
+                  <td data-label="Status" className={tdClass}><StatusPill value={order.status} /></td>
                 </tr>;
               })}</tbody>
             </table></div>
@@ -59,8 +59,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         </Card>
         {selected ? (
           <Card className="h-fit p-5 xl:sticky xl:top-32">
-            <div className="flex items-start justify-between gap-4">
-              <div><p className="text-xs uppercase tracking-wider text-zinc-500">Order detail</p><h2 className="mt-1 text-xl font-bold text-white">{selected.merchant_name}</h2><p className="mt-1 text-sm text-zinc-500">{maskEmail(selected.owner_email)} · current {selected.merchant_active_plan}</p></div>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0"><p className="text-xs uppercase tracking-wider text-zinc-500">Order detail</p><h2 className="mt-1 text-xl font-bold text-white">{selected.merchant_name}</h2><p className="mt-1 text-sm text-zinc-500">{maskEmail(selected.owner_email)} · current {selected.merchant_active_plan}</p></div>
               <StatusPill value={selected.status} />
             </div>
             <dl className="ax-kv" style={{ marginTop: 18 }} aria-label="Expected versus claimed">

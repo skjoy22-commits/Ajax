@@ -34,7 +34,7 @@ export default async function MerchantDetailPage({ params, searchParams }: {
       <Notice searchParams={sp} />
       <PageHeader eyebrow={`Merchant 360 · ${merchant.business_type}`} title={merchant.name}
         description={`${maskEmail(merchant.owner_email)} · /b/${merchant.slug} · joined ${formatDateTime(merchant.created_at)}`}
-        action={<div className="flex gap-2"><StatusPill value={merchant.plan_id} /><StatusPill value={merchant.admin_status} /></div>} />
+        action={<div className="flex flex-wrap gap-2"><StatusPill value={merchant.plan_id} /><StatusPill value={merchant.admin_status} /></div>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Activation" value={stage.label} detail={`Step ${stage.step} of 5`} />
         <Stat label="Bookings" value={merchant.bookings_count} detail={`${merchant.bookings_30d} in last 30 days`} />
