@@ -75,10 +75,12 @@ export default async function MerchantLayout({
     { count: servicesCount },
     { count: hoursCount },
     { count: contactsCount },
+    { data: isPlatformAdmin },
   ] = await Promise.all([
     supabase.from("services").select("id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
     supabase.from("booking_hours").select("merchant_id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("merchant_id", merchant.id),
+    supabase.rpc("admin_is_admin"),
   ]);
 
   const locale = await getLocale();
@@ -106,6 +108,7 @@ export default async function MerchantLayout({
         hoursCount={hoursCount ?? 0}
         contactsCount={contactsCount ?? 0}
         paymentsEnabled={arePaymentsEnabled()}
+        isPlatformAdmin={isPlatformAdmin === true}
         onSignOut={handleSignOut}
       />
 

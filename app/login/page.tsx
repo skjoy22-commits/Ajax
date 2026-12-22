@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getLocale, getDict, t, type Dict } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
+import { authOriginFromHeaders, safeNextPath } from "@/lib/auth-redirect";
+import { headers } from "next/headers";
 
 function humanAuthError(dict: Dict, message: string): string {
   const m = (message || "").toLowerCase();
@@ -14,23 +16,54 @@ function humanAuthError(dict: Dict, message: string): string {
 }
 
 function safeNext(value: FormDataEntryValue | null): string {
-  const next = String(value || "/merchant");
-  return next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
-    ? next.slice(0, 500)
-    : "/merchant";
+  return safeNextPath(value);
 }
 
 async function requestOtp(formData: FormData) {
   "use server";
   const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
-  if (!email || !email.includes("@")) redirect("/login?err=email");
+  const next = safeNext(formData.get("next"));
+  if (!email || !email.includes("@")) {
+    redirect(`/login?err=email&next=${encodeURIComponent(next)}`);
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ email });
   if (error) {
     const dict = getDict(await getLocale());
-    redirect(`/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}`);
+    redirect(
+      `/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}&next=${encodeURIComponent(next)}`
+    );
   }
-  redirect(`/login?step=verify&email=${encodeURIComponent(email)}`);
+  redirect(
+    `/login?step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+  );
+}
+
+async function requestPasswordReset(formData: FormData) {
+  "use server";
+  const email = String(formData.get("reset-email") || "").trim().toLowerCase().slice(0, 320);
+  const next = safeNext(formData.get("next"));
+  if (!email || !email.includes("@")) {
+    redirect(`/login?mode=reset&err=email&next=${encodeURIComponent(next)}`);
+  }
+
+  const origin = authOriginFromHeaders(await headers());
+  const redirectTo = `${origin}/auth/callback?type=recovery&next=${encodeURIComponent(next)}`;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("rate limit") || message.includes("too many") || message.includes("429")) {
+      const dict = getDict(await getLocale());
+      redirect(
+        `/login?mode=reset&err=${encodeURIComponent(t(dict, "login.errRateLimit"))}&next=${encodeURIComponent(next)}`
+      );
+    }
+    // Generic response: do not reveal whether the email is registered.
+  }
+
+  redirect(`/login?mode=reset&msg=reset-sent&next=${encodeURIComponent(next)}`);
 }
 
 async function verifyOtp(formData: FormData) {
@@ -53,7 +86,7 @@ async function verifyOtp(formData: FormData) {
   }
   if (verifyRes.error) {
     const dict = getDict(await getLocale());
-    redirect(`/login?step=verify&email=${encodeURIComponent(email)}&err=${encodeURIComponent(humanAuthError(dict, verifyRes.error.message))}`);
+    redirect(`/login?step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(humanAuthError(dict, verifyRes.error.message))}`);
   }
   redirect(next);
 }
@@ -65,13 +98,13 @@ async function signInWithPw(formData: FormData) {
   const next = safeNext(formData.get("next"));
   if (!email || !password) {
     const dict = getDict(await getLocale());
-    redirect(`/login?err=${encodeURIComponent(t(dict, "login.errEmail"))}`);
+    redirect(`/login?err=${encodeURIComponent(t(dict, "login.errEmail"))}&next=${encodeURIComponent(next)}`);
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     const dict = getDict(await getLocale());
-    redirect(`/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}`);
+    redirect(`/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}&next=${encodeURIComponent(next)}`);
   }
   redirect(next);
 }
@@ -86,7 +119,7 @@ async function signUpWithPw(formData: FormData) {
 
   if (!businessName || !email || !email.includes("@") || password.length < 6) {
     redirect(
-      `/login?mode=signup&err=${encodeURIComponent(
+      `/login?mode=signup&next=${encodeURIComponent(next)}&err=${encodeURIComponent(
         "Please enter your business name, valid email, and password (min 6 chars)."
       )}`
     );
@@ -107,7 +140,7 @@ async function signUpWithPw(formData: FormData) {
   if (error) {
     const dict = getDict(await getLocale());
     redirect(
-      `/login?mode=signup&err=${encodeURIComponent(humanAuthError(dict, error.message))}`
+      `/login?mode=signup&next=${encodeURIComponent(next)}&err=${encodeURIComponent(humanAuthError(dict, error.message))}`
     );
   }
 
@@ -118,7 +151,7 @@ async function signUpWithPw(formData: FormData) {
       locale === "bn"
         ? "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"
         : "This email is already registered. Please log in instead.";
-    redirect(`/login?err=${encodeURIComponent(msg)}`);
+    redirect(`/login?next=${encodeURIComponent(next)}&err=${encodeURIComponent(msg)}`);
   }
 
   if (data.session) {
@@ -129,7 +162,7 @@ async function signUpWithPw(formData: FormData) {
   redirect(
     `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
       businessName
-    )}&btype=${encodeURIComponent(businessType)}`
+    )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}`
   );
 }
 
@@ -142,7 +175,7 @@ async function verifySignupOtp(formData: FormData) {
   const next = safeNext(formData.get("next"));
 
   if (!email || !token) {
-    redirect(`/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&err=Invalid+code`);
+    redirect(`/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=Invalid+code`);
   }
 
   const supabase = await createClient();
@@ -166,7 +199,7 @@ async function verifySignupOtp(formData: FormData) {
     redirect(
       `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
         businessName
-      )}&btype=${encodeURIComponent(businessType)}&err=${encodeURIComponent(msg)}`
+      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(msg)}`
     );
   }
 
@@ -187,7 +220,8 @@ async function resendSignupOtp(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
   const businessName = String(formData.get("name") || "").trim().slice(0, 160);
   const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
-  if (!email) redirect("/login?mode=signup");
+  const next = safeNext(formData.get("next"));
+  if (!email) redirect(`/login?mode=signup&next=${encodeURIComponent(next)}`);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -200,7 +234,7 @@ async function resendSignupOtp(formData: FormData) {
     redirect(
       `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
         businessName
-      )}&btype=${encodeURIComponent(businessType)}&err=${encodeURIComponent(
+      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(
         humanAuthError(dict, error.message)
       )}`
     );
@@ -209,7 +243,7 @@ async function resendSignupOtp(formData: FormData) {
   redirect(
     `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
       businessName
-    )}&btype=${encodeURIComponent(businessType)}&msg=resent`
+    )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&msg=resent`
   );
 }
 
@@ -233,8 +267,10 @@ export default async function LoginPage({
   const locale = await getLocale();
   const dict = getDict(locale);
   const isSignup = sp.mode === "signup";
+  const isReset = sp.mode === "reset";
+  const nextPath = safeNextPath(sp.next);
   const verifyingSignup = isSignup && sp.step === "verify" && sp.email;
-  const verifying = !isSignup && sp.step === "verify" && sp.email;
+  const verifying = !isSignup && !isReset && sp.step === "verify" && sp.email;
   const err = sp.err
     ? sp.err === "email"
       ? t(dict, "login.errEmail")
@@ -258,10 +294,10 @@ export default async function LoginPage({
         </div>
 
         {/* Mode Switcher: Log in | Sign up */}
-        {!verifying && !verifyingSignup && (
+        {!verifying && !verifyingSignup && !isReset && (
           <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#080C0B] p-1 border border-white/[0.08] text-xs font-semibold">
             <a
-              href="/login"
+              href={`/login?next=${encodeURIComponent(nextPath)}`}
               className={`rounded-lg py-2 text-center transition ${
                 !isSignup ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
               }`}
@@ -269,7 +305,7 @@ export default async function LoginPage({
               {locale === "bn" ? "লগইন" : "Log in"}
             </a>
             <a
-              href="/login?mode=signup"
+              href={`/login?mode=signup&next=${encodeURIComponent(nextPath)}`}
               className={`rounded-lg py-2 text-center transition ${
                 isSignup ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
               }`}
@@ -299,7 +335,7 @@ export default async function LoginPage({
               <input type="hidden" name="email" value={sp.email} />
               <input type="hidden" name="name" value={sp.name || ""} />
               <input type="hidden" name="btype" value={sp.btype || "general_service"} />
-              <input type="hidden" name="next" value={sp.next || "/merchant"} />
+              <input type="hidden" name="next" value={nextPath} />
               <input
                 name="token"
                 inputMode="numeric"
@@ -321,6 +357,7 @@ export default async function LoginPage({
               <input type="hidden" name="email" value={sp.email} />
               <input type="hidden" name="name" value={sp.name || ""} />
               <input type="hidden" name="btype" value={sp.btype || "general_service"} />
+              <input type="hidden" name="next" value={nextPath} />
               <button
                 type="submit"
                 className="w-full cursor-pointer text-center text-[11px] font-medium text-zinc-400 hover:text-brass-400 transition"
@@ -329,6 +366,45 @@ export default async function LoginPage({
               </button>
             </form>
           </div>
+        ) : isReset ? (
+          <form action={requestPasswordReset} className="space-y-4">
+            <div>
+              <h1 className="text-lg font-bold text-white tracking-tight">
+                {locale === "bn" ? "পাসওয়ার্ড রিসেট করুন" : "Reset your password"}
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                {locale === "bn"
+                  ? "আপনার অ্যাকাউন্টের ইমেইল দিন। ওই ইমেইলে অ্যাকাউন্ট থাকলে নতুন পাসওয়ার্ড বসানোর লিংক পাঠানো হবে।"
+                  : "Enter your account email. If an account exists, we will send a link to choose a new password."}
+              </p>
+            </div>
+            <input type="hidden" name="next" value={nextPath} />
+            <input
+              name="reset-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder={t(dict, "login.emailPh")}
+              className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
+            />
+            {sp.msg === "reset-sent" ? (
+              <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
+                {locale === "bn"
+                  ? "যদি এই ইমেইলে অ্যাকাউন্ট থাকে, পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।"
+                  : "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder."}
+              </p>
+            ) : null}
+            {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+            <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]">
+              {locale === "bn" ? "রিসেট লিংক পাঠান" : "Send reset link"}
+            </button>
+            <a
+              href={`/login?next=${encodeURIComponent(nextPath)}`}
+              className="block text-center text-[11px] font-medium text-zinc-400 transition hover:text-brass-400"
+            >
+              {locale === "bn" ? "← লগইনে ফিরুন" : "← Back to log in"}
+            </a>
+          </form>
         ) : isSignup ? (
           <form action={signUpWithPw} className="space-y-3.5">
             <div>
@@ -350,7 +426,7 @@ export default async function LoginPage({
               </div>
             )}
 
-            <input type="hidden" name="next" value={sp.next || "/merchant"} />
+            <input type="hidden" name="next" value={nextPath} />
 
             <div>
               <label htmlFor="signup-name" className="text-[11px] font-semibold text-zinc-300 block mb-1">
@@ -431,6 +507,12 @@ export default async function LoginPage({
             <p className="text-xs text-zinc-400 leading-relaxed">
               {t(dict, "login.otpIntro")}
             </p>
+            {sp.msg === "password-reset" ? (
+              <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+                {locale === "bn" ? "পাসওয়ার্ড বদলানো হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।" : "Password updated. Log in with your new password."}
+              </p>
+            ) : null}
+            <input type="hidden" name="next" value={nextPath} />
             <input
               name="email"
               type="email"
@@ -450,7 +532,7 @@ export default async function LoginPage({
               <span className="text-white font-semibold">{sp.email}</span> {t(dict, "login.verifyIntro")}
             </p>
             <input type="hidden" name="email" value={sp.email} />
-            <input type="hidden" name="next" value={sp.next || "/merchant"} />
+            <input type="hidden" name="next" value={nextPath} />
             <input
               name="token"
               inputMode="numeric"
@@ -466,8 +548,17 @@ export default async function LoginPage({
             </button>
           </form>
         )}
+        {verifying ? (
+          <form action={requestOtp} className="mt-4">
+            <input type="hidden" name="email" value={sp.email} />
+            <input type="hidden" name="next" value={nextPath} />
+            <button type="submit" className="w-full cursor-pointer text-center text-[11px] font-medium text-zinc-400 transition hover:text-brass-400">
+              {locale === "bn" ? "কোড পাননি? আবার পাঠান" : "Didn't receive code? Resend"}
+            </button>
+          </form>
+        ) : null}
 
-        {!verifying ? (
+        {!verifying && !isReset ? (
           <>
             <div className="my-5 flex items-center gap-3">
               <span className="h-px flex-1 bg-white/[0.08]" />
@@ -476,7 +567,7 @@ export default async function LoginPage({
             </div>
             <form action={signInWithPw} className="space-y-3">
               <p className="text-xs font-semibold text-zinc-300">{t(dict, "login.pwTitle")}</p>
-              <input type="hidden" name="next" value={sp.next || "/merchant"} />
+              <input type="hidden" name="next" value={nextPath} />
               <input
                 name="pw-email"
                 type="email"
@@ -491,6 +582,14 @@ export default async function LoginPage({
                 placeholder={t(dict, "login.pwPasswordPh")}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
+              <div className="text-right">
+                <a
+                  href={`/login?mode=reset&next=${encodeURIComponent(nextPath)}`}
+                  className="text-[11px] font-semibold text-brass-400 transition hover:text-brass-300"
+                >
+                  {locale === "bn" ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}
+                </a>
+              </div>
               <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl border border-white/[0.1] bg-white/[0.05] text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] hover:border-brass-500/40 transition">
                 {t(dict, "login.pwSubmit")}
               </button>

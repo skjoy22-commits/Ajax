@@ -23,6 +23,7 @@ interface MerchantSidebarProps {
   hoursCount: number;
   contactsCount: number;
   paymentsEnabled?: boolean;
+  isPlatformAdmin?: boolean;
   onSignOut: () => Promise<void>;
 }
 
@@ -69,6 +70,7 @@ export function MerchantSidebar({
   hoursCount,
   contactsCount,
   paymentsEnabled = false,
+  isPlatformAdmin = false,
   onSignOut,
 }: MerchantSidebarProps) {
   const vl = verticalLabels ?? FALLBACK_LABELS;
@@ -132,6 +134,9 @@ export function MerchantSidebar({
 
   const searchItems = [
                 { name: "Home Dashboard", href: "/merchant", icon: "🏠", category: "Workspace" },
+                ...(isPlatformAdmin
+                  ? [{ name: "Platform Admin Panel", href: "/admin", icon: "🛡️", category: "Admin" }]
+                  : []),
                 { name: "Mitra AI Knowledge Base & FAQ", href: "/merchant/mitra", icon: "✨", category: "AI" },
                 { name: "Mitra Supervision & Decisions", href: "/merchant/decisions", icon: "⚖️", category: "AI" },
                 { name: vl.allCustomers, href: "/merchant/contacts", icon: "👥", category: "CRM" },
@@ -193,6 +198,14 @@ export function MerchantSidebar({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isPlatformAdmin && (
+            <Link
+              href="/admin"
+              className="rounded-lg border border-brass-500/40 bg-brass-500/15 px-2.5 py-1.5 text-xs font-bold text-brass-300"
+            >
+              Admin
+            </Link>
+          )}
           <Link
             href={`/b/${currentMerchant.slug}`}
             target="_blank"
@@ -338,6 +351,19 @@ export function MerchantSidebar({
             </svg>
             {!collapsed && <span>{L("nav.home", "Home")}</span>}
           </Link>
+
+          {isPlatformAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 rounded-xl border border-brass-500/30 bg-brass-500/10 px-3 py-2 text-xs font-bold text-brass-300 transition-all hover:bg-brass-500/20 hover:text-brass-200"
+            >
+              <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.6-2A11.9 11.9 0 0112 3a11.9 11.9 0 01-8.6 3A12 12 0 003 12c0 5 3.8 8.7 9 9 5.2-.3 9-4 9-9 0-.7-.1-1.4-.4-2z" />
+              </svg>
+              {!collapsed && <span>Platform Admin</span>}
+            </Link>
+          )}
 
           {/* 2. Mitra AI (Collapsible) */}
           <div>
