@@ -69,7 +69,7 @@ export function ContentStudioClient({
         enJson?.copy ??
           `Looking for premier ${serviceFocus}? Book your verified appointment slot now via Ajax.`
       );
-      showToast(`Mitra AI (${bnJson?.model ?? "gemini-3.8-flash"}) generated fresh copy!`);
+      showToast(`Mitra AI (${bnJson?.model ?? "template-fallback"}) generated fresh copy!`);
     } catch {
       showToast("Could not reach AI service. Please try again.");
     } finally {
@@ -100,16 +100,29 @@ export function ContentStudioClient({
 
   const filteredPosts = posts.filter((p) => p.status === activeTab);
 
-  // 7-day planner days for Week view
-  const plannerDays = [
-    { day: "SUN", date: "22", fullDate: "2026-11-22" },
-    { day: "MON", date: "23", fullDate: "2026-11-23" },
-    { day: "TUE", date: "24", fullDate: "2026-11-24", isToday: true },
-    { day: "WED", date: "25", fullDate: "2026-11-25" },
-    { day: "THU", date: "26", fullDate: "2026-11-26" },
-    { day: "FRI", date: "27", fullDate: "2026-11-27" },
-    { day: "SAT", date: "28", fullDate: "2026-11-28" },
-  ];
+  // 7-day planner for the current local week (Sunday-Saturday)
+  const today = new Date();
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const plannerDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
+    const fullDate = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+    return {
+      day: date.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase(),
+      date: String(date.getDate()),
+      fullDate,
+      isToday: date.toDateString() === today.toDateString(),
+    };
+  });
+  const todayLabel = today
+    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+    .toUpperCase();
+  const weekRangeLabel = `${new Date(`${plannerDays[0].fullDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${new Date(`${plannerDays[6].fullDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  const todayIso = plannerDays.find((d) => d.isToday)?.fullDate;
+  const dueToday = posts.filter((p) => p.scheduledDate === todayIso);
 
   return (
     <div className="space-y-6">
@@ -166,9 +179,9 @@ export function ContentStudioClient({
       <div className="rounded-2xl border border-white/[0.08] bg-[#121915]/95 p-5 shadow-xl backdrop-blur-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-brass-400 block mb-1">
-            UP TODAY · TUE 24 NOV
+            UP TODAY · {todayLabel}
           </span>
-          <h3 className="text-base font-bold text-white">Nothing due today</h3>
+          <h3 className="text-base font-bold text-white">{dueToday.length > 0 ? `${dueToday.length} post${dueToday.length === 1 ? "" : "s"} due today` : "Nothing due today"}</h3>
           <p className="text-xs text-zinc-400 mt-0.5">Plan a post and it shows up here on the day so you never miss an audience touchpoint.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -215,7 +228,7 @@ export function ContentStudioClient({
                 Month
               </button>
             </div>
-            <span className="text-xs text-zinc-400 font-mono hidden sm:inline">22 Nov – 28 Nov</span>
+            <span className="text-xs text-zinc-400 font-mono hidden sm:inline">{weekRangeLabel}</span>
           </div>
 
           <span className="text-[11px] text-zinc-400 font-mono">
