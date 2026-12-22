@@ -5,6 +5,7 @@ import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 import { getVerticalLabels } from "@/lib/vertical";
 import { getBaseUrl } from "@/lib/site-url";
 import { getMerchantCreditSummary } from "@/lib/mitra/credits";
+import { arePaymentsEnabled, deriveEntitlement } from "@/lib/subscription";
 import { CopyLinkButton } from "@/components/copy-link-button";
 
 export default async function MerchantHome() {
@@ -87,7 +88,7 @@ export default async function MerchantHome() {
 
     supabase
       .from("subscriptions")
-      .select("plan_id, status, verified, expires_at")
+      .select("plan_id, status, verified, started_at, expires_at")
       .eq("merchant_id", merchant.id)
       .order("started_at", { ascending: false })
       .limit(5),
@@ -115,14 +116,10 @@ export default async function MerchantHome() {
     s ? (locale === "bn" ? s.name_bn || s.name : s.name_en || s.name) : vl.customer;
 
   // প্ল্যান স্টেটাস: সর্বশেষ verified সাবস্ক্রিপশন (মেয়াদ বাকি থাকলে), নাহলে free
-  const planRank: Record<string, number> = { business: 2, growth: 1, free: 0 };
-  const nowIso = new Date().toISOString();
-  type SubRow = { plan_id: string; status: string; verified: boolean | null; expires_at: string | null };
-  const activeSub = ((subscriptions ?? []) as SubRow[])
-    .filter((s) => s.verified && (!s.expires_at || s.expires_at > nowIso))
-    .sort((a, b) => (planRank[b.plan_id] ?? 0) - (planRank[a.plan_id] ?? 0))[0];
-  const currentPlan = activeSub?.plan_id || "free";
-  const isPremium = currentPlan === "growth" || currentPlan === "business";
+  const paymentsEnabled = arePaymentsEnabled();
+  const entitlement = deriveEntitlement(plans ?? [], subscriptions ?? []);
+  const currentPlan = entitlement.planId;
+  const isPremium = entitlement.isPaid;
   const planChip = isPremium
     ? `${currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)} ✓`
     : t(dict, "up.chipFree");
@@ -205,16 +202,16 @@ export default async function MerchantHome() {
               <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
               </svg>
-              {t(dict, "up.bannerTitle")}
+              {t(dict, paymentsEnabled ? "up.bannerTitle" : "up.bannerTitlePaymentsOff")}
             </p>
-            <p className="text-[11px] text-zinc-400 mt-0.5">{t(dict, "up.bannerSub")}</p>
+            <p className="text-[11px] text-zinc-400 mt-0.5">{t(dict, paymentsEnabled ? "up.bannerSub" : "up.bannerSubPaymentsOff")}</p>
           </div>
           <div className="relative z-10 flex items-center gap-2 shrink-0">
             <Link
-              href="/merchant/billing?plan=growth"
+              href={paymentsEnabled ? "/merchant/billing?plan=growth" : "/merchant/billing"}
               className="inline-flex items-center gap-1.5 rounded-xl metallic-brass-btn px-4 py-2 text-xs font-bold text-ink-950 transition-all shadow-sm hover:scale-[1.02]"
             >
-              {t(dict, "up.ctaGrowth")}
+              {t(dict, paymentsEnabled ? "up.ctaGrowth" : "up.viewPlans")}
               {growthPlan ? (
                 <span className="font-mono text-[10px] bg-ink-950/20 rounded px-1.5 py-0.5">
                   {fmtPrice(growthPlan)}
@@ -223,7 +220,7 @@ export default async function MerchantHome() {
               <span aria-hidden="true">→</span>
             </Link>
             <Link
-              href="/merchant/billing?plan=business"
+              href={paymentsEnabled ? "/merchant/billing?plan=business" : "/merchant/billing"}
               className="inline-flex min-h-8 items-center rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 text-[11px] font-semibold text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
             >
               {t(dict, "up.viewBusiness")}
