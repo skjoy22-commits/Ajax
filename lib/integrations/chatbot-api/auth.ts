@@ -28,11 +28,11 @@ export async function authenticateIntegrationRequest(
     key = customHeader.trim();
   }
 
-  if (!key) {
+  if (!key || key.length < 32 || key.length > 160) {
     return {
       success: false,
       status: 401,
-      error: "Missing integration key in Authorization or x-integration-key header",
+      error: "Missing or invalid integration key",
     };
   }
 

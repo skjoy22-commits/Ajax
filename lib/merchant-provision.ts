@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
+import { randomBytes } from "crypto";
 
 export interface ProvisionInput {
   ownerEmail: string;
@@ -24,8 +25,8 @@ export async function provisionMerchantForUser(
   error?: string;
 }> {
   const email = input.ownerEmail.trim().toLowerCase();
-  const name = input.businessName.trim();
-  const businessType = input.businessType.trim() || "general_service";
+  const name = input.businessName.trim().slice(0, 160);
+  const businessType = input.businessType.trim().slice(0, 80) || "general_service";
   if (!email || !name) {
     return { merchant: null, error: "Missing owner email or business name" };
   }
@@ -49,7 +50,7 @@ export async function provisionMerchantForUser(
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
       .slice(0, 40) || "store";
-  const slug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const slug = `${baseSlug}-${randomBytes(4).toString("hex")}`;
 
   const { data: merch, error: mErr } = await supabase
     .from("merchants")
@@ -65,7 +66,7 @@ export async function provisionMerchantForUser(
     .single();
 
   if (mErr || !merch) {
-    return { merchant: null, error: mErr?.message || "Failed to create merchant" };
+    return { merchant: null, error: "Failed to create merchant" };
   }
 
   const servicesToInsert: Array<Record<string, unknown>> = [];
@@ -94,17 +95,21 @@ export async function provisionMerchantForUser(
         merchant_id: merch.id,
         name: customName,
         price_mode: "fixed",
-        price_min: input.customService.price,
-        duration_min: input.customService.duration ?? 60,
+        price_min: Math.min(10_000_000, Math.max(0, input.customService.price)),
+        duration_min: [15,30,45,60,90,120,180].includes(input.customService.duration ?? 60) ? input.customService.duration ?? 60 : 60,
       });
     }
   }
 
   if (servicesToInsert.length > 0) {
-    await supabase.from("services").insert(servicesToInsert);
+    const { error: servicesError } = await supabase.from("services").insert(servicesToInsert);
+    if (servicesError) {
+      await supabase.from("merchants").delete().eq("id", merch.id);
+      return { merchant: null, error: "Failed to create merchant" };
+    }
   }
 
-  await supabase.from("booking_hours").insert(
+  const { error: hoursError } = await supabase.from("booking_hours").insert(
     [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
       merchant_id: merch.id,
       weekday,
@@ -112,6 +117,10 @@ export async function provisionMerchantForUser(
       end_time: "20:00",
     }))
   );
+  if (hoursError) {
+    await supabase.from("merchants").delete().eq("id", merch.id);
+    return { merchant: null, error: "Failed to create merchant" };
+  }
 
   return { merchant: merch };
 }
