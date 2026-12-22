@@ -18,7 +18,7 @@ export interface ActiveMerchantRow {
 }
 
 const MERCHANT_COLUMNS =
-  "id, name, slug, owner_email, business_type, locale, mitra_paused, advance_percent, cancel_policy, slot_minutes, created_at";
+  "id, name, slug, owner_email, business_type, locale, mitra_paused, advance_percent, cancel_policy, slot_minutes, created_at, credit_balance, monthly_credit_cap";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 

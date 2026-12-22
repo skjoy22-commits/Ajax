@@ -16,7 +16,11 @@ async function getMerchant() {
   return { supabase, merchant };
 }
 
-export default async function PipelinePage() {
+export default async function PipelinePage({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
+  const sp = await searchParams;
+  const stageMap: Record<string, "new_enquiry" | "interested" | "quote_booking" | "won"> = {
+    "stage-lead": "new_enquiry", "stage-contacted": "interested", "stage-booked": "quote_booking", "stage-won": "won",
+  };
   const { supabase, merchant } = await getMerchant();
 
   const [{ data: dbDeals }, { data: enquiryConversations }] = await Promise.all([
@@ -101,7 +105,7 @@ export default async function PipelinePage() {
 
   return (
     <div className="max-w-6xl">
-      <PipelineClient initialDealsByStage={mappedDeals} />
+      <PipelineClient initialDealsByStage={mappedDeals} initialStage={sp.stage ? stageMap[sp.stage] : undefined} />
     </div>
   );
 }

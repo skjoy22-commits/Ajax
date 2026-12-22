@@ -18,7 +18,8 @@ async function getMerchant() {
   return { supabase, merchant };
 }
 
-export default async function CampaignsPage() {
+export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const sp = await searchParams;
   const { supabase, merchant } = await getMerchant();
 
   let dbCoupons: Array<{
@@ -84,6 +85,7 @@ export default async function CampaignsPage() {
         initialCoupons={mappedCoupons}
         merchantSlug={merchant.slug}
         bookingPlural={getVerticalLabels(merchant.business_type, await getLocale()).bookingPlural}
+        initialTab={sp.tab === "coupons" ? "coupons" : "campaigns"}
       />
     </div>
   );

@@ -30,8 +30,8 @@ interface ChartOfAccountItem {
   balance: number;
 }
 
-export function AccountingClient({ initialRecords }: { initialRecords: LedgerRecord[] }) {
-  const [activeTab, setActiveTab] = useState<"overview" | "ledger" | "accounts" | "reports">("overview");
+export function AccountingClient({ initialRecords, initialTab = "overview" }: { initialRecords: LedgerRecord[]; initialTab?: "overview" | "ledger" | "accounts" | "reports" }) {
+  const [activeTab, setActiveTab] = useState<"overview" | "ledger" | "accounts" | "reports">(initialTab);
   const [records, setRecords] = useState<LedgerRecord[]>(initialRecords);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);

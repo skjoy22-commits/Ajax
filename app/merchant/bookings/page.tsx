@@ -35,19 +35,21 @@ async function moveBooking(formData: FormData) {
 }
 
 function dayStr(offset: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
+  // Asia/Dhaka calendar day (UTC+6, no DST)
+  return new Date(Date.now() + 6 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
 }
 
 export default async function BookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; status?: string }>;
 }) {
   const sp = await searchParams;
   const { supabase, merchant } = await getMerchant();
-  const date = sp.date ?? dayStr(0);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : dayStr(0);
+  const statusFilter = ["pending", "confirmed", "done", "no_show"].includes(sp.status ?? "") ? sp.status : undefined;
+  const dayStartUtc = new Date(`${date}T00:00:00+06:00`);
+  const dayEndUtc = new Date(dayStartUtc.getTime() + 86400000);
 
   const [{ data: bookings }, { data: noShowRows }] = await Promise.all([
     supabase
@@ -56,8 +58,8 @@ export default async function BookingsPage({
         "id, customer_id, start_at, end_at, status, advance_due, customers(name, phone), services(name, name_en, name_bn)"
       )
       .eq("merchant_id", merchant.id)
-      .gte("start_at", date + "T00:00:00Z")
-      .lt("start_at", date + "T23:59:59Z")
+      .gte("start_at", dayStartUtc.toISOString())
+      .lt("start_at", dayEndUtc.toISOString())
       .neq("status", "cancelled")
       .order("start_at"),
     supabase
@@ -83,6 +85,7 @@ export default async function BookingsPage({
     customers: { name: string; phone: string }[] | null;
     services: { name: string; name_en?: string | null; name_bn?: string | null }[] | null;
   }>;
+  const visibleRows = statusFilter ? rows.filter((r) => r.status === statusFilter) : rows;
   const total = rows.reduce((s, b) => s + Number(b.advance_due || 0), 0);
   const days = Array.from({ length: 7 }, (_, i) => dayStr(i));
 
@@ -102,7 +105,7 @@ export default async function BookingsPage({
             {vl.bookingPlural}
           </h1>
           <p className="text-xs text-zinc-300 mt-0.5">
-            Active date: <span className="nums font-bold text-white">{date}</span> · {rows.length} {vl.countLabel} · Total Advance: <span className="font-bold text-brass-400 font-mono">৳{total.toLocaleString(il)}</span>
+            Active date: <span className="nums font-bold text-white">{date}</span> · {visibleRows.length} {vl.countLabel} · Total Advance: <span className="font-bold text-brass-400 font-mono">৳{total.toLocaleString(il)}</span>
           </p>
         </div>
         {/* Dakio 7-day pill strip */}
@@ -128,9 +131,9 @@ export default async function BookingsPage({
         </div>
       </div>
 
-      {rows.length ? (
+      {visibleRows.length ? (
         <div className="space-y-3">
-          {rows.map((b) => {
+          {visibleRows.map((b) => {
             const custRaw = b.customers as any;
             const cust = Array.isArray(custRaw) ? custRaw[0] : custRaw;
             const svcRaw = b.services as any;
@@ -220,7 +223,7 @@ export default async function BookingsPage({
         </div>
       ) : null}
 
-      {rows.length === 0 ? (
+      {visibleRows.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#121915] p-12 text-center text-zinc-300 shadow-sm">
           <p className="text-sm">{vl.noBookingsDay}</p>
         </div>

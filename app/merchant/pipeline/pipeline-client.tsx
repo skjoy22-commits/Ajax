@@ -22,9 +22,11 @@ interface KanbanStage {
 
 export function PipelineClient({
   initialDealsByStage,
+  initialStage,
 }: {
   initialStages?: any[];
   initialDealsByStage?: Record<KanbanStage["id"], Deal[]>;
+  initialStage?: KanbanStage["id"];
 }) {
   const stagesConfig: KanbanStage[] = [
     { id: "new_enquiry", name: "New enquiry", badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
@@ -258,9 +260,15 @@ export function PipelineClient({
         />
       </div>
 
+      {initialStage ? (
+        <div className="flex items-center justify-between rounded-xl border border-brass-500/30 bg-brass-500/[0.07] px-4 py-2 text-xs text-zinc-200">
+          <span>Showing one pipeline stage from Home.</span>
+          <a href="/merchant/pipeline" className="inline-flex min-h-11 items-center font-bold text-brass-300">Show all stages →</a>
+        </div>
+      ) : null}
       {/* 4-Stage Kanban Board (Exact Dakio Screenshot 52) */}
       <div className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-4 lg:grid lg:snap-none lg:grid-cols-4 lg:overflow-visible">
-        {stagesConfig.map((stage, stageIdx) => {
+        {stagesConfig.filter((s) => !initialStage || s.id === initialStage).map((stage, stageIdx) => {
           const stageDeals = deals[stage.id]
             .filter((d) => channelFilter === "all" || d.channel === channelFilter)
             .filter((d) => d.name.toLowerCase().includes(searchQuery.toLowerCase()) || d.service.toLowerCase().includes(searchQuery.toLowerCase()));

@@ -18,7 +18,8 @@ async function getMerchant() {
   return { supabase, merchant };
 }
 
-export default async function InvoicesPage() {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ tab?: string; filter?: string }> }) {
+  const sp = await searchParams;
   const { supabase, merchant } = await getMerchant();
 
   const { data: dbRows } = await supabase
@@ -80,6 +81,8 @@ export default async function InvoicesPage() {
         initialQuotes={mappedQuotes}
         customerLabel={getVerticalLabels(merchant.business_type, await getLocale()).customer}
         serviceLabel={getVerticalLabels(merchant.business_type, await getLocale()).service}
+        initialTab={sp.tab === "invoices" ? "invoices" : "quotes"}
+        initialFilter={["all", "unpaid", "partial", "paid", "overdue"].includes(sp.filter ?? "") ? sp.filter! : "all"}
       />
     </div>
   );

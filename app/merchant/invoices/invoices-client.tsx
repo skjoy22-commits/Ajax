@@ -34,15 +34,19 @@ export function InvoicesClient({
   initialQuotes = [],
   customerLabel,
   serviceLabel,
+  initialTab = "quotes",
+  initialFilter = "all",
 }: {
   initialInvoices: InvoiceItem[];
   initialQuotes?: QuoteItem[];
   customerLabel?: string;
   serviceLabel?: string;
+  initialTab?: "quotes" | "invoices";
+  initialFilter?: string;
 }) {
   const custLabel = customerLabel ?? "Client";
   const svcLabel = serviceLabel ?? "Service";
-  const [activeTab, setActiveTab] = useState<"quotes" | "invoices">("quotes");
+  const [activeTab, setActiveTab] = useState<"quotes" | "invoices">(initialTab);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Quotes state (operational empty until created)
@@ -59,7 +63,7 @@ export function InvoicesClient({
   // Search & filter
   const [searchQuery, setSearchQuery] = useState("");
   const [quoteFilter, setQuoteFilter] = useState("all");
-  const [invoiceFilter, setInvoiceFilter] = useState("all");
+  const [invoiceFilter, setInvoiceFilter] = useState(initialFilter);
 
   // Quote Form
   const [qCustomer, setQCustomer] = useState("");
@@ -190,7 +194,9 @@ export function InvoicesClient({
     .filter((q) => q.customer.toLowerCase().includes(searchQuery.toLowerCase()) || q.quoteNumber.toLowerCase().includes(searchQuery.toLowerCase()));
 
   const filteredInvoices = invoices
-    .filter((i) => invoiceFilter === "all" || i.status === invoiceFilter)
+    .filter((i) => invoiceFilter === "all" || i.status === invoiceFilter ||
+      (invoiceFilter === "overdue" && i.dueAmount > 0 && /^\d{4}-\d{2}-\d{2}/.test(i.dueDate) &&
+        i.dueDate.slice(0, 10) < new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10)))
     .filter((i) => i.customer.toLowerCase().includes(searchQuery.toLowerCase()) || i.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (

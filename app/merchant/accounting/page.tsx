@@ -16,7 +16,8 @@ async function getMerchant() {
   return { supabase, merchant };
 }
 
-export default async function AccountingPage() {
+export default async function AccountingPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const sp = await searchParams;
   const { supabase, merchant } = await getMerchant();
 
   const { data: dbEntries } = await supabase
@@ -50,7 +51,7 @@ export default async function AccountingPage() {
 
   return (
     <div className="max-w-5xl">
-      <AccountingClient initialRecords={ledgerRecords} />
+      <AccountingClient initialRecords={ledgerRecords} initialTab={["ledger", "accounts", "reports"].includes(sp.tab ?? "") ? (sp.tab as "ledger" | "accounts" | "reports") : "overview"} />
     </div>
   );
 }

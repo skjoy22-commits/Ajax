@@ -43,15 +43,17 @@ export function CampaignsClient({
   initialCoupons,
   merchantSlug,
   bookingPlural,
+  initialTab = "campaigns",
 }: {
   initialCampaigns?: CampaignItem[];
   campaignsPersistenceReady?: boolean;
   initialCoupons: InitialCoupon[];
   merchantSlug: string;
   bookingPlural?: string;
+  initialTab?: "campaigns" | "coupons" | "research" | "growth" | "goals";
 }) {
   const bookingsLabel = bookingPlural ?? "Bookings";
-  const [activeTab, setActiveTab] = useState<"campaigns" | "coupons" | "research" | "growth" | "goals">("campaigns");
+  const [activeTab, setActiveTab] = useState<"campaigns" | "coupons" | "research" | "growth" | "goals">(initialTab);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Campaigns list (empty until created)
