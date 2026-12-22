@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth-errors";
 import { headers } from "next/headers";
 import { PasswordInput } from "@/components/password-input";
+import { industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 const ERR_KEYS: Record<AuthErrorCode, string> = {
   invalid_email: "login.errEmail",
@@ -142,13 +143,13 @@ async function signInWithPw(formData: FormData) {
 async function signUpWithPw(formData: FormData) {
   "use server";
   const businessName = String(formData.get("signup-name") || "").trim().slice(0, 160);
-  const businessType = String(formData.get("signup-business-type") || "general_service").trim().slice(0, 80);
+  const businessType = industrySelectionValue(String(formData.get("signup-business-type") || ""), String(formData.get("signup-custom-industry") || ""));
   const email = normalizeEmail(formData.get("signup-email"));
   const password = String(formData.get("signup-password") || "");
   const next = safeNext(formData.get("next"));
 
   const keep = `mode=signup&for=signup&email=${encodeURIComponent(email)}&name=${encodeURIComponent(businessName)}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}`;
-  if (!businessName) redirect(`/login?${keep}&err=generic`);
+  if (!businessName || !isValidIndustrySelection(businessType)) redirect(`/login?${keep}&err=generic`);
   if (!isValidEmailFormat(email)) redirect(`/login?${keep}&err=invalid_email`);
   if (password.length < 6) redirect(`/login?${keep}&err=weak_password`);
 
@@ -192,7 +193,7 @@ async function verifySignupOtp(formData: FormData) {
   const email = normalizeEmail(formData.get("email"));
   const token = String(formData.get("token") || "").replace(/\s+/g, "").trim();
   const businessName = String(formData.get("name") || "").trim().slice(0, 160);
-  const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
+  const businessType = String(formData.get("btype") || "").trim().slice(0, 80);
   const next = safeNext(formData.get("next"));
 
   if (!email || !token) {
@@ -226,10 +227,16 @@ async function verifySignupOtp(formData: FormData) {
   const metaName = verifyRes.data.user.user_metadata?.business_name;
   const metaType = verifyRes.data.user.user_metadata?.business_type;
 
+  const signupIndustry = isValidIndustrySelection(businessType)
+    ? businessType
+    : typeof metaType === "string" && isValidIndustrySelection(metaType)
+      ? metaType
+      : "";
+  if (!signupIndustry) redirect("/onboarding");
   await provisionMerchantForUser(supabase, {
     ownerEmail: verifyRes.data.user.email,
     businessName: businessName || (typeof metaName === "string" ? metaName : "My Business"),
-    businessType: businessType || (typeof metaType === "string" ? metaType : "general_service"),
+    businessType: signupIndustry,
   });
 
   redirect(next);
@@ -239,7 +246,7 @@ async function resendSignupOtp(formData: FormData) {
   "use server";
   const email = normalizeEmail(formData.get("email"));
   const businessName = String(formData.get("name") || "").trim().slice(0, 160);
-  const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
+  const businessType = String(formData.get("btype") || "").trim().slice(0, 80);
   const next = safeNext(formData.get("next"));
   if (!email) redirect(`/login?mode=signup&next=${encodeURIComponent(next)}`);
 
@@ -300,9 +307,10 @@ export default async function LoginPage({
       </p>
     ) : null;
   const keptEmail = normalizeEmail(sp.email);
-  const keptBtype = BUSINESS_TEMPLATES.some((tpl) => tpl.id === sp.btype)
+  const keptBtype = BUSINESS_TEMPLATES.some((tpl) => tpl.id === sp.btype) || sp.btype === "general_service"
     ? sp.btype
-    : "beauty_parlour";
+    : "";
+  const keptCustomIndustry = sp.btype?.startsWith("custom:") ? sp.btype.slice(7) : "";
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#080C0B] px-4 py-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
@@ -361,7 +369,7 @@ export default async function LoginPage({
               )}
               <input type="hidden" name="email" value={sp.email} />
               <input type="hidden" name="name" value={sp.name || ""} />
-              <input type="hidden" name="btype" value={sp.btype || "general_service"} />
+              <input type="hidden" name="btype" value={sp.btype || ""} />
               <input type="hidden" name="next" value={nextPath} />
               <input
                 name="token"
@@ -384,7 +392,7 @@ export default async function LoginPage({
             <form action={resendSignupOtp}>
               <input type="hidden" name="email" value={sp.email} />
               <input type="hidden" name="name" value={sp.name || ""} />
-              <input type="hidden" name="btype" value={sp.btype || "general_service"} />
+              <input type="hidden" name="btype" value={sp.btype || ""} />
               <input type="hidden" name="next" value={nextPath} />
               <button
                 type="submit"
@@ -489,15 +497,27 @@ export default async function LoginPage({
                 defaultValue={keptBtype}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500"
               >
+                <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
                 {BUSINESS_TEMPLATES.map((tpl) => (
                   <option key={tpl.id} value={tpl.id}>
                     {locale === "bn" ? `${tpl.name.bn} (${tpl.name.en})` : tpl.name.en}
                   </option>
                 ))}
                 <option value="general_service">
-                  {locale === "bn" ? "অন্যান্য সার্ভিস ব্যবসা" : "Other Service Business"}
+                  {locale === "bn" ? "অন্যান্য (নিচে প্রকৃত নাম লিখুন)" : "Other (write the actual name below)"}
                 </option>
               </select>
+              <label htmlFor="signup-custom-industry" className="mt-2 block text-[11px] font-semibold text-zinc-300">
+                {locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, write the actual industry name"}
+              </label>
+              <input
+                id="signup-custom-industry"
+                name="signup-custom-industry"
+                defaultValue={keptCustomIndustry}
+                maxLength={72}
+                placeholder={locale === "bn" ? "যেমন: হোম টিউশন সার্ভিস" : "e.g. Home Tuition Service"}
+                className="mt-1 min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
+              />
             </div>
 
             <div>

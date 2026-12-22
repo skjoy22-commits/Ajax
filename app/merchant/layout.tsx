@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale, getDict, t } from "@/lib/i18n";
-import { getIndustryLabel, getVerticalLabels } from "@/lib/vertical";
+import { getIndustryLabel, getVerticalLabels, isValidIndustrySelection, resolveIndustry } from "@/lib/vertical";
 import { MitraAssistantWidget } from "@/components/mitra-assistant-widget";
 import { MerchantSidebar } from "@/components/merchant-sidebar";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
@@ -23,7 +23,7 @@ export default async function MerchantLayout({
 
   const { data: merchants, error: mError } = await supabase
     .from("merchants")
-    .select("id, name, slug, business_type")
+    .select("id, name, slug, business_type, metadata")
     .eq("owner_email", user.email.toLowerCase())
     .order("created_at", { ascending: true });
 
@@ -31,11 +31,11 @@ export default async function MerchantLayout({
     console.error("MerchantLayout query error:", mError);
   }
 
-  let merchantList = merchants ?? [];
+  let merchantList: Array<{ id: string; name: string; slug: string; business_type: string; metadata?: Record<string, unknown> | null }> = merchants ?? [];
   if (merchantList.length === 0) {
     const { data: staffRows } = await supabase
       .from("staff_members")
-      .select("merchant_id, merchants(id, name, slug, business_type)")
+      .select("merchant_id, merchants(id, name, slug, business_type, metadata)")
       .eq("email", user.email.toLowerCase())
       .eq("active", true);
 
@@ -43,16 +43,16 @@ export default async function MerchantLayout({
       .map((r: Record<string, unknown>) =>
         Array.isArray(r.merchants) ? r.merchants[0] : r.merchants
       )
-      .filter(Boolean) as Array<{ id: string; name: string; slug: string; business_type: string }>;
+      .filter(Boolean) as Array<{ id: string; name: string; slug: string; business_type: string; metadata?: Record<string, unknown> | null }>;
 
     if (staffMerchants.length === 0) {
       const metaName = user.user_metadata?.business_name;
       const metaType = user.user_metadata?.business_type;
-      if (typeof metaName === "string" && metaName.trim()) {
+      if (typeof metaName === "string" && metaName.trim() && typeof metaType === "string" && isValidIndustrySelection(metaType)) {
         const provisioned = await provisionMerchantForUser(supabase, {
           ownerEmail: user.email,
           businessName: metaName,
-          businessType: typeof metaType === "string" ? metaType : "general_service",
+          businessType: metaType as string,
         });
         if (provisioned.merchant) {
           merchantList = [provisioned.merchant];
@@ -69,8 +69,14 @@ export default async function MerchantLayout({
 
   const cookieStore = await cookies();
   const activeMerchantId = cookieStore.get("ajax_active_merchant")?.value;
-  const merchant =
+  const selectedMerchant =
     merchantList.find((m) => m.id === activeMerchantId) || merchantList[0];
+  const authBusinessType = typeof user.user_metadata?.business_type === "string" ? user.user_metadata.business_type : null;
+  const merchantListResolved = merchantList.map((m) => ({
+    ...m,
+    business_type: resolveIndustry(m.business_type, "en", { metadata: m.metadata, authBusinessType }).value,
+  }));
+  const merchant = merchantListResolved.find((m) => m.id === selectedMerchant.id) || merchantListResolved[0];
 
   // Readiness metrics for Mitra Assistant and Sidebar
   const [
@@ -102,7 +108,7 @@ export default async function MerchantLayout({
       {/* Left Sidebar */}
       <MerchantSidebar
         currentMerchant={merchant}
-        merchants={merchantList}
+        merchants={merchantListResolved}
         brandMark={t(dict, "common.brandMark")}
         dict={dict}
         verticalLabels={verticalLabels}

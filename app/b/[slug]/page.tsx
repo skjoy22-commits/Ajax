@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getPublicIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 import { fetchGoogleCalendarBusySlots, mergeBusyRanges } from "@/lib/google-calendar";
@@ -88,6 +88,7 @@ export default async function BookingPage({
   const il = intlLocale(locale);
   // Store's industry vocabulary — the customer sees this industry's words
   const vl = getVerticalLabels(businessType, locale);
+  const industryLabel = getPublicIndustryLabel(businessType, locale);
 
 
   const date = sp.date ?? dayStr(0);
@@ -172,7 +173,7 @@ export default async function BookingPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {vl.instantBooking}
+                {industryLabel ? `${industryLabel} · ` : ""}{vl.instantBooking}
               </span>
             </div>
           </div>

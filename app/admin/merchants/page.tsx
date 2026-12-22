@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, EmptyState, PageHeader, SetupRequired, StatusPill, inputClass, secondaryButtonClass, tableClass, tdClass, thClass } from "@/components/admin/ui";
 import { getAdminSnapshot } from "@/lib/admin-data";
 import { activationStage, formatDateTime, maskEmail, merchantRiskFlags } from "@/lib/admin";
+import { getIndustryLabel } from "@/lib/vertical";
 
 const views = ["all", "paid", "free", "expiring", "inactive", "stuck", "low-credits", "suspended"] as const;
 export default async function MerchantsPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string }> }) {
@@ -20,7 +21,7 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Pr
       : view === "stuck" ? flags.some((flag) => flag.includes("Stuck"))
       : view === "low-credits" ? merchant.credit_balance <= 25
       : merchant.admin_status === "suspended";
-    return inView && (!q || `${merchant.name} ${merchant.slug} ${merchant.business_type} ${merchant.owner_email} ${merchant.tags.join(" ")}`.toLowerCase().includes(q));
+    return inView && (!q || `${merchant.name} ${merchant.slug} ${merchant.business_type} ${getIndustryLabel(merchant.business_type, "bn")} ${getIndustryLabel(merchant.business_type, "en")} ${merchant.owner_email} ${merchant.tags.join(" ")}`.toLowerCase().includes(q));
   });
   const viewCount = (item: string) => item === "all" ? snapshot.merchants.length
     : snapshot.merchants.filter((merchant) => {
@@ -45,7 +46,7 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Pr
             <tbody className="divide-y divide-white/[0.06]">{merchants.map((merchant) => {
               const flags = merchantRiskFlags(merchant);
               return <tr key={merchant.id} className="hover:bg-white/[0.02]">
-                <td data-label="Business" className={tdClass}><Link href={`/admin/merchants/${merchant.id}`} className="font-semibold text-white hover:text-brass-300">{merchant.name}</Link><span className="block text-xs text-zinc-500">{merchant.business_type} · /{merchant.slug} · {maskEmail(merchant.owner_email)}</span>{merchant.tags.length ? <span className="mt-1 block text-xs text-brass-300">{merchant.tags.join(", ")}</span> : null}</td>
+                <td data-label="Business" className={tdClass}><Link href={`/admin/merchants/${merchant.id}`} className="font-semibold text-white hover:text-brass-300">{merchant.name}</Link><span className="block text-xs text-zinc-500">{getIndustryLabel(merchant.business_type, "bn")} · /{merchant.slug} · {maskEmail(merchant.owner_email)}</span>{merchant.tags.length ? <span className="mt-1 block text-xs text-brass-300">{merchant.tags.join(", ")}</span> : null}</td>
                 <td data-label="Plan" className={tdClass}><StatusPill value={merchant.plan_id} />{merchant.admin_status === "suspended" ? <span className="ml-2"><StatusPill value="suspended" /></span> : null}</td>
                 <td data-label="Activation" className={tdClass}>{activationStage(merchant).label}</td>
                 <td data-label="Bookings 30d" className={`${tdClass} nums`}>{merchant.bookings_30d}</td>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 import { randomBytes } from "crypto";
+import { isValidIndustrySelection, normalizeBusinessType } from "@/lib/vertical";
 
 export interface ProvisionInput {
   ownerEmail: string;
@@ -26,9 +27,9 @@ export async function provisionMerchantForUser(
 }> {
   const email = input.ownerEmail.trim().toLowerCase();
   const name = input.businessName.trim().slice(0, 160);
-  const businessType = input.businessType.trim().slice(0, 80) || "general_service";
-  if (!email || !name) {
-    return { merchant: null, error: "Missing owner email or business name" };
+  const businessType = normalizeBusinessType(input.businessType);
+  if (!email || !name || !isValidIndustrySelection(businessType)) {
+    return { merchant: null, error: "Missing owner email, business name or industry" };
   }
 
   // Return existing merchant if already provisioned for this email + name

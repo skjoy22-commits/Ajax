@@ -11,6 +11,7 @@ export interface HomeViewData {
   locale: "bn" | "en";
   businessName: string;
   industry: string;
+  industrySelected: boolean;
   tagline: string;
   roleLabel: string;
   planLabel: string;
@@ -110,7 +111,11 @@ export function MerchantHomeView(d: HomeViewData) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="min-w-0 break-words text-2xl font-black tracking-tight text-white sm:text-3xl">{d.businessName}</h1>
-            <span className="max-w-full truncate rounded-full border border-brass-500/35 bg-brass-500/10 px-3 py-1 text-[11px] font-bold text-brass-200">{d.industry}</span>
+            {d.industrySelected ? (
+              <span className="max-w-full truncate rounded-full border border-brass-500/35 bg-brass-500/10 px-3 py-1 text-[11px] font-bold text-brass-200" title={d.industry}>{L("ইন্ডাস্ট্রি", "Industry")}: {d.industry}</span>
+            ) : (
+              <Link href="/merchant/settings#industry" className="inline-flex min-h-11 max-w-full items-center truncate rounded-full border border-amber-400/45 bg-amber-400/10 px-3 py-1 text-[11px] font-black text-amber-200 hover:bg-amber-400/20">{d.industry} →</Link>
+            )}
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
             {L("এক নজরে আজকের কাজ, ব্যবসার অবস্থা আর পরের পদক্ষেপ। যেকোনো অংশে ক্লিক করলেই বিস্তারিত পেজ খুলবে।", "Today's work, business health and next steps at a glance. Click any area for detail.")}

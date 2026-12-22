@@ -573,7 +573,7 @@ export function getVerticalLabels(
   businessType: string | null | undefined,
   locale: Locale
 ): VerticalLabels {
-  const key = (businessType || "general_service").trim();
+  const key = normalizeBusinessType(businessType) || "general_service";
   const p = VERTICAL_PROFILES[key] ?? VERTICAL_PROFILES.general_service;
   const L = (n: VerticalNoun): string => n[locale];
   const isBn = locale === "bn";
@@ -631,22 +631,124 @@ export function getVerticalLabels(
   };
 }
 
+const INDUSTRY_ALIASES: Record<string, string> = {
+  beauty_salon: "beauty_parlour", parlour: "beauty_parlour", parlor: "beauty_parlour",
+  mens_salon_grooming: "mens_salon", barber: "mens_salon", barbershop: "mens_salon",
+  coaching: "coaching_centre", coaching_center: "coaching_centre", tutor: "coaching_centre",
+  doctor: "doctor_chamber", clinic: "doctor_chamber", chamber: "doctor_chamber",
+  photography_studio: "photography", photo_studio: "photography",
+  ac_home_repair: "ac_repair", home_repair: "ac_repair",
+  dental: "dental_clinic", dentist: "dental_clinic",
+  gym: "gym_fitness", fitness: "gym_fitness", personal_trainer: "gym_fitness",
+  yoga: "yoga_pilates", pilates: "yoga_pilates", wellness_studio: "yoga_pilates",
+  spa: "spa_massage", massage: "spa_massage",
+  mehendi: "mehendi_artist", henna_artist: "mehendi_artist",
+  tailor: "tailor_boutique", boutique: "tailor_boutique",
+  car_wash: "car_wash_detailing", auto_workshop: "auto_garage", garage: "auto_garage",
+  interior: "interior_design", cleaning: "cleaning_pest", pest_control: "cleaning_pest",
+  law_firm: "legal_tax", tax_consultant: "legal_tax", legal: "legal_tax",
+  visa_agency: "study_abroad", pet_clinic: "pet_vet", vet: "pet_vet",
+  event_planner: "event_decor", events: "event_decor",
+  phone_repair: "laptop_mobile_repair", laptop_repair: "laptop_mobile_repair",
+  physio: "physiotherapy", rehab: "physiotherapy",
+};
+
+export const INDUSTRY_OPTIONS = Object.values(VERTICAL_PROFILES)
+  .filter((p) => p.id !== "general_service")
+  .map((p) => ({ id: p.id, name: p.name }));
+
+/** Canonical stored value; `custom:<exact text>` preserves an Other industry. */
+export function normalizeBusinessType(value: string | null | undefined): string {
+  const raw = String(value || "").trim().slice(0, 80);
+  if (!raw) return "";
+  if (/^custom:/i.test(raw)) {
+    const custom = raw.slice(7).trim().replace(/\s+/g, " ").slice(0, 72);
+    return custom ? `custom:${custom}` : "";
+  }
+  const key = raw.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  if (["general", "general_service", "other", "other_service", "other_service_business", "service_business"].includes(key)) return "general_service";
+  return INDUSTRY_ALIASES[key] ?? key;
+}
+
+export function isIndustrySelected(value: string | null | undefined): boolean {
+  const key = normalizeBusinessType(value);
+  return Boolean(key && key !== "general_service");
+}
+
+export function isValidIndustrySelection(value: string | null | undefined): boolean {
+  const key = normalizeBusinessType(value);
+  return Boolean(key && key !== "general_service" && (VERTICAL_PROFILES[key] || key.startsWith("custom:")));
+}
+
+/** Combine a select value with Other text from signup/onboarding/settings. */
+export function industrySelectionValue(selected: string | null | undefined, custom: string | null | undefined): string {
+  const key = normalizeBusinessType(selected);
+  if (key.startsWith("custom:")) return key;
+  if (key && key !== "general_service") return key;
+  const text = String(custom || "").trim().replace(/\s+/g, " ").slice(0, 72);
+  return text ? `custom:${text}` : "";
+}
+
+export interface IndustryResolution {
+  value: string;
+  label: string;
+  selected: boolean;
+  source: "merchant" | "metadata" | "auth" | "missing";
+}
+
+/**
+ * Resolve display industry without inventing one. A specific merchant value
+ * wins; generic/missing merchant data may be recovered from merchant metadata
+ * or signup auth metadata when those contain a specific industry.
+ */
+export function resolveIndustry(
+  businessType: string | null | undefined,
+  locale: Locale,
+  fallbacks?: { metadata?: Record<string, unknown> | null; authBusinessType?: string | null }
+): IndustryResolution {
+  const candidates: Array<[string | null | undefined, IndustryResolution["source"]]> = [
+    [businessType, "merchant"],
+    [typeof fallbacks?.metadata?.business_type === "string" ? fallbacks.metadata.business_type : null, "metadata"],
+    [typeof fallbacks?.metadata?.industry === "string" ? fallbacks.metadata.industry : null, "metadata"],
+    [typeof fallbacks?.metadata?.category === "string" ? fallbacks.metadata.category : null, "metadata"],
+    [fallbacks?.authBusinessType, "auth"],
+  ];
+  for (const [candidate, source] of candidates) {
+    if (isIndustrySelected(candidate)) {
+      const value = normalizeBusinessType(candidate);
+      return { value, label: getIndustryLabel(value, locale), selected: true, source };
+    }
+  }
+  return {
+    value: "general_service",
+    label: locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry",
+    selected: false,
+    source: "missing",
+  };
+}
+
 /**
  * Human industry/business-type label for display beside the company name.
- * Known signup types use their localized profile name; unknown custom types
- * are humanized (never raw snake_case); empty falls back to general service.
+ * Missing/generic data is an explicit setup action, never "Service Business".
  */
 export function getIndustryLabel(
   businessType: string | null | undefined,
   locale: Locale
 ): string {
-  const key = (businessType || "").trim();
+  const key = normalizeBusinessType(businessType);
   const profile = VERTICAL_PROFILES[key];
-  if (profile) return profile.name[locale];
-  if (!key) return VERTICAL_PROFILES.general_service.name[locale];
-  return key
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  if (profile && key !== "general_service") return profile.name[locale];
+  if (!key || key === "general_service") {
+    return locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry";
+  }
+  const custom = key.startsWith("custom:") ? key.slice(7) : key.replace(/[_-]+/g, " ");
+  return custom.trim().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Public pages omit the industry rather than showing a setup CTA/generic. */
+export function getPublicIndustryLabel(
+  businessType: string | null | undefined,
+  locale: Locale
+): string | null {
+  return isIndustrySelected(businessType) ? getIndustryLabel(businessType, locale) : null;
 }

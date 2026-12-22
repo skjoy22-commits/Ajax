@@ -3,6 +3,7 @@ import "./admin.css";
 import { AdminShell, type AdminSearchItem } from "@/components/admin/admin-shell";
 import { getAdminSnapshot } from "@/lib/admin-data";
 import { maskEmail, maskTrxId } from "@/lib/admin";
+import { getIndustryLabel } from "@/lib/vertical";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await connection(); // request-time only: age/Date rendering must never prerender
@@ -10,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const searchItems: AdminSearchItem[] = snapshot ? [
     ...snapshot.merchants.map((merchant) => ({
       label: merchant.name,
-      detail: `${merchant.business_type} · ${merchant.plan_id} · ${maskEmail(merchant.owner_email)}`,
+      detail: `${getIndustryLabel(merchant.business_type, "bn")} · ${merchant.plan_id} · ${maskEmail(merchant.owner_email)}`,
       href: `/admin/merchants/${merchant.id}`,
       kind: "Merchant",
     })),

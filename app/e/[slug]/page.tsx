@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getDict, t } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getPublicIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import LanguageSwitcher from "@/components/language-switcher";
 
@@ -42,6 +42,7 @@ export default async function EnquiryPage({
   // Industry-aware vocabulary for this merchant
   const businessType = merchant.business_type || "general_service";
   const vl = getVerticalLabels(businessType, locale);
+  const industryLabel = getPublicIndustryLabel(businessType, locale);
 
   const services = storefront.services ?? [];
   const addons = storefront.addons ?? {};
@@ -75,7 +76,7 @@ export default async function EnquiryPage({
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400 block mt-0.5">
-                {vl.customer} {t(dict, "enq.suffix").toLowerCase()} · {t(dict, "enq.directResponse")}
+                {industryLabel ? `${industryLabel} · ` : ""}{vl.customer} {t(dict, "enq.suffix").toLowerCase()} · {t(dict, "enq.directResponse")}
               </span>
             </div>
           </div>

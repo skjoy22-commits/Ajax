@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getIndustryLabel } from "@/lib/vertical";
+import { INDUSTRY_OPTIONS, getIndustryLabel, industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
@@ -32,6 +32,8 @@ export function BusinessSwitcher({
   const [open, setOpen] = useState(false);
   const [addingBusiness, setAddingBusiness] = useState(false);
   const [newBizName, setNewBizName] = useState("");
+  const [newBizIndustry, setNewBizIndustry] = useState("");
+  const [newBizCustomIndustry, setNewBizCustomIndustry] = useState("");
   const [creatingBiz, setCreatingBiz] = useState(false);
   const [editingMitra, setEditingMitra] = useState(false);
   const [nameInput, setNameInput] = useState(mitraName);
@@ -69,13 +71,14 @@ export function BusinessSwitcher({
 
   const handleCreateBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newBizName.trim()) return;
+    const businessType = industrySelectionValue(newBizIndustry, newBizCustomIndustry);
+    if (!newBizName.trim() || !isValidIndustrySelection(businessType)) return;
     setCreatingBiz(true);
     try {
       const res = await fetch("/api/merchant/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newBizName.trim() }),
+        body: JSON.stringify({ name: newBizName.trim(), business_type: businessType, custom_industry: newBizCustomIndustry.trim() }),
       });
       const data = await res.json();
       if (res.ok && data.merchant?.id) {
@@ -227,6 +230,27 @@ export function BusinessSwitcher({
                   maxLength={50}
                   autoFocus
                 />
+                <select
+                  value={newBizIndustry}
+                  onChange={(e) => setNewBizIndustry(e.target.value)}
+                  required
+                  aria-label={locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}
+                  className="min-h-11 w-full rounded-xl bg-ink-900 border border-ink-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-brass-500"
+                >
+                  <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
+                  {INDUSTRY_OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id}>{locale === "bn" ? `${option.name.bn} (${option.name.en})` : option.name.en}</option>
+                  ))}
+                  <option value="general_service">{locale === "bn" ? "অন্যান্য (নাম লিখুন)" : "Other (write name)"}</option>
+                </select>
+                <input
+                  type="text"
+                  value={newBizCustomIndustry}
+                  onChange={(e) => setNewBizCustomIndustry(e.target.value)}
+                  className="min-h-11 w-full rounded-xl bg-ink-900 border border-ink-700 px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-100/40 focus:outline-none focus:border-brass-500"
+                  placeholder={locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, actual industry name"}
+                  maxLength={72}
+                />
                 <div className="flex justify-end gap-1.5 pt-1">
                   <button
                     type="button"
@@ -237,7 +261,7 @@ export function BusinessSwitcher({
                   </button>
                   <button
                     type="submit"
-                    disabled={creatingBiz || !newBizName.trim()}
+                    disabled={creatingBiz || !newBizName.trim() || !isValidIndustrySelection(industrySelectionValue(newBizIndustry, newBizCustomIndustry))}
                     className="px-3 py-1 text-[11px] rounded-lg bg-brass-500 text-ink-900 font-bold hover:bg-brass-400 disabled:opacity-50"
                   >
                     {creatingBiz ? "Creating..." : "Create"}

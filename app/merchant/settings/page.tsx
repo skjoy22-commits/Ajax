@@ -5,7 +5,7 @@ import { AiConfigPanel } from "./ai-config-panel";
 import { GcalPanel } from "./gcal-panel";
 import { IntegrationKeyPanel } from "./integration-key-panel";
 import { requireMerchantAccess } from "@/lib/merchant-auth";
-import { getIndustryLabel } from "@/lib/vertical";
+import { INDUSTRY_OPTIONS, industrySelectionValue, isValidIndustrySelection, resolveIndustry } from "@/lib/vertical";
 
 async function getMerchant() {
   return requireMerchantAccess("settings");
@@ -14,13 +14,24 @@ async function getMerchant() {
 async function updateStore(formData: FormData) {
   "use server";
   const name = String(formData.get("name") || "").trim().slice(0, 160);
-  if (!name) return;
+  const industry = industrySelectionValue(
+    String(formData.get("business_type") || ""),
+    String(formData.get("custom_industry") || "")
+  );
+  if (!name || !isValidIndustrySelection(industry)) return;
 
   const { supabase, merchant, role } = await getMerchant();
   if (role !== "owner") return;
+  const { error: industryError } = await supabase.rpc("update_merchant_industry", {
+    p_merchant_id: merchant.id,
+    p_business_type: industry,
+  });
+  if (industryError) return;
   await supabase.from("merchants").update({ name }).eq("id", merchant.id);
   revalidatePath("/merchant/settings");
   revalidatePath("/merchant");
+  revalidatePath(`/b/${merchant.slug}`);
+  revalidatePath(`/e/${merchant.slug}`);
 }
 
 async function toggleMitra(formData: FormData) {
@@ -55,7 +66,7 @@ async function updateAddons(formData: FormData) {
 }
 
 export default async function SettingsPage() {
-  const { supabase, merchant } = await getMerchant();
+  const { supabase, merchant, role } = await getMerchant();
 
   const { data: addons } = await supabase
     .from("merchant_addons")
@@ -65,6 +76,9 @@ export default async function SettingsPage() {
 
   const locale = await getLocale();
   const dict = getDict(locale);
+  const industry = resolveIndustry(merchant.industry_value || merchant.business_type, locale, { metadata: merchant.metadata });
+  const selectedIndustry = industry.selected && !industry.value.startsWith("custom:") ? industry.value : "general_service";
+  const customIndustry = industry.value.startsWith("custom:") ? industry.value.slice(7) : "";
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -222,11 +236,46 @@ export default async function SettingsPage() {
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-ink-800 block">{locale === "bn" ? "ইন্ডাস্ট্রি / ব্যবসার ধরন" : "Industry / Business type"}</label>
-                <div className="mt-1 flex items-center rounded-xl border border-brass-500/30 bg-brass-500/10 px-3 py-2">
-                  <span className="truncate text-xs font-bold text-ink-900">{getIndustryLabel(merchant.business_type, locale)}</span>
-                </div>
+              <div id="industry" className="scroll-mt-24">
+                <label htmlFor="business_type" className="text-xs font-semibold text-ink-800 block">{locale === "bn" ? "ইন্ডাস্ট্রি / সার্ভিসের ধরন" : "Industry / Service type"}</label>
+                {!industry.selected ? (
+                  <p className="mt-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                    {locale === "bn" ? "এই অ্যাকাউন্টে নির্দিষ্ট ইন্ডাস্ট্রি সংরক্ষিত নেই। নিচ থেকে আপনার প্রকৃত সার্ভিস নির্বাচন করে সেভ করুন।" : "No specific industry is stored for this account. Choose your actual service below and save."}
+                  </p>
+                ) : null}
+                <select
+                  id="business_type"
+                  name="business_type"
+                  required
+                  disabled={role !== "owner"}
+                  defaultValue={selectedIndustry}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-xs text-ink-900 focus:outline-none focus:ring-1 focus:ring-brass-500 disabled:cursor-not-allowed disabled:bg-paper-50"
+                >
+                  <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
+                  {INDUSTRY_OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {locale === "bn" ? `${option.name.bn} (${option.name.en})` : option.name.en}
+                    </option>
+                  ))}
+                  <option value="general_service">{locale === "bn" ? "অন্যান্য (নিচে নাম লিখুন)" : "Other (write the name below)"}</option>
+                </select>
+                <label htmlFor="custom_industry" className="mt-3 block text-xs font-semibold text-ink-800">
+                  {locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, write the actual industry name"}
+                </label>
+                <input
+                  id="custom_industry"
+                  name="custom_industry"
+                  defaultValue={customIndustry}
+                  disabled={role !== "owner"}
+                  maxLength={72}
+                  placeholder={locale === "bn" ? "যেমন: হোম টিউশন সার্ভিস" : "e.g. Home Tuition Service"}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line-200 px-3 py-2 text-xs text-ink-900 focus:outline-none focus:ring-1 focus:ring-brass-500 disabled:cursor-not-allowed disabled:bg-paper-50"
+                />
+                <p className="mt-1 text-[11px] text-ink-600">
+                  {industry.selected
+                    ? `${locale === "bn" ? "বর্তমান" : "Current"}: ${industry.label}`
+                    : locale === "bn" ? "সেভ করার পর হোমপেজ, হেডার ও পাবলিক পেজে এই নাম দেখাবে।" : "After saving, this name will appear on the homepage, header and public page."}
+                </p>
               </div>
 
               <div>

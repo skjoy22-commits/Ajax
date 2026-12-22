@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 import { cleanString } from "@/lib/api-validation";
 import { randomBytes } from "crypto";
+import { industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -17,14 +18,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const name = cleanString(body.name, 160);
-    const businessType = cleanString(body.business_type, 80) || "general_service";
+    const businessType = industrySelectionValue(cleanString(body.business_type, 80), cleanString(body.custom_industry, 72));
     if (!name) {
       return NextResponse.json({ error: "Store name is required" }, { status: 400 });
     }
 
     const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
-    if (!template) {
-      return NextResponse.json({ error: "Invalid business type" }, { status: 400 });
+    if (!isValidIndustrySelection(businessType)) {
+      return NextResponse.json({ error: "Select your industry" }, { status: 400 });
     }
     const { count: ownedCount } = await supabase
       .from("merchants")
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     }
 
     const { error: servicesError } = await supabase.from("services").insert(
-        template.services.map((s) => ({
+        (template?.services ?? []).map((s) => ({
           merchant_id: newMerch.id,
           name: s.name.en,
           price_mode: s.price_mode,

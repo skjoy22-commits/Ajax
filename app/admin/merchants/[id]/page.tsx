@@ -4,6 +4,7 @@ import { manageMerchant } from "@/app/admin/actions";
 import { Card, EmptyState, Notice, PageHeader, SetupRequired, Stat, StatusPill, buttonClass, inputClass, secondaryButtonClass } from "@/components/admin/ui";
 import { getAdminSnapshot } from "@/lib/admin-data";
 import { activationStage, canPerform, formatBdt, formatDateTime, maskEmail, maskTrxId, merchantRiskFlags } from "@/lib/admin";
+import { getIndustryLabel, isIndustrySelected } from "@/lib/vertical";
 
 export default async function MerchantDetailPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -23,6 +24,7 @@ export default async function MerchantDetailPage({ params, searchParams }: {
   const stage = activationStage(merchant);
   const canManage = canPerform(snapshot.actor.role, "merchants.manage");
   const checklist = [
+    ["Industry selected", isIndustrySelected(merchant.business_type), getIndustryLabel(merchant.business_type, "bn")],
     ["Service added", merchant.services_count > 0, `${merchant.services_count} active service`],
     ["Booking hours set", merchant.hours_count > 0, `${merchant.hours_count} day(s) configured`],
     ["First enquiry", merchant.enquiries_count > 0, `${merchant.enquiries_count} enquiry`],
@@ -32,7 +34,7 @@ export default async function MerchantDetailPage({ params, searchParams }: {
   return (
     <>
       <Notice searchParams={sp} />
-      <PageHeader eyebrow={`Merchant 360 · ${merchant.business_type}`} title={merchant.name}
+      <PageHeader eyebrow={`Merchant 360 · ${getIndustryLabel(merchant.business_type, "bn")}`} title={merchant.name}
         description={`${maskEmail(merchant.owner_email)} · /b/${merchant.slug} · joined ${formatDateTime(merchant.created_at)}`}
         action={<div className="flex flex-wrap gap-2"><StatusPill value={merchant.plan_id} /><StatusPill value={merchant.admin_status} /></div>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

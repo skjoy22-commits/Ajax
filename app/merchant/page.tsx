@@ -1,6 +1,6 @@
 import { requireMerchantAccess } from "@/lib/merchant-auth";
 import { getLocale, intlLocale } from "@/lib/i18n";
-import { getIndustryLabel, getVerticalLabels } from "@/lib/vertical";
+import { getVerticalLabels, resolveIndustry } from "@/lib/vertical";
 import { getBaseUrl } from "@/lib/site-url";
 import { arePaymentsEnabled } from "@/lib/subscription";
 import { canAccessModule } from "@/lib/rbac";
@@ -20,7 +20,8 @@ export default async function MerchantHome() {
   const bn = locale === "bn";
   const L = (b: string, e: string) => (bn ? b : e);
   const il = intlLocale(locale);
-  const vl = getVerticalLabels(merchant.business_type, locale);
+  const industry = resolveIndustry(merchant.industry_value || merchant.business_type, locale, { metadata: merchant.metadata });
+  const vl = getVerticalLabels(industry.value, locale);
   const now = new Date();
   const todayStart = dhakaDayStart(now);
   const tomorrowStart = addDays(todayStart, 1);
@@ -123,6 +124,10 @@ export default async function MerchantHome() {
       detail: age !== null ? L(`সবচেয়ে পুরোনোটি ${age} ঘণ্টা ধরে অপেক্ষায়। উত্তর অনুমোদন বা সম্পাদনা করুন।`, `Oldest waiting ${age}h. Approve or edit the reply.`) : L("উত্তর অনুমোদন বা সম্পাদনা করুন।", "Approve or edit the reply."),
       href: "/merchant/decisions?filter=waiting", action: L("সিদ্ধান্ত নিন", "Decide") });
   }
+  if (!industry.selected && role === "owner") attention.push({ id: "industry", severity: "high",
+    title: L("ইন্ডাস্ট্রি নির্বাচন করুন", "Select your industry"),
+    detail: L("সাইন আপের সময়ের নির্দিষ্ট সার্ভিস/ইন্ডাস্ট্রি এই অ্যাকাউন্টে সংরক্ষিত নেই। সেটিংস থেকে নির্বাচন করলে হোমপেজ ও ওয়ার্কস্পেস সেই অনুযায়ী সাজবে।", "This account has no specific signup industry stored. Choose it in Settings so the homepage and workspace match your service."),
+    href: "/merchant/settings#industry", action: L("নির্বাচন করুন", "Select") });
   if (ops && cnt(pendingCount) > 0) attention.push({ id: "pending", severity: "high", count: cnt(pendingCount),
     title: L(`${cnt(pendingCount)}টি বুকিং নিশ্চিত করা বাকি`, `${cnt(pendingCount)} bookings to confirm`),
     detail: L("আজ থেকে সামনের অনিশ্চিত বুকিং যাচাই করুন।", "Review upcoming unconfirmed bookings."),
@@ -243,6 +248,7 @@ export default async function MerchantHome() {
   ] : null;
 
   const setup: HomeViewData["setup"] = ops ? [
+    { label: industry.selected ? `${L("ইন্ডাস্ট্রি", "Industry")}: ${industry.label}` : L("ইন্ডাস্ট্রি নির্বাচন করুন", "Select industry"), done: industry.selected, href: role === "owner" ? "/merchant/settings#industry" : "/merchant" },
     { label: L("সক্রিয় সার্ভিস", "Active service"), done: cnt(servicesActive) > 0, href: "/merchant/services" },
     { label: L("আজকের বুকিং সময়", "Today's booking hours"), done: !!hours, href: role === "owner" ? "/merchant/booking-settings" : "/merchant/services" },
     ...(exec ? [
@@ -292,7 +298,8 @@ export default async function MerchantHome() {
   const data: HomeViewData = {
     locale: bn ? "bn" : "en",
     businessName: merchant.name,
-    industry: getIndustryLabel(merchant.business_type, locale),
+    industry: industry.label,
+    industrySelected: industry.selected,
     tagline: vl.tagline,
     roleLabel: ({ owner: L("মালিক", "Owner"), manager: "Manager", receptionist: "Receptionist", accountant: "Accountant" } as Record<string, string>)[role],
     planLabel: billingAccess ? `${planId.charAt(0).toUpperCase() + planId.slice(1)} plan` : L("ওয়ার্কস্পেস", "Workspace"),

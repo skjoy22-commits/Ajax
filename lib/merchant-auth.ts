@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { canAccessModule, type MerchantModule, type StaffRole } from "@/lib/rbac";
+import { resolveIndustry } from "@/lib/vertical";
 
 export interface ActiveMerchantRow {
   id: string;
@@ -14,11 +15,15 @@ export interface ActiveMerchantRow {
   cancel_policy?: string | null;
   slot_minutes?: number | null;
   locale?: string | null;
+  metadata?: Record<string, unknown> | null;
+  industry_value?: string;
+  industry_selected?: boolean;
+  industry_source?: string;
   [key: string]: unknown;
 }
 
 const MERCHANT_COLUMNS =
-  "id, name, slug, owner_email, business_type, locale, mitra_paused, advance_percent, cancel_policy, slot_minutes, created_at, credit_balance, monthly_credit_cap";
+  "id, name, slug, owner_email, business_type, metadata, locale, mitra_paused, advance_percent, cancel_policy, slot_minutes, created_at, credit_balance, monthly_credit_cap";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -80,7 +85,13 @@ export async function getActiveMerchant(
   supabase: Supabase,
   email: string
 ): Promise<ActiveMerchantRow | null> {
-  return (await resolveMembership(supabase, email))?.merchant ?? null;
+  const membership = await resolveMembership(supabase, email);
+  if (!membership) return null;
+  const industry = resolveIndustry(membership.merchant.business_type, "en", { metadata: membership.merchant.metadata });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
+  return membership.merchant;
 }
 
 /** Page/server-action guard: redirects when unauthenticated or forbidden. */
@@ -94,6 +105,13 @@ export async function requireMerchantAccess(mod: MerchantModule) {
   const email = user.email.toLowerCase();
   const membership = await resolveMembership(supabase, email);
   if (!membership) redirect("/onboarding");
+  const industry = resolveIndustry(membership.merchant.business_type, "en", {
+    metadata: membership.merchant.metadata,
+    authBusinessType: typeof user.user_metadata?.business_type === "string" ? user.user_metadata.business_type : null,
+  });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
   if (!canAccessModule(membership.role, mod)) redirect("/merchant?err=forbidden");
 
   return { supabase, merchant: membership.merchant, role: membership.role, email };
@@ -110,5 +128,12 @@ export async function getMerchantApiAccess(mod: MerchantModule) {
   const email = user.email.toLowerCase();
   const membership = await resolveMembership(supabase, email);
   if (!membership || !canAccessModule(membership.role, mod)) return null;
+  const industry = resolveIndustry(membership.merchant.business_type, "en", {
+    metadata: membership.merchant.metadata,
+    authBusinessType: typeof user.user_metadata?.business_type === "string" ? user.user_metadata.business_type : null,
+  });
+  membership.merchant.industry_value = industry.value;
+  membership.merchant.industry_selected = industry.selected;
+  membership.merchant.industry_source = industry.source;
   return { supabase, merchant: membership.merchant, role: membership.role, email };
 }

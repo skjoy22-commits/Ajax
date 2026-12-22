@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 import { randomBytes } from "crypto";
+import { industrySelectionValue, isValidIndustrySelection } from "@/lib/vertical";
 
 async function createMerchant(formData: FormData) {
   "use server";
@@ -14,13 +15,13 @@ async function createMerchant(formData: FormData) {
   if (!user?.email) redirect("/login");
 
   const name = String(formData.get("name") || "").trim().slice(0, 160);
-  const businessType = String(formData.get("business_type") || "general_service").trim().slice(0, 80);
+  const businessType = industrySelectionValue(String(formData.get("business_type") || ""), String(formData.get("custom_industry") || ""));
   const service = String(formData.get("service") || "").trim().slice(0, 200);
   const price = Math.min(10_000_000, Math.max(0, Number(formData.get("price") || 0) || 0));
   const duration = [15,30,45,60,90,120,180].includes(Number(formData.get("duration"))) ? Number(formData.get("duration")) : 60;
   const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
 
-  if (!name || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
+  if (!name || !isValidIndustrySelection(businessType) || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
 
   const baseSlug =
     name
@@ -138,18 +139,29 @@ export default async function OnboardingPage({
               id="business_type"
               name="business_type"
               required
-              defaultValue="beauty_parlour"
+              defaultValue=""
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500"
             >
+              <option value="" disabled>{locale === "bn" ? "ইন্ডাস্ট্রি নির্বাচন করুন" : "Select industry"}</option>
               {BUSINESS_TEMPLATES.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
                   {locale === "bn" ? `${tpl.name.bn} (${tpl.name.en})` : tpl.name.en}
                 </option>
               ))}
               <option value="general_service">
-                {locale === "bn" ? "অন্যান্য সার্ভিস ব্যবসা" : "Other Service Business"}
+                {locale === "bn" ? "অন্যান্য (নিচে প্রকৃত নাম লিখুন)" : "Other (write the actual name below)"}
               </option>
             </select>
+            <label htmlFor="custom_industry" className="mt-2 block text-xs font-semibold text-zinc-300">
+              {locale === "bn" ? "অন্যান্য হলে প্রকৃত ইন্ডাস্ট্রির নাম" : "If Other, write the actual industry name"}
+            </label>
+            <input
+              id="custom_industry"
+              name="custom_industry"
+              maxLength={72}
+              placeholder={locale === "bn" ? "যেমন: হোম টিউশন সার্ভিস" : "e.g. Home Tuition Service"}
+              className="mt-1 min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
+            />
           </div>
           <div>
             <label htmlFor="name" className="text-xs font-semibold text-zinc-300 block mb-1">
