@@ -10,12 +10,19 @@ function humanAuthError(dict: Dict, message: string): string {
     return t(dict, "login.errRateLimit");
   if (m.includes("invalid") && m.includes("email")) return t(dict, "login.errEmail");
   if (m.includes("confirm") && m.includes("email")) return t(dict, "login.errConfirm");
-  return message;
+  return t(dict, "login.errEmail");
+}
+
+function safeNext(value: FormDataEntryValue | null): string {
+  const next = String(value || "/merchant");
+  return next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+    ? next.slice(0, 500)
+    : "/merchant";
 }
 
 async function requestOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
   if (!email || !email.includes("@")) redirect("/login?err=email");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ email });
@@ -28,9 +35,9 @@ async function requestOtp(formData: FormData) {
 
 async function verifyOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
   const token = String(formData.get("token") || "").replace(/\s+/g, "").trim();
-  const next = String(formData.get("next") || "/merchant");
+  const next = safeNext(formData.get("next"));
   const supabase = await createClient();
   let verifyRes = await supabase.auth.verifyOtp({
     email,
@@ -55,7 +62,7 @@ async function signInWithPw(formData: FormData) {
   "use server";
   const email = String(formData.get("pw-email") || "").trim().toLowerCase();
   const password = String(formData.get("pw-password") || "");
-  const next = String(formData.get("next") || "/merchant");
+  const next = safeNext(formData.get("next"));
   if (!email || !password) {
     const dict = getDict(await getLocale());
     redirect(`/login?err=${encodeURIComponent(t(dict, "login.errEmail"))}`);
@@ -71,11 +78,11 @@ async function signInWithPw(formData: FormData) {
 
 async function signUpWithPw(formData: FormData) {
   "use server";
-  const businessName = String(formData.get("signup-name") || "").trim();
-  const businessType = String(formData.get("signup-business-type") || "general_service").trim();
+  const businessName = String(formData.get("signup-name") || "").trim().slice(0, 160);
+  const businessType = String(formData.get("signup-business-type") || "general_service").trim().slice(0, 80);
   const email = String(formData.get("signup-email") || "").trim().toLowerCase();
   const password = String(formData.get("signup-password") || "");
-  const next = String(formData.get("next") || "/merchant");
+  const next = safeNext(formData.get("next"));
 
   if (!businessName || !email || !email.includes("@") || password.length < 6) {
     redirect(
@@ -128,11 +135,11 @@ async function signUpWithPw(formData: FormData) {
 
 async function verifySignupOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
   const token = String(formData.get("token") || "").replace(/\s+/g, "").trim();
-  const businessName = String(formData.get("name") || "").trim();
-  const businessType = String(formData.get("btype") || "general_service").trim();
-  const next = String(formData.get("next") || "/merchant");
+  const businessName = String(formData.get("name") || "").trim().slice(0, 160);
+  const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
+  const next = safeNext(formData.get("next"));
 
   if (!email || !token) {
     redirect(`/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&err=Invalid+code`);
@@ -177,9 +184,9 @@ async function verifySignupOtp(formData: FormData) {
 
 async function resendSignupOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const businessName = String(formData.get("name") || "").trim();
-  const businessType = String(formData.get("btype") || "general_service").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
+  const businessName = String(formData.get("name") || "").trim().slice(0, 160);
+  const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
   if (!email) redirect("/login?mode=signup");
 
   const supabase = await createClient();
