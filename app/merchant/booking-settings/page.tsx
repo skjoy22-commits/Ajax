@@ -1,37 +1,36 @@
-import { createClient } from "@/lib/supabase/server";
-import { getActiveMerchant } from "@/lib/merchant-auth";
-import { redirect } from "next/navigation";
+import { requireMerchantAccess } from "@/lib/merchant-auth";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { getVerticalLabels } from "@/lib/vertical";
 
 async function getMerchant() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) redirect("/login");
-  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
-  if (!merchant) redirect("/onboarding");
-  return { supabase, merchant };
+  return requireMerchantAccess("settings");
 }
 
 async function saveSettings(formData: FormData) {
   "use server";
-  const { supabase, merchant } = await getMerchant();
+  const { supabase, merchant, role } = await getMerchant();
+  if (role !== "owner") return;
+  const advancePercent = Math.min(100, Math.max(0, Math.round(Number(formData.get("advance_percent") || 0)) || 0));
+  const slotMinutes = [15, 30, 45, 60, 90, 120].includes(Number(formData.get("slot_minutes")))
+    ? Number(formData.get("slot_minutes"))
+    : 30;
   await supabase
     .from("merchants")
     .update({
-      advance_percent: Number(formData.get("advance_percent") || 0),
-      cancel_policy: String(formData.get("cancel_policy") || ""),
-      slot_minutes: Number(formData.get("slot_minutes") || 30),
+      advance_percent: advancePercent,
+      cancel_policy: String(formData.get("cancel_policy") || "").trim().slice(0, 2000),
+      slot_minutes: slotMinutes,
     })
     .eq("id", merchant.id);
 
   for (const weekday of [0, 1, 2, 3, 4, 5, 6]) {
     const open = formData.get(`open-${weekday}`) === "on";
-    const start = String(formData.get(`start-${weekday}`) || "10:00");
-    const end = String(formData.get(`end-${weekday}`) || "20:00");
+    const startRaw = String(formData.get(`start-${weekday}`) || "10:00");
+    const endRaw = String(formData.get(`end-${weekday}`) || "20:00");
+    const validTime = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const start = validTime.test(startRaw) ? startRaw : "10:00";
+    const end = validTime.test(endRaw) && endRaw > start ? endRaw : "20:00";
     if (open) {
       await supabase.from("booking_hours").upsert(
         { merchant_id: merchant.id, weekday, start_time: start, end_time: end },
