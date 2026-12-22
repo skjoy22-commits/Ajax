@@ -1,68 +1,91 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
+import { cleanString, oneOf } from "@/lib/api-validation";
+import { encryptSecret } from "@/lib/secret-crypto";
 
-function maskKey(k?: string | null): string | null {
-  if (!k || k.length < 8) return k ? "••••" : null;
-  return `${k.slice(0, 4)}••••${k.slice(-4)}`;
-}
-
-async function getAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return { supabase, merchant: null };
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, ai_provider, ai_model, gemini_api_key, openrouter_api_key")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
-  return { supabase, merchant };
+async function getOwnerAccess() {
+  const access = await getMerchantApiAccess("settings");
+  return access?.role === "owner" ? access : null;
 }
 
 export async function GET() {
-  const { merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getOwnerAccess();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
-  return NextResponse.json({
-    ai_provider: merchant.ai_provider || "auto",
-    ai_model: merchant.ai_model || "",
-    has_gemini_key: Boolean(merchant.gemini_api_key || process.env.GEMINI_API_KEY),
-    has_openrouter_key: Boolean(merchant.openrouter_api_key || process.env.OPENROUTER_API_KEY),
-    gemini_preview: maskKey(merchant.gemini_api_key),
-    openrouter_preview: maskKey(merchant.openrouter_api_key),
-  });
+  const [{ data: config }, { data: secretStatus, error }] = await Promise.all([
+    supabase
+      .from("merchants")
+      .select("ai_provider, ai_model")
+      .eq("id", merchant.id)
+      .maybeSingle(),
+    supabase.rpc("get_merchant_secret_status", { p_merchant_id: merchant.id }),
+  ]);
+  if (error) {
+    return NextResponse.json(
+      { error: "Secure secret storage is not configured yet." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  const status = (secretStatus ?? {}) as Record<string, unknown>;
+  return NextResponse.json(
+    {
+      ai_provider: config?.ai_provider || "auto",
+      ai_model: config?.ai_model || "",
+      has_gemini_key: Boolean(status.has_gemini_key || process.env.GEMINI_API_KEY),
+      has_openrouter_key: Boolean(
+        status.has_openrouter_key || process.env.OPENROUTER_API_KEY
+      ),
+      gemini_preview: status.gemini_preview ?? null,
+      openrouter_preview: status.openrouter_preview ?? null,
+    },
+    { headers: { "Cache-Control": "no-store, private" } }
+  );
 }
 
 export async function POST(request: Request) {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getOwnerAccess();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
-  const body = await request.json().catch(() => ({}));
-  const updates: Record<string, unknown> = {};
-
-  if (body.ai_provider && ["auto", "gemini", "openrouter"].includes(body.ai_provider)) {
-    updates.ai_provider = body.ai_provider;
-  }
-  if (typeof body.ai_model === "string") {
-    updates.ai_model = body.ai_model.trim() || null;
-  }
-  if (typeof body.gemini_api_key === "string" && body.gemini_api_key.trim()) {
-    updates.gemini_api_key = body.gemini_api_key.trim();
-  } else if (body.clear_gemini) {
-    updates.gemini_api_key = null;
-  }
-  if (typeof body.openrouter_api_key === "string" && body.openrouter_api_key.trim()) {
-    updates.openrouter_api_key = body.openrouter_api_key.trim();
-  } else if (body.clear_openrouter) {
-    updates.openrouter_api_key = null;
-  }
-
-  const { error } = await supabase
+  const provider = oneOf(body.ai_provider, ["auto", "gemini", "openrouter"] as const);
+  const model = cleanString(body.ai_model, 160);
+  const { error: configError } = await supabase
     .from("merchants")
-    .update(updates)
+    .update({
+      ...(provider ? { ai_provider: provider } : {}),
+      ...(typeof body.ai_model === "string" ? { ai_model: model || null } : {}),
+    })
     .eq("id", merchant.id);
+  if (configError) {
+    return NextResponse.json({ error: "Could not save AI settings." }, { status: 500 });
+  }
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  const geminiKey = cleanString(body.gemini_api_key, 512);
+  const openrouterKey = cleanString(body.openrouter_api_key, 512);
+  if (geminiKey || openrouterKey || body.clear_gemini || body.clear_openrouter) {
+    const encryptedGemini = geminiKey ? encryptSecret(geminiKey) : null;
+    const encryptedOpenrouter = openrouterKey ? encryptSecret(openrouterKey) : null;
+    if ((geminiKey && !encryptedGemini) || (openrouterKey && !encryptedOpenrouter)) {
+      return NextResponse.json(
+        { error: "Secret encryption is not configured yet." },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+    const { error } = await supabase.rpc("set_merchant_ai_secrets", {
+      p_merchant_id: merchant.id,
+      p_gemini_api_key: encryptedGemini,
+      p_openrouter_api_key: encryptedOpenrouter,
+      p_clear_gemini: Boolean(body.clear_gemini),
+      p_clear_openrouter: Boolean(body.clear_openrouter),
+    });
+    if (error) {
+      return NextResponse.json(
+        { error: "Secure secret storage is not configured yet." },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

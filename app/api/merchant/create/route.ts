@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
+import { cleanString } from "@/lib/api-validation";
+import { randomBytes } from "crypto";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -14,20 +16,30 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const name = String(body.name || "").trim();
-    const businessType = String(body.business_type || "general_service").trim();
+    const name = cleanString(body.name, 160);
+    const businessType = cleanString(body.business_type, 80) || "general_service";
     if (!name) {
       return NextResponse.json({ error: "Store name is required" }, { status: 400 });
     }
 
     const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
+    if (!template) {
+      return NextResponse.json({ error: "Invalid business type" }, { status: 400 });
+    }
+    const { count: ownedCount } = await supabase
+      .from("merchants")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_email", user.email.toLowerCase());
+    if ((ownedCount ?? 0) >= 10) {
+      return NextResponse.json({ error: "Business limit reached" }, { status: 403 });
+    }
     const baseSlug = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
       .slice(0, 40) || "store";
 
-    const slug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const slug = `${baseSlug}-${randomBytes(4).toString("hex")}`;
 
     const { data: newMerch, error: mErr } = await supabase
       .from("merchants")
@@ -43,11 +55,10 @@ export async function POST(request: Request) {
       .single();
 
     if (mErr || !newMerch) {
-      return NextResponse.json({ error: mErr?.message || "Failed to create business" }, { status: 500 });
+      return NextResponse.json({ error: "Failed to create business" }, { status: 500 });
     }
 
-    if (template) {
-      await supabase.from("services").insert(
+    const { error: servicesError } = await supabase.from("services").insert(
         template.services.map((s) => ({
           merchant_id: newMerch.id,
           name: s.name.en,
@@ -57,10 +68,13 @@ export async function POST(request: Request) {
           duration_min: s.duration_min,
         }))
       );
+    if (servicesError) {
+      await supabase.from("merchants").delete().eq("id", newMerch.id);
+      return NextResponse.json({ error: "Failed to create business" }, { status: 500 });
     }
 
     // Insert standard default business hours
-    await supabase.from("booking_hours").insert(
+    const { error: hoursError } = await supabase.from("booking_hours").insert(
       [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
         merchant_id: newMerch.id,
         weekday,
@@ -68,10 +82,13 @@ export async function POST(request: Request) {
         end_time: "20:00",
       }))
     );
+    if (hoursError) {
+      await supabase.from("merchants").delete().eq("id", newMerch.id);
+      return NextResponse.json({ error: "Failed to create business" }, { status: 500 });
+    }
 
     return NextResponse.json({ success: true, merchant: newMerch });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal error";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }

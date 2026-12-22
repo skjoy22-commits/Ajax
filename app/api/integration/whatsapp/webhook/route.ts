@@ -1,115 +1,106 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 import { parseWhatsAppWebhook, verifyWhatsAppSignature } from "@/lib/whatsapp";
+import { timingSafeEqual } from "crypto";
 
-/**
- * Meta WhatsApp Cloud API verification challenge.
- */
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
 export async function GET(request: Request) {
+  const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN;
+  if (!expectedToken) {
+    return NextResponse.json({ error: "WhatsApp webhook is not configured" }, { status: 503 });
+  }
   const url = new URL(request.url);
   const mode = url.searchParams.get("hub.mode");
-  const token = url.searchParams.get("hub.verify_token");
+  const token = url.searchParams.get("hub.verify_token") ?? "";
   const challenge = url.searchParams.get("hub.challenge");
-
-  const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN || "ajax-whatsapp-verify";
-  if (mode === "subscribe" && token === expectedToken && challenge) {
-    return new Response(challenge, { status: 200 });
+  if (mode === "subscribe" && challenge && safeEqual(token, expectedToken)) {
+    return new Response(challenge, { status: 200, headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json({ error: "Verification failed" }, { status: 403 });
 }
 
-/**
- * Receives incoming WhatsApp messages with HMAC signature check and explicit merchant slug.
- */
 export async function POST(request: Request) {
-  const rawBody = await request.text();
   const appSecret = process.env.WHATSAPP_APP_SECRET;
-  if (appSecret) {
-    const sig = request.headers.get("x-hub-signature-256");
-    if (!verifyWhatsAppSignature(rawBody, sig, appSecret)) {
-      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
-    }
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!appSecret || !supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json({ error: "WhatsApp webhook is not configured" }, { status: 503 });
   }
-
+  const rawBody = await request.text();
+  if (rawBody.length > 1_000_000) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+  if (!verifyWhatsAppSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
+  }
   let payload: unknown;
   try {
     payload = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
+  const incoming = parseWhatsAppWebhook(payload).slice(0, 20);
+  if (incoming.length === 0) return NextResponse.json({ received: 0, stored: 0 });
 
-  const incoming = parseWhatsAppWebhook(payload);
-  if (incoming.length === 0) {
-    return NextResponse.json({ received: 0 });
-  }
-
-  const url = new URL(request.url);
-  const merchantSlug = url.searchParams.get("slug")?.trim();
-  if (!merchantSlug) {
-    return NextResponse.json({ error: "Missing merchant slug query parameter" }, { status: 400 });
-  }
-
-  const supabase = await createClient();
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id, name")
-    .eq("slug", merchantSlug)
-    .maybeSingle();
-
-  if (!merchant) {
-    return NextResponse.json({ error: "Merchant not resolved" }, { status: 404 });
-  }
-
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   let stored = 0;
   for (const msg of incoming) {
-    const { data: existingCustomer } = await supabase
-      .from("customers")
-      .select("id")
-      .eq("merchant_id", merchant.id)
-      .eq("phone", msg.from)
+    const phoneNumberId = msg.phoneNumberId?.trim();
+    const from = msg.from.replace(/[^\d+]/g, "").slice(0, 32);
+    const text = msg.text.trim().slice(0, 4000);
+    if (!phoneNumberId || !from || !text) continue;
+    const { data: connection } = await supabase
+      .from("merchant_whatsapp_connections")
+      .select("merchant_id")
+      .eq("phone_number_id", phoneNumberId)
+      .eq("active", true)
       .maybeSingle();
+    if (!connection?.merchant_id) continue;
 
-    let customerId = existingCustomer?.id;
-    if (!customerId) {
-      const { data: created } = await supabase
-        .from("customers")
-        .insert({ merchant_id: merchant.id, name: msg.name, phone: msg.from })
-        .select("id")
-        .single();
-      customerId = created?.id;
-    }
+    const { data: customer, error: customerError } = await supabase
+      .from("customers")
+      .upsert(
+        { merchant_id: connection.merchant_id, name: msg.name.slice(0, 160) || from, phone: from },
+        { onConflict: "merchant_id,phone" }
+      )
+      .select("id")
+      .single();
+    if (customerError || !customer) continue;
 
-    if (!customerId) continue;
-
-    const { data: existingConv } = await supabase
+    let { data: conversation } = await supabase
       .from("conversations")
       .select("id")
-      .eq("merchant_id", merchant.id)
-      .eq("customer_id", customerId)
+      .eq("merchant_id", connection.merchant_id)
+      .eq("customer_id", customer.id)
       .eq("channel", "whatsapp")
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
-
-    let convId = existingConv?.id;
-    if (!convId) {
-      const { data: newConv } = await supabase
+    if (!conversation) {
+      const created = await supabase
         .from("conversations")
-        .insert({ merchant_id: merchant.id, customer_id: customerId, channel: "whatsapp" })
+        .insert({ merchant_id: connection.merchant_id, customer_id: customer.id, channel: "whatsapp" })
         .select("id")
         .single();
-      convId = newConv?.id;
+      conversation = created.data;
     }
-
-    if (!convId) continue;
-
-    const { error: msgErr } = await supabase.from("messages").insert({
-      conversation_id: convId,
-      merchant_id: merchant.id,
+    if (!conversation) continue;
+    const { error: messageError } = await supabase.from("messages").insert({
+      conversation_id: conversation.id,
+      merchant_id: connection.merchant_id,
       sender: "customer",
-      body: msg.text,
+      body: text,
+      external_message_id: msg.messageId ? msg.messageId.slice(0, 200) : null,
     });
-
-    if (!msgErr) stored++;
+    if (!messageError) stored++;
+    else if (messageError.code !== "23505") continue;
   }
-
   return NextResponse.json({ received: incoming.length, stored });
 }

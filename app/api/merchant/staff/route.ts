@@ -1,23 +1,15 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
 
 async function getAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return { supabase, merchant: null };
-  const { data: merchant } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("owner_email", user.email.toLowerCase())
-    .maybeSingle();
-  return { supabase, merchant };
+  const access = await getMerchantApiAccess("settings");
+  return access?.role === "owner" ? access : null;
 }
 
 export async function GET() {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getAuth();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
   const { data, error } = await supabase
     .from("staff_members")
@@ -25,20 +17,21 @@ export async function GET() {
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Request could not be completed" }, { status: 500 });
   return NextResponse.json({ staff: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const { supabase, merchant } = await getAuth();
-  if (!merchant) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getAuth();
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant } = access;
 
   const body = await request.json().catch(() => ({}));
   const email = String(body.email ?? "").trim().toLowerCase();
-  const name = String(body.name ?? "").trim();
+  const name = String(body.name ?? "").trim().slice(0, 160);
   const role = String(body.role ?? "receptionist");
 
-  if (!email || !name || !["owner", "manager", "receptionist", "accountant"].includes(role)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name || !["manager", "receptionist", "accountant"].includes(role)) {
     return NextResponse.json({ error: "Invalid staff payload" }, { status: 400 });
   }
 
@@ -51,6 +44,6 @@ export async function POST(request: Request) {
     .select("*")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Request could not be completed" }, { status: 500 });
   return NextResponse.json({ member: data });
 }

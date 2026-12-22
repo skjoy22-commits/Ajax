@@ -1,35 +1,46 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
+import { cleanString } from "@/lib/api-validation";
 import { recordMitraUsage } from "@/lib/mitra/credits";
+import { decryptSecret } from "@/lib/secret-crypto";
 import { generateAiText, type AiProviderName } from "@/lib/ai/provider";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getMerchantApiAccess("mitra");
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant: activeMerchant } = access;
 
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug, ai_provider, ai_model, gemini_api_key, openrouter_api_key")
-    .eq("owner_email", user.email.toLowerCase())
+    .select("id, name, slug, ai_provider, ai_model")
+    .eq("id", activeMerchant.id)
     .maybeSingle();
   if (!merchant) return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
 
   const body = await request.json().catch(() => ({}));
-  const serviceName = String(body.serviceName ?? "Special Service").trim();
-  const couponCode = String(body.couponCode ?? "").trim().toUpperCase();
+  const serviceName = cleanString(body.serviceName, 200) || "Special Service";
+  const couponCode = cleanString(body.couponCode, 32).toUpperCase();
   const language = body.language === "en" ? "English" : "Bengali (Bangla + natural Banglish)";
-  const provider =
-    (body.provider && body.provider !== "auto" ? body.provider : merchant.ai_provider || "auto") as
-      | AiProviderName
-      | "auto";
-  const requestedModel =
-    typeof body.model === "string" && body.model.trim()
-      ? body.model.trim()
-      : merchant.ai_model || undefined;
+  const provider = (merchant.ai_provider || "auto") as AiProviderName | "auto";
+  const requestedModel = merchant.ai_model || undefined;
   const bookingUrl = `/b/${merchant.slug}${couponCode ? `?coupon=${encodeURIComponent(couponCode)}` : ""}`;
+
+  const { data: credentials } = await supabase.rpc("get_merchant_ai_credentials", {
+    p_merchant_id: merchant.id,
+  });
+  const aiCredentials = (credentials ?? {}) as { gemini_api_key?: string | null; openrouter_api_key?: string | null };
+  const charge = await recordMitraUsage(supabase, {
+    merchantId: merchant.id,
+    feature: "promo_writer",
+    credits: 1,
+    model: "pending",
+  });
+  if (!charge.ok) {
+    return NextResponse.json(
+      { error: "Insufficient Mitra credits. Upgrade or top up to continue.", balance: charge.balance },
+      { status: 402 }
+    );
+  }
 
   const prompt = `Write a short, high-converting Facebook & WhatsApp promo post in ${language} for "${merchant.name}" promoting "${serviceName}". ${couponCode ? `Include promo code "${couponCode}". ` : ""}Include this booking link: ${bookingUrl}. Keep it under 80 words, no fake discounts.`;
 
@@ -38,8 +49,8 @@ export async function POST(request: Request) {
     provider,
     model: requestedModel,
     keys: {
-      geminiKey: merchant.gemini_api_key,
-      openrouterKey: merchant.openrouter_api_key,
+      geminiKey: decryptSecret(aiCredentials.gemini_api_key),
+      openrouterKey: decryptSecret(aiCredentials.openrouter_api_key),
     },
   });
 
@@ -47,16 +58,6 @@ export async function POST(request: Request) {
   const copy = aiResult.ok ? aiResult.text : fallbackCopy;
   const modelLabel = aiResult.ok ? `${aiResult.provider}:${aiResult.model}` : "template-fallback";
 
-  try {
-    await recordMitraUsage(supabase, {
-      merchantId: merchant.id,
-      feature: "promo_writer",
-      credits: 1,
-      model: modelLabel,
-    });
-  } catch {
-    // non-blocking
-  }
 
   return NextResponse.json({
     copy,

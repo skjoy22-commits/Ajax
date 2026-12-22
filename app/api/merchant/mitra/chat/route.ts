@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getMerchantApiAccess } from "@/lib/merchant-auth";
+import { cleanString } from "@/lib/api-validation";
 import { recordMitraUsage } from "@/lib/mitra/credits";
+import { decryptSecret } from "@/lib/secret-crypto";
 import { generateAiText, type AiProviderName } from "@/lib/ai/provider";
 import { getVerticalLabels } from "@/lib/vertical";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const access = await getMerchantApiAccess("mitra");
+  if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { supabase, merchant: activeMerchant } = access;
 
   let body: { message?: string; provider?: AiProviderName | "auto"; model?: string };
   try {
@@ -20,15 +18,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const prompt = (body.message ?? "").trim();
+  const prompt = cleanString(body.message, 4000);
   if (!prompt) {
     return NextResponse.json({ error: "Empty message" }, { status: 400 });
   }
 
   const { data: merchant } = await supabase
     .from("merchants")
-    .select("id, name, slug, locale, business_type, advance_percent, credit_balance, ai_provider, ai_model, gemini_api_key, openrouter_api_key")
-    .eq("owner_email", user.email.toLowerCase())
+    .select("id, name, slug, locale, business_type, advance_percent, credit_balance, ai_provider, ai_model")
+    .eq("id", activeMerchant.id)
     .maybeSingle();
 
   if (!merchant) {
@@ -73,23 +71,38 @@ export async function POST(request: Request) {
     todayBookingsCount: bookingsList.length,
     pendingDecisions: pendingDecisions ?? 0,
     activeServicesCount: servicesList.length,
-    creditBalance: merchant.credit_balance ?? 500,
+    creditBalance: merchant.credit_balance ?? 0,
     bookingLink: `/b/${merchant.slug}`,
   };
 
+  const { data: credentials } = await supabase.rpc("get_merchant_ai_credentials", {
+    p_merchant_id: merchant.id,
+  });
+  const aiCredentials = (credentials ?? {}) as { gemini_api_key?: string | null; openrouter_api_key?: string | null };
+  const charge = await recordMitraUsage(supabase, {
+    merchantId: merchant.id,
+    feature: "mitra_chat",
+    credits: 1,
+    model: "pending",
+  });
+  if (!charge.ok) {
+    return NextResponse.json(
+      { error: "Insufficient Mitra credits. Upgrade or top up to continue.", balance: charge.balance },
+      { status: 402 }
+    );
+  }
+
+  contextSummary.creditBalance = charge.balance;
   let reply = "";
   let actionLink: { href: string; label: string } | undefined;
   let usedModel = "db-grounded-assistant";
 
   const aiResult = await generateAiText({
-    provider:
-      (body.provider && body.provider !== "auto" ? body.provider : merchant.ai_provider || "auto") as
-        | AiProviderName
-        | "auto",
-    model: body.model || merchant.ai_model || undefined,
+    provider: (merchant.ai_provider || "auto") as AiProviderName | "auto",
+    model: merchant.ai_model || undefined,
     keys: {
-      geminiKey: merchant.gemini_api_key,
-      openrouterKey: merchant.openrouter_api_key,
+      geminiKey: decryptSecret(aiCredentials.gemini_api_key),
+      openrouterKey: decryptSecret(aiCredentials.openrouter_api_key),
     },
     prompt: `You are Mitra, the AI ${vl.booking.toLowerCase()}-desk assistant for "${merchant.name}" — a ${vl.name} business. ${vl.mitraPersona}\nSpeak this business's language: call a booked slot a "${vl.booking}", a client a "${vl.customer}", and offerings "${vl.servicePlural}". Answer concisely in the user's language (English or Bengali). Never invent prices or ${vl.bookingPlural.toLowerCase()}. Grounded store state: ${JSON.stringify(contextSummary)}. Active ${vl.servicePlural.toLowerCase()}: ${JSON.stringify(servicesList)}.\n\nMerchant asks: ${prompt}`,
   });
@@ -119,18 +132,6 @@ export async function POST(request: Request) {
       reply = `${merchant.name} status: ${bookingsList.length} ${vl.booking.toLowerCase()}(s) today, ${contextSummary.activeServicesCount} active ${vl.servicePlural.toLowerCase()}, ${contextSummary.pendingDecisions} pending decision(s), and ${contextSummary.creditBalance} Mitra credits remaining.`;
       actionLink = { href: "/merchant/bookings", label: `Open ${vl.bookingPlural} →` };
     }
-  }
-
-  // Best-effort usage logging (does not block if 0012 migration not yet applied)
-  try {
-    await recordMitraUsage(supabase, {
-      merchantId: merchant.id,
-      feature: "mitra_chat",
-      credits: 1,
-      model: usedModel,
-    });
-  } catch {
-    // ignore
   }
 
   return NextResponse.json({
