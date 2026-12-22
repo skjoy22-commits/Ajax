@@ -3,21 +3,33 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+function constantTimeEqual(supplied: string, expected: string): boolean {
+  let diff = supplied.length ^ expected.length;
+  const length = Math.max(supplied.length, expected.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (supplied.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
 function requireCronSecret(req: Request): Response | null {
   const expected = Deno.env.get("AJAX_CRON_SECRET");
-  if (!expected) {
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!expected && !serviceRoleKey) {
     return new Response(JSON.stringify({ error: "Cron is not configured" }), {
       status: 503,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
   const supplied = req.headers.get("x-cron-secret") || "";
-  let diff = supplied.length ^ expected.length;
-  const length = Math.max(supplied.length, expected.length);
-  for (let i = 0; i < length; i++) {
-    diff |= (supplied.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
-  }
-  if (diff !== 0) {
+  const authorization = req.headers.get("authorization") || "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7)
+    : "";
+  const authorized =
+    Boolean(expected && constantTimeEqual(supplied, expected)) ||
+    Boolean(serviceRoleKey && constantTimeEqual(bearer, serviceRoleKey));
+  if (!authorized) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
