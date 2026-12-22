@@ -4,12 +4,13 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusinessSwitcher } from "./business-switcher";
-import type { VerticalLabels } from "@/lib/vertical";
+import { getIndustryLabel, type VerticalLabels } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
   name: string;
   slug: string;
+  business_type?: string | null;
 }
 
 interface MerchantSidebarProps {
@@ -24,6 +25,7 @@ interface MerchantSidebarProps {
   contactsCount: number;
   paymentsEnabled?: boolean;
   isPlatformAdmin?: boolean;
+  locale?: "bn" | "en";
   onSignOut: () => Promise<void>;
 }
 
@@ -71,6 +73,7 @@ export function MerchantSidebar({
   contactsCount,
   paymentsEnabled = false,
   isPlatformAdmin = false,
+  locale = "en",
   onSignOut,
 }: MerchantSidebarProps) {
   const vl = verticalLabels ?? FALLBACK_LABELS;
@@ -190,11 +193,14 @@ export function MerchantSidebar({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div className="flex items-center gap-2 font-black tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brass-500 text-xs font-black text-ink-900 shadow-xs">
+          <div className="flex min-w-0 items-center gap-2 font-black tracking-tight">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brass-500 text-xs font-black text-ink-900 shadow-xs">
               {brandMark}
             </span>
-            <span className="text-base text-zinc-100 font-bold">ajax</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block max-w-32 truncate text-sm text-zinc-100 font-bold">{currentMerchant.name}</span>
+              <span className="block max-w-32 truncate text-[10px] font-semibold text-brass-300">{getIndustryLabel(currentMerchant.business_type, locale)}</span>
+            </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -1025,6 +1031,7 @@ export function MerchantSidebar({
             currentMerchant={currentMerchant}
             merchants={merchants}
             brandMark={brandMark}
+            locale={locale}
             onSignOut={onSignOut}
           />
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 export function AiConfigPanel() {
   const [provider, setProvider] = useState<"auto" | "gemini" | "openrouter">("auto");
@@ -107,9 +108,10 @@ export function AiConfigPanel() {
                 </span>
               )}
             </label>
-            <input
-              type="password"
+            <PasswordInput
+              tone="light"
               value={openrouterKey}
+              fieldLabel="OpenRouter API key"
               onChange={(e) => setOpenrouterKey(e.target.value)}
               placeholder="sk-or-v1-..."
               className="w-full rounded-xl border border-line-200 px-3 py-2 text-xs font-mono text-ink-900 focus:outline-none"
@@ -125,9 +127,10 @@ export function AiConfigPanel() {
                 </span>
               )}
             </label>
-            <input
-              type="password"
+            <PasswordInput
+              tone="light"
               value={geminiKey}
+              fieldLabel="Gemini API key"
               onChange={(e) => setGeminiKey(e.target.value)}
               placeholder="Paste Gemini API key to override"
               className="w-full rounded-xl border border-line-200 px-3 py-2 text-xs font-mono text-ink-900 focus:outline-none"

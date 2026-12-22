@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale, getDict, t } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { MitraAssistantWidget } from "@/components/mitra-assistant-widget";
 import { MerchantSidebar } from "@/components/merchant-sidebar";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
@@ -110,6 +110,7 @@ export default async function MerchantLayout({
         hoursCount={hoursCount ?? 0}
         contactsCount={contactsCount ?? 0}
         paymentsEnabled={arePaymentsEnabled()}
+        locale={locale}
         isPlatformAdmin={isPlatformAdmin === true}
         onSignOut={handleSignOut}
       />
@@ -121,6 +122,9 @@ export default async function MerchantLayout({
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{t(dict, "dash.store")}</span>
             <span className="text-sm font-bold text-white tracking-tight">{merchant.name}</span>
+            <span className="inline-flex max-w-56 items-center truncate rounded-full border border-brass-500/30 bg-brass-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-brass-300" title={getIndustryLabel(merchant.business_type, locale)}>
+              {getIndustryLabel(merchant.business_type, locale)}
+            </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               {t(dict, "dash.live")}

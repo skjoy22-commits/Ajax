@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
-import { getVerticalLabels } from "@/lib/vertical";
+import { getIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 import { getBaseUrl } from "@/lib/site-url";
 import { getMerchantCreditSummary } from "@/lib/mitra/credits";
 import { arePaymentsEnabled, deriveEntitlement } from "@/lib/subscription";
@@ -158,7 +158,12 @@ export default async function MerchantHome() {
               </span>
               {merchant.mitra_paused ? t(dict, "dash.mitraPaused") : t(dict, "dash.mitraActive")}
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white">{merchant.name}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="text-2xl font-black tracking-tight text-white">{merchant.name}</h1>
+              <span className="inline-flex max-w-full items-center truncate rounded-full border border-brass-500/35 bg-brass-500/12 px-3 py-1 text-[11px] font-bold text-brass-200">
+                {getIndustryLabel(merchant.business_type, locale)}
+              </span>
+            </div>
             <p className="mt-1 text-xs text-zinc-400 max-w-xl">
               {vl.tagline}
             </p>

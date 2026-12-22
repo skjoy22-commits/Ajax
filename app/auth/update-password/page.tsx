@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getLocale } from "@/lib/i18n";
 import { safeNextPath, validateNewPassword } from "@/lib/auth-redirect";
+import { PasswordInput } from "@/components/password-input";
 
 async function updatePassword(formData: FormData) {
   "use server";
@@ -100,9 +101,10 @@ export default async function UpdatePasswordPage({
               </p>
             </div>
             <input type="hidden" name="next" value={next} />
-            <input
+            <PasswordInput
               name="password"
-              type="password"
+              locale={locale}
+              fieldLabel={bn ? "নতুন পাসওয়ার্ড" : "new password"}
               required
               minLength={8}
               maxLength={128}
@@ -110,9 +112,10 @@ export default async function UpdatePasswordPage({
               placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"}
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:border-brass-500 focus:outline-none"
             />
-            <input
+            <PasswordInput
               name="confirmation"
-              type="password"
+              locale={locale}
+              fieldLabel={bn ? "নিশ্চিতকরণ পাসওয়ার্ড" : "confirmation password"}
               required
               minLength={8}
               maxLength={128}

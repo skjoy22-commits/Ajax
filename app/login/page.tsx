@@ -11,6 +11,7 @@ import {
   type AuthErrorCode,
 } from "@/lib/auth-errors";
 import { headers } from "next/headers";
+import { PasswordInput } from "@/components/password-input";
 
 const ERR_KEYS: Record<AuthErrorCode, string> = {
   invalid_email: "login.errEmail",
@@ -519,10 +520,10 @@ export default async function LoginPage({
               <label htmlFor="signup-password" className="text-[11px] font-semibold text-zinc-300 block mb-1">
                 {locale === "bn" ? "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" : "Password (min 6 characters)"}
               </label>
-              <input
+              <PasswordInput
                 id="signup-password"
                 name="signup-password"
-                type="password"
+                locale={locale}
                 minLength={6}
                 required
                 autoComplete="new-password"
@@ -619,9 +620,9 @@ export default async function LoginPage({
                 placeholder={t(dict, "login.pwEmailPh")}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
-              <input
+              <PasswordInput
                 name="pw-password"
-                type="password"
+                locale={locale}
                 required
                 autoComplete="current-password"
                 placeholder={t(dict, "login.pwPasswordPh")}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 export function GcalPanel() {
   const [calendarId, setCalendarId] = useState("primary");
@@ -80,9 +81,10 @@ export function GcalPanel() {
             <label className="block text-xs font-medium text-ink-700 mb-1">
               OAuth Access Token {hasToken && <span className="text-emerald-700">(Saved)</span>}
             </label>
-            <input
-              type="password"
+            <PasswordInput
+              tone="light"
               value={accessToken}
+              fieldLabel="OAuth access token"
               onChange={(e) => setAccessToken(e.target.value)}
               placeholder="Paste Google OAuth token"
               className="w-full rounded-xl border border-line-200 px-3 py-2 text-xs font-mono text-ink-900 focus:outline-none"

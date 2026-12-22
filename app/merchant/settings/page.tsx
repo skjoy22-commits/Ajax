@@ -5,6 +5,7 @@ import { AiConfigPanel } from "./ai-config-panel";
 import { GcalPanel } from "./gcal-panel";
 import { IntegrationKeyPanel } from "./integration-key-panel";
 import { requireMerchantAccess } from "@/lib/merchant-auth";
+import { getIndustryLabel } from "@/lib/vertical";
 
 async function getMerchant() {
   return requireMerchantAccess("settings");
@@ -219,6 +220,13 @@ export default async function SettingsPage() {
                   required
                   className="mt-1 w-full rounded-xl border border-line-200 px-3 py-2 text-xs text-ink-900 focus:outline-none focus:ring-1 focus:ring-brass-500"
                 />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-ink-800 block">{locale === "bn" ? "ইন্ডাস্ট্রি / ব্যবসার ধরন" : "Industry / Business type"}</label>
+                <div className="mt-1 flex items-center rounded-xl border border-brass-500/30 bg-brass-500/10 px-3 py-2">
+                  <span className="truncate text-xs font-bold text-ink-900">{getIndustryLabel(merchant.business_type, locale)}</span>
+                </div>
               </div>
 
               <div>

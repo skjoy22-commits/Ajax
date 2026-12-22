@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
-import { VERTICAL_PROFILES, getVerticalLabels } from "@/lib/vertical";
+import { VERTICAL_PROFILES, getIndustryLabel, getVerticalLabels } from "@/lib/vertical";
 
 describe("Vertical Profiles (industry-aware workspace)", () => {
   it("covers every business template + the general fallback", () => {
@@ -120,5 +120,13 @@ describe("Vertical Profiles (industry-aware workspace)", () => {
     expect(doctorBn.bookingHoursNav).toBe("সিরিয়াল সময়");
     expect(doctorBn.bookingSettingsTitle).toBe("সিরিয়াল সেটিংস");
     expect(doctorBn.availabilityIntro).toContain("রোগী");
+  });
+
+  it("shows a human industry label beside the company name", () => {
+    expect(getIndustryLabel("beauty_parlour", "bn")).toBe("বিউটি পার্লার");
+    expect(getIndustryLabel("doctor_chamber", "en")).toBe("Doctor's Chamber");
+    expect(getIndustryLabel("general_service", "en")).not.toContain("_");
+    expect(getIndustryLabel(null, "en")).toBe(getIndustryLabel("general_service", "en"));
+    expect(getIndustryLabel("custom_home_service", "en")).toBe("Custom Home Service");
   });
 });

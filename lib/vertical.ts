@@ -630,3 +630,23 @@ export function getVerticalLabels(
     showCourses: p.modules.courses,
   };
 }
+
+/**
+ * Human industry/business-type label for display beside the company name.
+ * Known signup types use their localized profile name; unknown custom types
+ * are humanized (never raw snake_case); empty falls back to general service.
+ */
+export function getIndustryLabel(
+  businessType: string | null | undefined,
+  locale: Locale
+): string {
+  const key = (businessType || "").trim();
+  const profile = VERTICAL_PROFILES[key];
+  if (profile) return profile.name[locale];
+  if (!key) return VERTICAL_PROFILES.general_service.name[locale];
+  return key
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}

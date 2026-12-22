@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { getIndustryLabel } from "@/lib/vertical";
 
 interface MerchantSummary {
   id: string;
   name: string;
   slug: string;
+  business_type?: string | null;
 }
 
 interface BusinessSwitcherProps {
@@ -15,6 +17,7 @@ interface BusinessSwitcherProps {
   merchants: MerchantSummary[];
   mitraName?: string;
   brandMark: string;
+  locale?: "bn" | "en";
   onSignOut?: () => Promise<void>;
 }
 
@@ -23,6 +26,7 @@ export function BusinessSwitcher({
   merchants,
   mitraName = "মিত্র (Mitra)",
   brandMark,
+  locale = "en",
   onSignOut,
 }: BusinessSwitcherProps) {
   const [open, setOpen] = useState(false);
@@ -121,7 +125,10 @@ export function BusinessSwitcher({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
             </svg>
           </div>
-          <span className="text-[11px] text-zinc-300 font-medium block truncate mt-0.5">
+          <span className="mt-0.5 block truncate text-[11px] font-semibold text-brass-300">
+            {getIndustryLabel(currentMerchant.business_type, locale)}
+          </span>
+          <span className="text-[11px] text-zinc-300 font-medium block truncate">
             AI: <span className="text-brass-400 font-bold">{currentMitra}</span>
           </span>
         </div>
@@ -171,6 +178,7 @@ export function BusinessSwitcher({
                   >
                     <div className="truncate">
                       <div className="truncate font-semibold">{m.name}</div>
+                      <div className="truncate text-[10px] font-semibold text-brass-300">{getIndustryLabel(m.business_type, locale)}</div>
                       <div className="text-[10px] text-zinc-100/50 font-mono">/{m.slug}</div>
                     </div>
                     {isActive && (
