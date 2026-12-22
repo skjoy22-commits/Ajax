@@ -127,6 +127,7 @@ REVOKE ALL ON public.admin_audit_log, public.merchant_admin_profiles, public.adm
 -- Merchants may create/read their tickets only. Admin fields and status are
 -- RPC-only; deleting a ticket must not cascade away admin replies/notes.
 DROP POLICY IF EXISTS support_tickets_role_access ON public.support_tickets;
+DROP POLICY IF EXISTS support_tickets_owner ON public.support_tickets;
 DROP POLICY IF EXISTS support_tickets_merchant_select ON public.support_tickets;
 DROP POLICY IF EXISTS support_tickets_merchant_insert ON public.support_tickets;
 CREATE POLICY support_tickets_merchant_select ON public.support_tickets
