@@ -1,5 +1,1 @@
-{
-  "crons": [
-    { "path": "/api/cron/social-publish", "schedule": "*/5 * * * *" }
-  ]
-}
+{}

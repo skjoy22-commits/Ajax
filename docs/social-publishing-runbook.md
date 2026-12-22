@@ -21,8 +21,11 @@ verified plan `max_channels` (Free/Growth/Business from the plans table).
 - Publishing adapters: Facebook Page feed/photo/multi-photo/video, Instagram
   photo/Reel/carousel container publishing, LinkedIn text/link/image/video/
   document/multi-image posts.
-- Scheduler: Vercel Cron every 5 minutes calls `/api/cron/social-publish`
-  with `Authorization: Bearer $CRON_SECRET`. Claims are atomic with leases;
+- Scheduler: Supabase pg_cron every 5 minutes calls
+  `https://www.socialpark.site/api/cron/social-publish` with
+  `Authorization: Bearer $CRON_SECRET` read from Supabase Vault
+  (`ajax_social_cron_secret`). Vercel Hobby does not allow 5-minute
+  Vercel Cron, so `vercel.json` intentionally has no cron entry. Claims are atomic with leases;
   transient failures retry with backoff; unknown outcomes are not blindly
   retried (duplicate-post protection) and need manual retry after checking
   the account.
@@ -53,7 +56,9 @@ NEXT_PUBLIC_SITE_URL=https://www.socialpark.site
 ```
 
 `CRON_SECRET` must match the SHA-256 hash in `social_scheduler_config`.
-Generate it once, set it in Vercel, and store only its hash in the database.
+Generate it once, set it in Vercel, store its SHA-256 hash in
+`social_scheduler_config`, and store the value only in Supabase Vault for
+the pg_cron job. Never put the value in GitHub, chat, or cron SQL text.
 
 ## Exact redirect / callback URLs
 
