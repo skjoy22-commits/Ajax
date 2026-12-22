@@ -22,26 +22,29 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   }).sort((a, b) => new Date(a.submitted_at || 0).getTime() - new Date(b.submitted_at || 0).getTime());
   const selected = snapshot.orders.find((order) => order.id === sp.order) || orders[0] || null;
   const canDecide = canPerform(snapshot.actor.role, "orders.decide");
+  const viewCount = (item: string) => item === "all" ? snapshot.orders.length
+    : item === "needs-review" ? snapshot.orders.filter((o) => o.status === "pending" && orderRiskChecks(o).some((c) => c.state === "fail")).length
+    : snapshot.orders.filter((o) => o.status === item).length;
   return (
     <>
       <Notice searchParams={sp} />
       <PageHeader eyebrow="Operate · Money queue" title="Subscription Orders" description="Expected বনাম claimed amount, TrxID/sender risk check এবং reason-coded rejectসহ reconciliation workflow। Payment OFF থাকলে approval server ও database দুই জায়গাতেই blocked।" />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {views.map((item) => <Link key={item} href={`/admin/orders?view=${item}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold capitalize ${view === item ? "bg-brass-500 text-black" : "border border-white/10 text-zinc-300 hover:bg-white/[0.04]"}`}>{item.replace("-", " ")}</Link>)}
+      <div className="ax-tabs">
+        {views.map((item) => <Link key={item} href={`/admin/orders?view=${item}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`ax-tab${view === item ? " is-active" : ""}`}>{item.replace("-", " ")}<span className="ax-tab-count">{viewCount(item)}</span></Link>)}
       </div>
-      <form className="mb-5 flex max-w-xl gap-2" action="/admin/orders">
+      <form className="ax-toolbar" style={{ maxWidth: 560 }} action="/admin/orders">
         <input type="hidden" name="view" value={view} />
         <input name="q" defaultValue={sp.q || ""} placeholder="Merchant, plan বা TrxID খুঁজুন" className={inputClass} aria-label="Search orders" />
         <button className={secondaryButtonClass}>Search</button>
       </form>
-      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+      <div className="ax-cols-2" style={{ gridTemplateColumns: undefined }}>
         <Card className="overflow-hidden">
           {orders.length === 0 ? <div className="p-5"><EmptyState title="এই view-তে কোনো order নেই" detail="Filter/search বদলে দেখুন। Payment OFF থাকায় নতুন paid order আসার কথা নয়।" /></div> : (
             <div className="overflow-x-auto"><table className={tableClass}>
               <thead><tr><th className={thClass}>Age</th><th className={thClass}>Merchant</th><th className={thClass}>Plan / Amount</th><th className={thClass}>Method</th><th className={thClass}>TrxID</th><th className={thClass}>Risk</th><th className={thClass}>Status</th></tr></thead>
               <tbody className="divide-y divide-white/[0.06]">{orders.map((order) => {
                 const fails = orderRiskChecks(order).filter((check) => check.state === "fail").length;
-                return <tr key={order.id} className={selected?.id === order.id ? "bg-brass-500/[0.06]" : "hover:bg-white/[0.02]"}>
+                return <tr key={order.id} className={selected?.id === order.id ? "is-selected" : ""}>
                   <td className={tdClass}>{ageLabel(order.submitted_at)}</td>
                   <td className={tdClass}><Link className="font-semibold text-white hover:text-brass-300" href={`/admin/orders?view=${view}&order=${order.id}`}>{order.merchant_name}</Link><span className="block text-xs text-zinc-500">{maskEmail(order.owner_email)}</span></td>
                   <td className={tdClass}><span className="capitalize">{order.plan_id}</span><span className="nums block text-xs text-zinc-500">{formatBdt(order.amount_bdt)}</span></td>
@@ -60,9 +63,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               <div><p className="text-xs uppercase tracking-wider text-zinc-500">Order detail</p><h2 className="mt-1 text-xl font-bold text-white">{selected.merchant_name}</h2><p className="mt-1 text-sm text-zinc-500">{maskEmail(selected.owner_email)} · current {selected.merchant_active_plan}</p></div>
               <StatusPill value={selected.status} />
             </div>
-            <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+            <dl className="ax-kv" style={{ marginTop: 18 }} aria-label="Expected versus claimed">
               {[["Plan", selected.plan_id], ["Expected (locked)", formatBdt(selected.expected_amount_bdt)], ["Recorded", formatBdt(selected.amount_bdt)], ["Method", selected.payment_method || "—"], ["Sender", maskPhone(selected.sender_msisdn)], ["TrxID", maskTrxId(selected.trx_id)], ["Submitted", formatDateTime(selected.submitted_at)], ["Expires", formatDateTime(selected.expires_at)]].map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-white/[0.03] p-3"><dt className="text-xs text-zinc-500">{label}</dt><dd className="mt-1 font-semibold capitalize text-zinc-100">{value}</dd></div>
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>
             <h3 className="mt-6 font-bold text-white">Risk checks</h3>
@@ -101,7 +104,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     </select>
                   </label>
                   <textarea name="reason" rows={3} maxLength={500} placeholder="Merchant-visible সংক্ষিপ্ত ব্যাখ্যা" className={inputClass} />
-                  <button disabled={!canDecide || selected.is_self_owned} className="min-h-11 w-full rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm font-bold text-red-200 disabled:opacity-45">Reject order</button>
+                  <button disabled={!canDecide || selected.is_self_owned} className="ax-btn is-danger" style={{ width: "100%" }}>Reject order</button>
                 </form>
                 {!canDecide ? <p className="text-xs text-zinc-500">আপনার role-এ order decision permission নেই।</p> : null}
               </div>

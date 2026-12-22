@@ -7,6 +7,33 @@ import { ADMIN_NAV } from "@/lib/admin";
 
 export interface AdminSearchItem { label: string; detail: string; href: string; kind: string }
 
+const ICONS: Record<string, React.ReactNode> = {
+  "/admin": <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" />,
+  "/admin/orders": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></>,
+  "/admin/merchants": <><path d="M4 21V8l8-5 8 5v13" /><path d="M9 21v-6h6v6" /></>,
+  "/admin/support": <><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z" /></>,
+  "/admin/activation": <path d="M5 21c8 0 14-6 14-14V3l-4 4c-6 0-10 4-10 10v4Z" />,
+  "/admin/subscriptions": <><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 3v6h-6" /></>,
+  "/admin/invoices": <><path d="M6 2h9l5 5v15H6Z" /><path d="M14 2v6h6M9 13h6M9 17h6" /></>,
+  "/admin/revenue": <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
+  "/admin/usage": <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></>,
+  "/admin/plans": <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></>,
+  "/admin/flags": <path d="M5 21V4h12l-2.5 4L17 12H5" />,
+  "/admin/integrations": <><circle cx="6" cy="6" r="3" /><circle cx="18" cy="18" r="3" /><path d="M8.5 8.5 15.5 15.5" /></>,
+  "/admin/health": <path d="M3 12h4l2.5-6 4 12L16 12h5" />,
+  "/admin/audit": <><path d="M6 2h9l5 5v15H6Z" /><path d="M9 12h7M9 16h7" /></>,
+  "/admin/team": <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7" /></>,
+  "/admin/settings": <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></>,
+};
+
+function Icon({ href, size = 18 }: { href: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[href] ?? <circle cx="12" cy="12" r="8" />}
+    </svg>
+  );
+}
+
 export function AdminShell({ children, actorLabel, role, paymentsEnabled, counts, searchItems }: {
   children: React.ReactNode;
   actorLabel: string;
@@ -20,13 +47,15 @@ export function AdminShell({ children, actorLabel, role, paymentsEnabled, counts
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setPaletteOpen((value) => !value);
+        setCursor(0); setPaletteOpen((v) => !v);
       }
       if (event.key === "Escape") { setPaletteOpen(false); setMobileOpen(false); }
     };
@@ -46,103 +75,160 @@ export function AdminShell({ children, actorLabel, role, paymentsEnabled, counts
   }, [query, searchItems]);
 
   const badge = (href: string) => {
-    if (href === "/admin/orders") return counts.pending_orders;
-    if (href === "/admin/support") return counts.open_tickets;
+    if (href === "/admin/orders") return counts.pending_orders || 0;
+    if (href === "/admin/support") return counts.open_tickets || 0;
     if (href === "/admin") return (counts.pending_orders || 0) + (counts.open_tickets || 0);
     return 0;
   };
+  const queueCount = (counts.pending_orders || 0) + (counts.open_tickets || 0);
+  const isActive = (href: string) => href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+
   const nav = (
-    <nav aria-label="Ajax Admin" className="space-y-6">
-      {ADMIN_NAV.map((group) => (
-        <div key={group.group}>
-          <p className="px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">{group.group}</p>
-          <div className="mt-2 space-y-1">
-            {group.items.map((item) => {
-              const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-              const count = badge(item.href);
-              return (
-                <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}
-                  className={`flex min-h-10 items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-500 ${active ? "bg-brass-500/12 text-white ring-1 ring-brass-500/25" : "text-zinc-400 hover:bg-white/[0.04] hover:text-white"}`}>
-                  <span><span className="block font-medium">{item.label}</span><span className="block text-[11px] text-zinc-500">{item.bn}</span></span>
-                  {count > 0 ? <span className="rounded-full bg-brass-500 px-2 py-0.5 text-[11px] font-bold text-black">{count}</span> : null}
-                </Link>
-              );
-            })}
+    <nav aria-label="Ajax Admin" className="ax-nav">
+      {ADMIN_NAV.map((group) => {
+        const open = !closedGroups[group.group];
+        return (
+          <div key={group.group} className="ax-nav-group">
+            <button type="button" className="ax-nav-group-head" aria-expanded={open}
+              onClick={() => setClosedGroups((s) => ({ ...s, [group.group]: open }))}>
+              <span>{group.group}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            {open ? (
+              <div className="ax-nav-items">
+                {group.items.map((item) => {
+                  const count = badge(item.href);
+                  return (
+                    <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}
+                      className={`ax-nav-item${isActive(item.href) ? " is-active" : ""}`}
+                      aria-current={isActive(item.href) ? "page" : undefined}>
+                      <Icon href={item.href} />
+                      <span className="ax-nav-label">{item.label}<small>{item.bn}</small></span>
+                      {count > 0 ? <span className="ax-badge">{count}</span> : null}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </nav>
   );
 
+  const brand = (
+    <Link href="/admin" className="ax-brand" onClick={() => setMobileOpen(false)}>
+      <span className="ax-brand-mark" aria-hidden="true">অ</span>
+      <span>
+        <span className="ax-brand-name">Ajax</span>
+        <span className="ax-brand-sub" style={{ display: "block" }}>Operator Console</span>
+      </span>
+    </Link>
+  );
+
+  const sidebarFoot = (
+    <div className="ax-sidebar-foot">
+      <div className="ax-env-line">
+        <span className={`ax-dot${paymentsEnabled ? "" : " is-amber"}`} aria-hidden="true" />
+        <span>Production · Payment {paymentsEnabled ? "ON" : "OFF"}</span>
+      </div>
+      <button type="button" onClick={() => { setMobileOpen(false); setCursor(0); setPaletteOpen(true); }}
+        className="ax-env-line" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "left" }}>
+        <span>দ্রুত খুঁজুন</span><kbd className="ax-kbd">Ctrl K</kbd>
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#080a09] text-zinc-100">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 overflow-y-auto border-r border-white/[0.07] bg-[#0c0f0e] p-5 lg:block">
-        <Link href="/admin" className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brass-500 font-black text-black">অ</span>
-          <span><span className="block font-bold tracking-tight">Ajax Admin</span><span className="block text-xs text-zinc-500">Platform operations</span></span>
-        </Link>
-        <button onClick={() => setPaletteOpen(true)} className="mt-6 flex min-h-11 w-full items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-sm text-zinc-400 hover:text-white">
-          <span>Search merchants, orders…</span><kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[11px]">Ctrl K</kbd>
-        </button>
-        <div className="mt-6">{nav}</div>
-      </aside>
+    <div className="admin-console">
+      <div className="ax-shell">
+        <aside className="ax-sidebar">
+          {brand}
+          {nav}
+          {sidebarFoot}
+        </aside>
 
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/70 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <div className="h-full w-[86%] max-w-sm overflow-y-auto bg-[#0c0f0e] p-5">
-            <div className="mb-5 flex items-center justify-between">
-              <strong>Ajax Admin</strong>
-              <button aria-label="Close menu" onClick={() => setMobileOpen(false)} className="min-h-11 min-w-11 rounded-xl border border-white/10">×</button>
+        {mobileOpen ? (
+          <div className="ax-drawer" role="dialog" aria-modal="true" aria-label="Admin menu" onClick={() => setMobileOpen(false)}>
+            <div className="ax-drawer-panel" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 14 }}>
+                {brand}
+                <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="ax-bell">×</button>
+              </div>
+              {nav}
+              {sidebarFoot}
             </div>
-            {nav}
           </div>
+        ) : null}
+
+        <div className="ax-main">
+          <header className="ax-topbar">
+            <div className="ax-topbar-inner">
+              <button type="button" aria-label="Open admin menu" onClick={() => setMobileOpen(true)} className="ax-menu-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+              </button>
+              <span className="ax-env-pill"><span className="ax-dot" aria-hidden="true" />Production</span>
+              <button type="button" className="ax-search" onClick={() => { setCursor(0); setPaletteOpen(true); }} aria-label="Search merchants, orders, tickets">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <span>Merchant, order, ticket খুঁজুন…</span>
+                <kbd className="ax-kbd">Ctrl K</kbd>
+              </button>
+              <span style={{ flex: 1 }} />
+              <span className={`ax-pay-pill${paymentsEnabled ? " is-on" : ""}`}>
+                <span className={`ax-dot${paymentsEnabled ? "" : " is-red"}`} aria-hidden="true" />
+                Payment {paymentsEnabled ? "ON" : "OFF"}
+              </span>
+              <button type="button" className="ax-bell" aria-label={`Action queue: ${queueCount} item`}
+                onClick={() => router.push("/admin")}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9ZM10 20a2.2 2.2 0 0 0 4 0" /></svg>
+                {queueCount > 0 ? <span className="ax-badge">{queueCount}</span> : null}
+              </button>
+              <div className="ax-profile">
+                <span className="ax-avatar" aria-hidden="true">{actorLabel.charAt(0).toUpperCase()}</span>
+                <span className="ax-profile-meta">
+                  <span className="ax-profile-name" style={{ display: "block" }}>{actorLabel}</span>
+                  <span className="ax-profile-role" style={{ display: "block" }}>{role === "owner" ? "Owner" : role}</span>
+                </span>
+              </div>
+            </div>
+          </header>
+          <main className="ax-content">{children}</main>
         </div>
-      ) : null}
-
-      <div className="lg:pl-72">
-        <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#080a09]/90 backdrop-blur-xl">
-          <div className="mx-auto flex min-h-16 max-w-[1500px] items-center gap-3 px-4 sm:px-6">
-            <button aria-label="Open admin menu" onClick={() => setMobileOpen(true)} className="min-h-11 min-w-11 rounded-xl border border-white/10 lg:hidden">☰</button>
-            <button onClick={() => setPaletteOpen(true)} className="min-h-11 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-left text-sm text-zinc-500 lg:max-w-md">
-              Search… <span className="float-right hidden sm:inline">Ctrl/Cmd + K</span>
-            </button>
-            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${paymentsEnabled ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300" : "border-amber-400/30 bg-amber-400/10 text-amber-300"}`}>
-              Payment: {paymentsEnabled ? "ON" : "OFF"}
-            </span>
-            <div className="hidden text-right sm:block">
-              <p className="max-w-44 truncate text-xs font-semibold text-zinc-200">{actorLabel}</p>
-              <p className="text-[11px] uppercase tracking-wider text-zinc-500">{role}</p>
-            </div>
-          </div>
-          {!paymentsEnabled ? (
-            <div className="border-t border-amber-400/10 bg-amber-400/[0.06] px-4 py-2 text-center text-xs text-amber-200">
-              Payment OFF — subscription orders are intent/verification records only; approval and activation remain blocked.
-            </div>
-          ) : null}
-        </header>
-        <main className="mx-auto max-w-[1500px] px-4 py-6 pb-24 sm:px-6 lg:pb-10">{children}</main>
       </div>
 
-      <nav aria-label="Mobile admin" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#0c0f0e]/95 text-[11px] backdrop-blur lg:hidden">
-        {[["/admin","Action"],["/admin/orders","Orders"],["/admin/support","Support"],["/admin/merchants","Merchants"],["/admin/settings","More"]].map(([href,label]) => (
-          <Link key={href} href={href} className={`min-h-14 px-1 py-3 text-center ${pathname === href ? "font-bold text-brass-300" : "text-zinc-400"}`}>{label}</Link>
+      <nav aria-label="Mobile admin" className="ax-bottom-nav">
+        {([["/admin", "Action"], ["/admin/orders", "Orders"], ["/admin/support", "Support"], ["/admin/merchants", "Merchants"], ["/admin/settings", "More"]] as const).map(([href, label]) => (
+          <Link key={href} href={href} className={isActive(href) && href !== "/admin/settings" || pathname === href ? "is-active" : ""}>
+            <Icon href={href} size={20} />
+            {label}
+            {badge(href) > 0 ? <span className="ax-badge">{badge(href)}</span> : null}
+          </Link>
         ))}
       </nav>
 
       {paletteOpen ? (
-        <div className="fixed inset-0 z-[60] bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Command palette" onClick={() => setPaletteOpen(false)}>
-          <div className="mx-auto mt-16 max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-[#111514] shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)}
-              placeholder="Merchant, order, ticket বা section খুঁজুন…"
-              className="min-h-14 w-full border-b border-white/[0.08] bg-transparent px-5 text-base outline-none placeholder:text-zinc-500" />
-            <div className="max-h-[60vh] overflow-y-auto p-2">
-              {results.length === 0 ? <p className="p-5 text-sm text-zinc-400">কোনো ফলাফল নেই।</p> : results.map((item, index) => (
-                <button key={`${item.href}-${index}`} onClick={() => { setPaletteOpen(false); router.push(item.href); }}
-                  className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-500">
-                  <span><span className="block text-sm font-semibold text-white">{item.label}</span><span className="block text-xs text-zinc-500">{item.detail}</span></span>
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-500">{item.kind}</span>
-                </button>
-              ))}
+        <div className="ax-overlay" role="dialog" aria-modal="true" aria-label="Command palette" onClick={() => setPaletteOpen(false)}>
+          <div className="ax-palette" onClick={(e) => e.stopPropagation()}>
+            <input ref={inputRef} value={query}
+              onChange={(e) => { setQuery(e.target.value); setCursor(0); }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") { e.preventDefault(); setCursor((c) => Math.min(c + 1, results.length - 1)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); }
+                if (e.key === "Enter" && results[cursor]) { setPaletteOpen(false); router.push(results[cursor].href); }
+              }}
+              placeholder="Merchant, order, ticket বা section খুঁজুন…" aria-label="Command palette search" />
+            <div className="ax-palette-list">
+              {results.length === 0
+                ? <p style={{ padding: 18, color: "var(--muted)" }}>কোনো ফলাফল নেই। অন্য নামে খুঁজে দেখুন।</p>
+                : results.map((item, index) => (
+                  <button key={`${item.href}-${index}`} type="button"
+                    className={`ax-palette-item${index === cursor ? " is-cursor" : ""}`}
+                    onMouseEnter={() => setCursor(index)}
+                    onClick={() => { setPaletteOpen(false); router.push(item.href); }}>
+                    <span>{item.label}<small>{item.detail}</small></span>
+                    <span className="ax-palette-kind">{item.kind}</span>
+                  </button>
+                ))}
             </div>
           </div>
         </div>

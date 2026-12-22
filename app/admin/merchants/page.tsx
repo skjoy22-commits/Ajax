@@ -22,11 +22,22 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Pr
       : merchant.admin_status === "suspended";
     return inView && (!q || `${merchant.name} ${merchant.slug} ${merchant.business_type} ${merchant.owner_email} ${merchant.tags.join(" ")}`.toLowerCase().includes(q));
   });
+  const viewCount = (item: string) => item === "all" ? snapshot.merchants.length
+    : snapshot.merchants.filter((merchant) => {
+      const flags = merchantRiskFlags(merchant);
+      return item === "paid" ? merchant.plan_id !== "free"
+        : item === "free" ? merchant.plan_id === "free"
+        : item === "expiring" ? flags.some((f) => f.includes("expires"))
+        : item === "inactive" ? merchant.bookings_30d === 0
+        : item === "stuck" ? flags.some((f) => f.includes("Stuck"))
+        : item === "low-credits" ? merchant.credit_balance <= 25
+        : merchant.admin_status === "suspended";
+    }).length;
   return (
     <>
       <PageHeader eyebrow="Operate" title="Merchants" description="Owner email masked থাকে। Merchant 360-তে activation, subscription, usage, support, notes ও explainable risk signal দেখুন।" />
-      <div className="mb-4 flex flex-wrap gap-2">{views.map((item) => <Link key={item} href={`/admin/merchants?view=${item}`} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold capitalize ${view === item ? "bg-brass-500 text-black" : "border border-white/10 text-zinc-300 hover:bg-white/[0.04]"}`}>{item.replace("-", " ")}</Link>)}</div>
-      <form className="mb-5 flex max-w-xl gap-2" action="/admin/merchants"><input type="hidden" name="view" value={view} /><input name="q" defaultValue={sp.q || ""} placeholder="Business, slug, type বা tag খুঁজুন" className={inputClass} aria-label="Search merchants" /><button className={secondaryButtonClass}>Search</button></form>
+      <div className="ax-tabs">{views.map((item) => <Link key={item} href={`/admin/merchants?view=${item}`} className={`ax-tab${view === item ? " is-active" : ""}`}>{item.replace("-", " ")}<span className="ax-tab-count">{viewCount(item)}</span></Link>)}</div>
+      <form className="ax-toolbar" style={{ maxWidth: 560 }} action="/admin/merchants"><input type="hidden" name="view" value={view} /><input name="q" defaultValue={sp.q || ""} placeholder="Business, slug, type বা tag খুঁজুন" className={inputClass} aria-label="Search merchants" /><button className={secondaryButtonClass}>Search</button></form>
       <Card className="overflow-hidden">
         {merchants.length === 0 ? <div className="p-5"><EmptyState title="কোনো merchant পাওয়া যায়নি" detail="Search/filter বদলে আবার দেখুন।" /></div> : (
           <div className="overflow-x-auto"><table className={tableClass}>

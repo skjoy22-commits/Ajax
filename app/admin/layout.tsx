@@ -1,8 +1,11 @@
+import { connection } from "next/server";
+import "./admin.css";
 import { AdminShell, type AdminSearchItem } from "@/components/admin/admin-shell";
 import { getAdminSnapshot } from "@/lib/admin-data";
 import { maskEmail, maskTrxId } from "@/lib/admin";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // request-time only: age/Date rendering must never prerender
   const { snapshot, paymentsEnabled } = await getAdminSnapshot();
   const searchItems: AdminSearchItem[] = snapshot ? [
     ...snapshot.merchants.map((merchant) => ({

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -13,6 +14,7 @@ export default async function MerchantLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await connection(); // request-time only: Date.now() in merchant pages must never prerender
   const supabase = await createClient();
   const {
     data: { user },

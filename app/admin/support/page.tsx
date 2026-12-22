@@ -14,12 +14,13 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const selected = snapshot.tickets.find((ticket) => ticket.id === sp.ticket) || tickets[0] || null;
   const merchant = selected ? snapshot.merchants.find((item) => item.id === selected.merchant_id) : null;
   const canManage = canPerform(snapshot.actor.role, "support.manage");
+  const viewCount = (item: string) => snapshot.tickets.filter((ticket) => item === "all" ? true : item === "urgent" ? ticket.priority === "urgent" && ticket.status === "open" : item === "billing" || item === "technical" ? ticket.category === item : ticket.status === item).length;
   return (
     <>
       <Notice searchParams={sp} />
       <PageHeader eyebrow="Operate" title="Support Inbox" description="Queue, thread এবং merchant context একসঙ্গে। Internal note merchant দেখতে পাবে না; admin reply merchant support page-এ দেখা যাবে।" />
-      <div className="mb-5 flex flex-wrap gap-2">{views.map((item) => <Link key={item} href={`/admin/support?view=${item}`} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold capitalize ${view === item ? "bg-brass-500 text-black" : "border border-white/10 text-zinc-300 hover:bg-white/[0.04]"}`}>{item}</Link>)}</div>
-      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.35fr_0.75fr]">
+      <div className="ax-tabs">{views.map((item) => <Link key={item} href={`/admin/support?view=${item}`} className={`ax-tab${view === item ? " is-active" : ""}`}>{item}<span className="ax-tab-count">{viewCount(item)}</span></Link>)}</div>
+      <div className="grid gap-[14px] xl:grid-cols-[0.9fr_1.35fr_0.75fr]">
         <Card className="h-fit overflow-hidden">
           {tickets.length === 0 ? <div className="p-5"><EmptyState title="এই queue খালি" detail="এই view-তে কোনো ticket নেই।" /></div> : (
             <div className="divide-y divide-white/[0.06]">{tickets.map((ticket) => (

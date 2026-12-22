@@ -21,11 +21,7 @@ async function updatePassword(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    redirect(
-      `/login?mode=reset&next=${encodeURIComponent(next)}&err=${encodeURIComponent(
-        "Reset link expired. Request a new link."
-      )}`
-    );
+    redirect(`/login?mode=reset&next=${encodeURIComponent(next)}&err=reset_expired&for=reset`);
   }
 
   const { error } = await supabase.auth.updateUser({ password });
@@ -34,9 +30,11 @@ async function updatePassword(formData: FormData) {
     const code =
       message.includes("rate limit") || message.includes("too many") || message.includes("429")
         ? "rate_limit"
-        : message.includes("password")
-          ? "weak"
-          : "failed";
+        : message.includes("different from the old")
+          ? "same"
+          : message.includes("password")
+            ? "weak"
+            : "failed";
     redirect(`/auth/update-password?next=${encodeURIComponent(next)}&err=${code}`);
   }
 
@@ -65,6 +63,9 @@ export default async function UpdatePasswordPage({
     mismatch: bn
       ? "দুটি পাসওয়ার্ড মিলছে না। আবার লিখুন।"
       : "Passwords do not match. Try again.",
+    same: bn
+      ? "নতুন পাসওয়ার্ড আগের পাসওয়ার্ডের থেকে আলাদা হতে হবে।"
+      : "The new password must be different from your old password.",
     weak: bn
       ? "এই পাসওয়ার্ড গ্রহণ করা হয়নি। আরও শক্ত পাসওয়ার্ড দিন।"
       : "This password was not accepted. Choose a stronger password.",

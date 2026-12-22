@@ -4,15 +4,33 @@ import { getLocale, getDict, t, type Dict } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
 import { provisionMerchantForUser } from "@/lib/merchant-provision";
 import { authOriginFromHeaders, safeNextPath } from "@/lib/auth-redirect";
+import {
+  classifyAuthError,
+  isValidEmailFormat,
+  normalizeEmail,
+  type AuthErrorCode,
+} from "@/lib/auth-errors";
 import { headers } from "next/headers";
 
-function humanAuthError(dict: Dict, message: string): string {
-  const m = (message || "").toLowerCase();
-  if (m.includes("rate limit") || m.includes("too many") || m.includes("429"))
-    return t(dict, "login.errRateLimit");
-  if (m.includes("invalid") && m.includes("email")) return t(dict, "login.errEmail");
-  if (m.includes("confirm") && m.includes("email")) return t(dict, "login.errConfirm");
-  return t(dict, "login.errEmail");
+const ERR_KEYS: Record<AuthErrorCode, string> = {
+  invalid_email: "login.errEmail",
+  invalid_credentials: "login.errCredentials",
+  email_not_confirmed: "login.errConfirm",
+  rate_limit: "login.errRateLimit",
+  otp_invalid: "login.errOtpInvalid",
+  otp_expired: "login.errOtpExpired",
+  weak_password: "login.errWeakPassword",
+  user_exists: "login.errUserExists",
+  password_required: "login.errPasswordRequired",
+  reset_expired: "login.errResetExpired",
+  reset_browser: "login.errResetBrowser",
+  generic: "login.errGeneric",
+};
+
+function errText(dict: Dict, err: string): string {
+  if (err === "email") return t(dict, "login.errEmail"); // legacy links
+  const key = ERR_KEYS[err as AuthErrorCode];
+  return key ? t(dict, key) : err; // legacy free-text errors still display
 }
 
 function safeNext(value: FormDataEntryValue | null): string {
@@ -21,17 +39,18 @@ function safeNext(value: FormDataEntryValue | null): string {
 
 async function requestOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
+  const email = normalizeEmail(formData.get("email"));
   const next = safeNext(formData.get("next"));
-  if (!email || !email.includes("@")) {
-    redirect(`/login?err=email&next=${encodeURIComponent(next)}`);
+  if (!isValidEmailFormat(email)) {
+    redirect(
+      `/login?err=invalid_email&for=otp&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ email });
   if (error) {
-    const dict = getDict(await getLocale());
     redirect(
-      `/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}&next=${encodeURIComponent(next)}`
+      `/login?err=${classifyAuthError(error)}&for=otp&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
     );
   }
   redirect(
@@ -41,10 +60,12 @@ async function requestOtp(formData: FormData) {
 
 async function requestPasswordReset(formData: FormData) {
   "use server";
-  const email = String(formData.get("reset-email") || "").trim().toLowerCase().slice(0, 320);
+  const email = normalizeEmail(formData.get("reset-email"));
   const next = safeNext(formData.get("next"));
-  if (!email || !email.includes("@")) {
-    redirect(`/login?mode=reset&err=email&next=${encodeURIComponent(next)}`);
+  if (!isValidEmailFormat(email)) {
+    redirect(
+      `/login?mode=reset&err=invalid_email&for=reset&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
 
   const origin = authOriginFromHeaders(await headers());
@@ -53,22 +74,22 @@ async function requestPasswordReset(formData: FormData) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 
   if (error) {
-    const message = error.message.toLowerCase();
-    if (message.includes("rate limit") || message.includes("too many") || message.includes("429")) {
-      const dict = getDict(await getLocale());
+    if (classifyAuthError(error) === "rate_limit") {
       redirect(
-        `/login?mode=reset&err=${encodeURIComponent(t(dict, "login.errRateLimit"))}&next=${encodeURIComponent(next)}`
+        `/login?mode=reset&err=rate_limit&for=reset&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
       );
     }
     // Generic response: do not reveal whether the email is registered.
   }
 
-  redirect(`/login?mode=reset&msg=reset-sent&next=${encodeURIComponent(next)}`);
+  redirect(
+    `/login?mode=reset&msg=reset-sent&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+  );
 }
 
 async function verifyOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
+  const email = normalizeEmail(formData.get("email"));
   const token = String(formData.get("token") || "").replace(/\s+/g, "").trim();
   const next = safeNext(formData.get("next"));
   const supabase = await createClient();
@@ -85,26 +106,34 @@ async function verifyOtp(formData: FormData) {
     });
   }
   if (verifyRes.error) {
-    const dict = getDict(await getLocale());
-    redirect(`/login?step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(humanAuthError(dict, verifyRes.error.message))}`);
+    redirect(
+      `/login?step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=${classifyAuthError(verifyRes.error)}&for=verify`
+    );
   }
   redirect(next);
 }
 
 async function signInWithPw(formData: FormData) {
   "use server";
-  const email = String(formData.get("pw-email") || "").trim().toLowerCase();
+  const email = normalizeEmail(formData.get("pw-email"));
   const password = String(formData.get("pw-password") || "");
   const next = safeNext(formData.get("next"));
-  if (!email || !password) {
-    const dict = getDict(await getLocale());
-    redirect(`/login?err=${encodeURIComponent(t(dict, "login.errEmail"))}&next=${encodeURIComponent(next)}`);
+  if (!isValidEmailFormat(email)) {
+    redirect(
+      `/login?err=invalid_email&for=password&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
+  }
+  if (!password) {
+    redirect(
+      `/login?err=password_required&for=password&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    const dict = getDict(await getLocale());
-    redirect(`/login?err=${encodeURIComponent(humanAuthError(dict, error.message))}&next=${encodeURIComponent(next)}`);
+    redirect(
+      `/login?err=${classifyAuthError(error)}&for=password&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
   redirect(next);
 }
@@ -113,17 +142,14 @@ async function signUpWithPw(formData: FormData) {
   "use server";
   const businessName = String(formData.get("signup-name") || "").trim().slice(0, 160);
   const businessType = String(formData.get("signup-business-type") || "general_service").trim().slice(0, 80);
-  const email = String(formData.get("signup-email") || "").trim().toLowerCase();
+  const email = normalizeEmail(formData.get("signup-email"));
   const password = String(formData.get("signup-password") || "");
   const next = safeNext(formData.get("next"));
 
-  if (!businessName || !email || !email.includes("@") || password.length < 6) {
-    redirect(
-      `/login?mode=signup&next=${encodeURIComponent(next)}&err=${encodeURIComponent(
-        "Please enter your business name, valid email, and password (min 6 chars)."
-      )}`
-    );
-  }
+  const keep = `mode=signup&for=signup&email=${encodeURIComponent(email)}&name=${encodeURIComponent(businessName)}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}`;
+  if (!businessName) redirect(`/login?${keep}&err=generic`);
+  if (!isValidEmailFormat(email)) redirect(`/login?${keep}&err=invalid_email`);
+  if (password.length < 6) redirect(`/login?${keep}&err=weak_password`);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -138,20 +164,14 @@ async function signUpWithPw(formData: FormData) {
   });
 
   if (error) {
-    const dict = getDict(await getLocale());
-    redirect(
-      `/login?mode=signup&next=${encodeURIComponent(next)}&err=${encodeURIComponent(humanAuthError(dict, error.message))}`
-    );
+    redirect(`/login?${keep}&err=${classifyAuthError(error)}`);
   }
 
   // Supabase returns identities: [] when the email is already registered (and sends no email)
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    const locale = await getLocale();
-    const msg =
-      locale === "bn"
-        ? "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"
-        : "This email is already registered. Please log in instead.";
-    redirect(`/login?next=${encodeURIComponent(next)}&err=${encodeURIComponent(msg)}`);
+    redirect(
+      `/login?err=user_exists&for=password&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
 
   if (data.session) {
@@ -168,14 +188,14 @@ async function signUpWithPw(formData: FormData) {
 
 async function verifySignupOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
+  const email = normalizeEmail(formData.get("email"));
   const token = String(formData.get("token") || "").replace(/\s+/g, "").trim();
   const businessName = String(formData.get("name") || "").trim().slice(0, 160);
   const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
   const next = safeNext(formData.get("next"));
 
   if (!email || !token) {
-    redirect(`/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=Invalid+code`);
+    redirect(`/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&err=otp_invalid&for=signup-verify`);
   }
 
   const supabase = await createClient();
@@ -194,12 +214,11 @@ async function verifySignupOtp(formData: FormData) {
   }
 
   if (verifyRes.error || !verifyRes.data.user?.email) {
-    const dict = getDict(await getLocale());
-    const msg = humanAuthError(dict, verifyRes.error?.message || "Invalid verification code");
+    const code = verifyRes.error ? classifyAuthError(verifyRes.error) : "otp_invalid";
     redirect(
       `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
         businessName
-      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(msg)}`
+      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${code}&for=signup-verify`
     );
   }
 
@@ -217,7 +236,7 @@ async function verifySignupOtp(formData: FormData) {
 
 async function resendSignupOtp(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase().slice(0, 320);
+  const email = normalizeEmail(formData.get("email"));
   const businessName = String(formData.get("name") || "").trim().slice(0, 160);
   const businessType = String(formData.get("btype") || "general_service").trim().slice(0, 80);
   const next = safeNext(formData.get("next"));
@@ -230,13 +249,10 @@ async function resendSignupOtp(formData: FormData) {
   });
 
   if (error) {
-    const dict = getDict(await getLocale());
     redirect(
       `/login?mode=signup&step=verify&email=${encodeURIComponent(email)}&name=${encodeURIComponent(
         businessName
-      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${encodeURIComponent(
-        humanAuthError(dict, error.message)
-      )}`
+      )}&btype=${encodeURIComponent(businessType)}&next=${encodeURIComponent(next)}&err=${classifyAuthError(error)}&for=signup-verify`
     );
   }
 
@@ -261,6 +277,7 @@ export default async function LoginPage({
     msg?: string;
     name?: string;
     btype?: string;
+    for?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -271,11 +288,20 @@ export default async function LoginPage({
   const nextPath = safeNextPath(sp.next);
   const verifyingSignup = isSignup && sp.step === "verify" && sp.email;
   const verifying = !isSignup && !isReset && sp.step === "verify" && sp.email;
-  const err = sp.err
-    ? sp.err === "email"
-      ? t(dict, "login.errEmail")
-      : sp.err
-    : null;
+  const err = sp.err ? errText(dict, sp.err) : null;
+  const errFor =
+    sp.for ||
+    (isReset ? "reset" : verifyingSignup ? "signup-verify" : isSignup ? "signup" : verifying ? "verify" : "otp");
+  const showErr = (section: string) =>
+    err && errFor === section ? (
+      <p role="alert" className="text-xs text-rose-400">
+        {err}
+      </p>
+    ) : null;
+  const keptEmail = normalizeEmail(sp.email);
+  const keptBtype = BUSINESS_TEMPLATES.some((tpl) => tpl.id === sp.btype)
+    ? sp.btype
+    : "beauty_parlour";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#080C0B] px-4 text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300">
@@ -297,7 +323,7 @@ export default async function LoginPage({
         {!verifying && !verifyingSignup && !isReset && (
           <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#080C0B] p-1 border border-white/[0.08] text-xs font-semibold">
             <a
-              href={`/login?next=${encodeURIComponent(nextPath)}`}
+              href={`/login?next=${encodeURIComponent(nextPath)}${keptEmail ? `&email=${encodeURIComponent(keptEmail)}` : ""}`}
               className={`rounded-lg py-2 text-center transition ${
                 !isSignup ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
               }`}
@@ -305,7 +331,7 @@ export default async function LoginPage({
               {locale === "bn" ? "লগইন" : "Log in"}
             </a>
             <a
-              href={`/login?mode=signup&next=${encodeURIComponent(nextPath)}`}
+              href={`/login?mode=signup&next=${encodeURIComponent(nextPath)}${keptEmail ? `&email=${encodeURIComponent(keptEmail)}` : ""}`}
               className={`rounded-lg py-2 text-center transition ${
                 isSignup ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
               }`}
@@ -338,6 +364,7 @@ export default async function LoginPage({
               <input type="hidden" name="next" value={nextPath} />
               <input
                 name="token"
+                autoComplete="one-time-code"
                 inputMode="numeric"
                 pattern="[0-9\s]*"
                 maxLength={12}
@@ -345,7 +372,7 @@ export default async function LoginPage({
                 placeholder="Verification code"
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-center text-lg font-mono tracking-widest text-white focus:outline-none focus:border-brass-500"
               />
-              {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+              {showErr("signup-verify")}
               <button
                 type="submit"
                 className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]"
@@ -384,22 +411,29 @@ export default async function LoginPage({
               type="email"
               required
               autoComplete="email"
+              defaultValue={keptEmail}
               placeholder={t(dict, "login.emailPh")}
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
             />
             {sp.msg === "reset-sent" ? (
               <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
                 {locale === "bn"
-                  ? "যদি এই ইমেইলে অ্যাকাউন্ট থাকে, পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।"
-                  : "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder."}
+                  ? "যদি এই ইমেইলে অ্যাকাউন্ট থাকে, পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন, সবশেষ ইমেইলের লিংকটিই খুলুন (১ ঘণ্টা পর্যন্ত কার্যকর, যেকোনো ব্রাউজারে খোলা যায়)।"
+                  : "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder, and open the link from the latest email (valid for 1 hour, works in any browser)."}
               </p>
             ) : null}
-            {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+            {showErr("reset")}
             <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]">
-              {locale === "bn" ? "রিসেট লিংক পাঠান" : "Send reset link"}
+              {sp.msg === "reset-sent"
+                ? locale === "bn"
+                  ? "নতুন রিসেট লিংক পাঠান"
+                  : "Send a new reset link"
+                : locale === "bn"
+                  ? "রিসেট লিংক পাঠান"
+                  : "Send reset link"}
             </button>
             <a
-              href={`/login?next=${encodeURIComponent(nextPath)}`}
+              href={`/login?next=${encodeURIComponent(nextPath)}${keptEmail ? `&email=${encodeURIComponent(keptEmail)}` : ""}`}
               className="block text-center text-[11px] font-medium text-zinc-400 transition hover:text-brass-400"
             >
               {locale === "bn" ? "← লগইনে ফিরুন" : "← Back to log in"}
@@ -436,6 +470,8 @@ export default async function LoginPage({
                 id="signup-name"
                 name="signup-name"
                 required
+                autoComplete="organization"
+                defaultValue={sp.name || ""}
                 placeholder={locale === "bn" ? "যেমন: ঢাকা ডেন্টাল কেয়ার" : "e.g. Dhaka Dental Care"}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
@@ -449,7 +485,7 @@ export default async function LoginPage({
                 id="signup-business-type"
                 name="signup-business-type"
                 required
-                defaultValue="beauty_parlour"
+                defaultValue={keptBtype}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white focus:outline-none focus:border-brass-500"
               >
                 {BUSINESS_TEMPLATES.map((tpl) => (
@@ -472,6 +508,8 @@ export default async function LoginPage({
                 name="signup-email"
                 type="email"
                 required
+                autoComplete="email"
+                defaultValue={keptEmail}
                 placeholder="you@business.com"
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
@@ -487,12 +525,13 @@ export default async function LoginPage({
                 type="password"
                 minLength={6}
                 required
+                autoComplete="new-password"
                 placeholder="••••••••"
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
             </div>
 
-            {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+            {showErr("signup")}
 
             <button
               type="submit"
@@ -517,10 +556,12 @@ export default async function LoginPage({
               name="email"
               type="email"
               required
+              autoComplete="email"
+              defaultValue={keptEmail}
               placeholder={t(dict, "login.emailPh")}
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
             />
-            {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+            {showErr("otp")}
             <button type="submit" className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]">
               {t(dict, "login.sendCode")}
             </button>
@@ -535,6 +576,7 @@ export default async function LoginPage({
             <input type="hidden" name="next" value={nextPath} />
             <input
               name="token"
+              autoComplete="one-time-code"
               inputMode="numeric"
               pattern="[0-9\s]*"
               maxLength={12}
@@ -542,7 +584,7 @@ export default async function LoginPage({
               placeholder={t(dict, "login.codePh")}
               className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-center text-lg font-mono tracking-widest text-white focus:outline-none focus:border-brass-500"
             />
-            {err ? <p className="text-xs text-rose-400">{err}</p> : null}
+            {showErr("verify")}
             <button className="min-h-11 w-full cursor-pointer rounded-xl metallic-brass-btn text-xs font-bold text-ink-950 shadow-md transition hover:scale-[1.01]">
               {t(dict, "login.verify")}
             </button>
@@ -572,6 +614,8 @@ export default async function LoginPage({
                 name="pw-email"
                 type="email"
                 required
+                autoComplete="email"
+                defaultValue={keptEmail}
                 placeholder={t(dict, "login.pwEmailPh")}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
@@ -579,12 +623,14 @@ export default async function LoginPage({
                 name="pw-password"
                 type="password"
                 required
+                autoComplete="current-password"
                 placeholder={t(dict, "login.pwPasswordPh")}
                 className="min-h-11 w-full rounded-xl border border-white/[0.12] bg-[#080C0B] px-3.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-brass-500"
               />
+              {showErr("password")}
               <div className="text-right">
                 <a
-                  href={`/login?mode=reset&next=${encodeURIComponent(nextPath)}`}
+                  href={`/login?mode=reset&next=${encodeURIComponent(nextPath)}${keptEmail ? `&email=${encodeURIComponent(keptEmail)}` : ""}`}
                   className="text-[11px] font-semibold text-brass-400 transition hover:text-brass-300"
                 >
                   {locale === "bn" ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}
