@@ -139,11 +139,11 @@ describe("Multi-Provider AI Routing", () => {
     expect(res).toEqual({ provider: "openrouter", model: "openai/gpt-4o-mini" });
   });
 
-  it("defaults to Gemini 3.8 Flash when GEMINI_API_KEY is present", () => {
+  it("defaults to the configured Gemini Flash model when GEMINI_API_KEY is present", () => {
     const res = resolveProviderAndModel("auto", undefined, {
       geminiKey: "g-key",
     });
-    expect(res).toEqual({ provider: "gemini", model: "gemini-3.8-flash" });
+    expect(res).toEqual({ provider: "gemini", model: "gemini-1.5-flash" });
   });
 });
 
