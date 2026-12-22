@@ -52,6 +52,11 @@ export default async function SupportPage({
 
   const { data: tickets } = await query;
   const rows = tickets ?? [];
+  const ticketMessages = new Map<string, Array<{ id: string; author_type: string; body: string; created_at: string }>>();
+  await Promise.all(rows.map(async (ticket) => {
+    const { data } = await supabase.rpc("get_support_ticket_messages", { p_ticket: ticket.id });
+    if (Array.isArray(data)) ticketMessages.set(ticket.id, data);
+  }));
 
   const locale = await getLocale();
   const dict = getDict(locale);
@@ -280,6 +285,14 @@ export default async function SupportPage({
               <p className="mt-1 whitespace-pre-line text-xs text-ink-800">
                 {ticket.message}
               </p>
+              {(ticketMessages.get(ticket.id) ?? []).map((message) => (
+                <div key={message.id} className="mt-3 rounded-xl border border-brass-500/25 bg-brass-500/[0.07] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brass-300">
+                    Ajax Support · {new Date(message.created_at).toLocaleString(il)}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-100">{message.body}</p>
+                </div>
+              ))}
             </div>
           ))
         )}
