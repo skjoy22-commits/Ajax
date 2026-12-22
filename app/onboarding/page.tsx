@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { BUSINESS_TEMPLATES } from "@/lib/business-templates";
+import { randomBytes } from "crypto";
 
 async function createMerchant(formData: FormData) {
   "use server";
@@ -12,21 +13,22 @@ async function createMerchant(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
 
-  const name = String(formData.get("name") || "").trim();
-  const businessType = String(formData.get("business_type") || "general_service").trim();
-  const service = String(formData.get("service") || "").trim();
-  const price = Number(formData.get("price") || 0);
-  const duration = Number(formData.get("duration") || 60);
+  const name = String(formData.get("name") || "").trim().slice(0, 160);
+  const businessType = String(formData.get("business_type") || "general_service").trim().slice(0, 80);
+  const service = String(formData.get("service") || "").trim().slice(0, 200);
+  const price = Math.min(10_000_000, Math.max(0, Number(formData.get("price") || 0) || 0));
+  const duration = [15,30,45,60,90,120,180].includes(Number(formData.get("duration"))) ? Number(formData.get("duration")) : 60;
   const template = BUSINESS_TEMPLATES.find((tpl) => tpl.id === businessType);
 
   if (!name || (!template && (!service || price <= 0))) redirect("/onboarding?err=missing");
 
-  const slug =
+  const baseSlug =
     name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 40) || `store-${Date.now()}`;
+      .slice(0, 40) || "store";
+  const slug = `${baseSlug}-${randomBytes(4).toString("hex")}`;
 
   const { data: merch, error: mErr } = await supabase
     .from("merchants")
@@ -40,7 +42,7 @@ async function createMerchant(formData: FormData) {
     })
     .select("id")
     .single();
-  if (mErr) redirect(`/onboarding?err=${encodeURIComponent(mErr.message)}`);
+  if (mErr) redirect("/onboarding?err=create_failed");
 
   const servicesToInsert: Array<Record<string, unknown>> = [];
   if (template) {
@@ -72,7 +74,10 @@ async function createMerchant(formData: FormData) {
 
   if (servicesToInsert.length > 0) {
     const { error: sErr } = await supabase.from("services").insert(servicesToInsert);
-    if (sErr) redirect(`/onboarding?err=${encodeURIComponent(sErr.message)}`);
+    if (sErr) {
+      await supabase.from("merchants").delete().eq("id", merch!.id);
+      redirect("/onboarding?err=create_failed");
+    }
   }
 
   const { error: hErr } = await supabase.from("booking_hours").insert(
@@ -83,7 +88,10 @@ async function createMerchant(formData: FormData) {
       end_time: "20:00",
     }))
   );
-  if (hErr) redirect(`/onboarding?err=${encodeURIComponent(hErr.message)}`);
+  if (hErr) {
+    await supabase.from("merchants").delete().eq("id", merch!.id);
+    redirect("/onboarding?err=create_failed");
+  }
 
   revalidatePath("/merchant");
   redirect("/merchant");

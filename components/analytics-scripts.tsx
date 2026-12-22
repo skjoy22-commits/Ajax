@@ -6,10 +6,12 @@ interface AnalyticsScriptsProps {
 }
 
 export function AnalyticsScripts({ metaPixelId, gtmId }: AnalyticsScriptsProps) {
+  const safeMetaPixelId = metaPixelId && /^\d{5,32}$/.test(metaPixelId) ? metaPixelId : null;
+  const safeGtmId = gtmId && /^GTM-[A-Z0-9]{4,20}$/.test(gtmId) ? gtmId : null;
   return (
     <>
       {/* Meta Pixel */}
-      {metaPixelId && (
+      {safeMetaPixelId && (
         <>
           <Script id="meta-pixel" strategy="afterInteractive">
             {`
@@ -21,7 +23,7 @@ export function AnalyticsScripts({ metaPixelId, gtmId }: AnalyticsScriptsProps) 
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '${metaPixelId}');
+              fbq('init', ${JSON.stringify(safeMetaPixelId)});
               fbq('track', 'PageView');
             `}
           </Script>
@@ -31,7 +33,7 @@ export function AnalyticsScripts({ metaPixelId, gtmId }: AnalyticsScriptsProps) 
               height="1"
               width="1"
               style={{ display: "none" }}
-              src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
+              src={`https://www.facebook.com/tr?id=${encodeURIComponent(safeMetaPixelId)}&ev=PageView&noscript=1`}
               alt=""
             />
           </noscript>
@@ -39,7 +41,7 @@ export function AnalyticsScripts({ metaPixelId, gtmId }: AnalyticsScriptsProps) 
       )}
 
       {/* Google Tag Manager */}
-      {gtmId && (
+      {safeGtmId && (
         <>
           <Script id="google-tag-manager" strategy="afterInteractive">
             {`
@@ -47,12 +49,12 @@ export function AnalyticsScripts({ metaPixelId, gtmId }: AnalyticsScriptsProps) 
               new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
               j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-              })(window,document,'script','dataLayer','${gtmId}');
+              })(window,document,'script','dataLayer',${JSON.stringify(safeGtmId)});
             `}
           </Script>
           <noscript>
             <iframe
-              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(safeGtmId)}`}
               height="0"
               width="0"
               style={{ display: "none", visibility: "hidden" }}

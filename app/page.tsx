@@ -1,4 +1,5 @@
 import { getLocale, getDict, t } from "@/lib/i18n";
+import { arePaymentsEnabled } from "@/lib/subscription";
 import LanguageSwitcher from "@/components/language-switcher";
 
 export const instant = false;
@@ -6,6 +7,7 @@ export const instant = false;
 export default async function Home() {
   const locale = await getLocale();
   const d = getDict(locale);
+  const paymentsEnabled = arePaymentsEnabled();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080C0B] text-zinc-100 selection:bg-brass-500/30 selection:text-brass-300 antialiased">
@@ -83,7 +85,7 @@ export default async function Home() {
             </div>
 
             <p className="mt-4 text-xs font-medium text-zinc-500">
-              {t(d, "hero.trust")}
+              {t(d, paymentsEnabled ? "hero.trust" : "hero.trustPaymentsOff")}
             </p>
           </div>
 
@@ -275,6 +277,9 @@ export default async function Home() {
               <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-4xl">
                 {t(d, "pricing.title")}
               </h2>
+              {!paymentsEnabled ? (
+                <p className="mx-auto mt-3 max-w-2xl text-sm text-zinc-400">{t(d, "pricing.paymentsOffNote")}</p>
+              ) : null}
             </div>
 
             <div className="mt-14 grid gap-6 md:grid-cols-3 items-stretch">
@@ -320,7 +325,7 @@ export default async function Home() {
                   href="/login"
                   className="mt-8 block rounded-xl metallic-brass-btn py-2.5 text-center text-xs font-black text-ink-950 shadow-md hover:scale-[1.02] transition"
                 >
-                  গ্রোথ প্ল্যান নিন
+                  {paymentsEnabled ? "গ্রোথ প্ল্যান নিন" : t(d, "pricing.comingSoon")}
                 </a>
               </div>
 
@@ -343,7 +348,7 @@ export default async function Home() {
                   href="/login"
                   className="mt-8 block rounded-xl border border-white/10 bg-white/5 py-2.5 text-center text-xs font-bold text-white hover:bg-white/10 transition"
                 >
-                  বিজনেস প্ল্যান নিন
+                  {paymentsEnabled ? "বিজনেস প্ল্যান নিন" : t(d, "pricing.comingSoon")}
                 </a>
               </div>
             </div>
