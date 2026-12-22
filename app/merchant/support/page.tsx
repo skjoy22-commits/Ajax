@@ -1,27 +1,19 @@
-import { createClient } from "@/lib/supabase/server";
-import { getActiveMerchant } from "@/lib/merchant-auth";
+import { requireMerchantAccess } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getLocale, getDict, t, intlLocale } from "@/lib/i18n";
 
 async function getMerchant() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) redirect("/login");
-
-  const merchant = await getActiveMerchant(supabase, user.email.toLowerCase());
-  if (!merchant) redirect("/onboarding");
-  return { supabase, merchant, user };
+  return requireMerchantAccess("home");
 }
 
 async function createTicket(formData: FormData) {
   "use server";
-  const subject = String(formData.get("subject") || "").trim();
-  const message = String(formData.get("message") || "").trim();
-  const category = String(formData.get("category") || "general").trim();
+  const subject = String(formData.get("subject") || "").trim().slice(0, 200);
+  const message = String(formData.get("message") || "").trim().slice(0, 5000);
+  const categoryRaw = String(formData.get("category") || "general").trim();
+  const category = ["general","billing","technical","account"].includes(categoryRaw) ? categoryRaw : "general";
   if (!subject || !message) return;
 
   const { supabase, merchant } = await getMerchant();
@@ -54,7 +46,7 @@ export default async function SupportPage({
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false });
 
-  if (filter !== "all") {
+  if (["open","resolved","closed"].includes(filter)) {
     query = query.eq("status", filter);
   }
 

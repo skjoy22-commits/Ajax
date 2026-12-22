@@ -114,7 +114,7 @@ export function PipelineClient({
     showToast(`Deal for "${newDeal.name}" added to New Enquiry!`);
   };
 
-  const moveDeal = (deal: Deal, fromStage: KanbanStage["id"], toStage: KanbanStage["id"]) => {
+  const moveDeal = async (deal: Deal, fromStage: KanbanStage["id"], toStage: KanbanStage["id"]) => {
     if (fromStage === toStage) return;
 
     setDeals((prev) => ({
@@ -130,11 +130,39 @@ export function PipelineClient({
       won: "stage-won",
     };
 
-    fetch("/api/merchant/pipeline", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: deal.id, stage: stageMap[toStage] }),
-    }).catch(() => {});
+    try {
+      let dealId = deal.id;
+      if (deal.id.startsWith("enquiry-")) {
+        const created = await fetch("/api/merchant/pipeline", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer_name: deal.name,
+            customer_phone: deal.phone,
+            service_name: deal.service,
+            value_bdt: deal.value,
+            stage: stageMap[toStage],
+            source_tag: "Web enquiry",
+          }),
+        });
+        const json = created.ok ? await created.json() : null;
+        if (json?.deal?.id) {
+          dealId = json.deal.id;
+          setDeals((prev) => ({
+            ...prev,
+            [toStage]: prev[toStage].map((d) => (d.id === deal.id ? { ...d, id: dealId } : d)),
+          }));
+        }
+      } else {
+        await fetch("/api/merchant/pipeline", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: dealId, stage: stageMap[toStage] }),
+        });
+      }
+    } catch {
+      showToast("Stage changed locally; database update failed.");
+    }
 
     const targetName = stagesConfig.find((s) => s.id === toStage)?.name;
     showToast(`Moved deal "${deal.name}" to ${targetName}!`);

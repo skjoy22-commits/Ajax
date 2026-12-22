@@ -1,10 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale, getDict, t } from "@/lib/i18n";
 import { StaffPanel } from "./staff-panel";
 import { AiConfigPanel } from "./ai-config-panel";
 import { GcalPanel } from "./gcal-panel";
+import { IntegrationKeyPanel } from "./integration-key-panel";
 import { requireMerchantAccess } from "@/lib/merchant-auth";
 
 async function getMerchant() {
@@ -13,10 +12,11 @@ async function getMerchant() {
 
 async function updateStore(formData: FormData) {
   "use server";
-  const name = String(formData.get("name") || "").trim();
+  const name = String(formData.get("name") || "").trim().slice(0, 160);
   if (!name) return;
 
-  const { supabase, merchant } = await getMerchant();
+  const { supabase, merchant, role } = await getMerchant();
+  if (role !== "owner") return;
   await supabase.from("merchants").update({ name }).eq("id", merchant.id);
   revalidatePath("/merchant/settings");
   revalidatePath("/merchant");
@@ -25,8 +25,8 @@ async function updateStore(formData: FormData) {
 async function toggleMitra(formData: FormData) {
   "use server";
   const paused = formData.get("mitra_paused") === "1";
-  const { supabase, merchant } = await getMerchant();
-
+  const { supabase, merchant, role } = await getMerchant();
+  if (role !== "owner") return;
   await supabase
     .from("merchants")
     .update({ mitra_paused: paused })
@@ -37,10 +37,12 @@ async function toggleMitra(formData: FormData) {
 
 async function updateAddons(formData: FormData) {
   "use server";
-  const meta_pixel_id = String(formData.get("meta_pixel_id") || "").trim();
-  const gtm_id = String(formData.get("gtm_id") || "").trim();
-  const { supabase, merchant } = await getMerchant();
-
+  const meta_pixel_id = String(formData.get("meta_pixel_id") || "").trim().slice(0, 32);
+  const gtm_id = String(formData.get("gtm_id") || "").trim().toUpperCase().slice(0, 32);
+  const { supabase, merchant, role } = await getMerchant();
+  if (role !== "owner") return;
+  if ((meta_pixel_id && !/^\d{5,32}$/.test(meta_pixel_id)) ||
+      (gtm_id && !/^GTM-[A-Z0-9]{4,20}$/.test(gtm_id))) return;
   await supabase.from("merchant_addons").upsert({
     merchant_id: merchant.id,
     meta_pixel_id: meta_pixel_id || null,
@@ -259,18 +261,7 @@ export default async function SettingsPage() {
               </span>
             </div>
 
-            <div className="mt-4 rounded-xl border border-line-200/80 bg-paper-50 p-3">
-              <div className="flex items-center justify-between text-[11px] text-ink-500 mb-1">
-                <span>Webhook Integration Secret</span>
-                <span className="font-mono">Bearer</span>
-              </div>
-              <code className="nums block overflow-x-auto rounded-lg bg-white border border-line-200 p-2.5 font-mono text-xs text-ink-900 select-all">
-                {merchant.integration_key}
-              </code>
-            </div>
-            <p className="mt-2 text-[11px] text-ink-600">
-              Never share your secret key publicly. Use it to authenticate Mitra webhook endpoints.
-            </p>
+            <IntegrationKeyPanel />
           </section>
 
           <StaffPanel />

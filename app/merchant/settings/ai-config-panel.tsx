@@ -91,7 +91,7 @@ export function AiConfigPanel() {
             <input
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="e.g. openai/gpt-4o-mini or gemini-3.8-flash"
+              placeholder="e.g. openai/gpt-4o-mini or your configured Gemini model"
               className="w-full rounded-xl border border-line-200 px-3 py-2 text-xs font-mono text-ink-900 focus:outline-none"
             />
           </div>
