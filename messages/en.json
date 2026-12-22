@@ -430,5 +430,12 @@
   "up.smsShort": "SMS",
   "up.channels": "channels",
   "up.current": "Current",
-  "up.month": "mo"
+  "up.month": "mo",
+  "hero.trustPaymentsOff": "No credit card needed · Live link in 2 minutes · Paid plans coming soon",
+  "pricing.paymentsOffNote": "Paid plans are shown for information only. Payment and upgrade are currently unavailable; start free today.",
+  "pricing.comingSoon": "Coming soon",
+  "up.bannerTitlePaymentsOff": "Paid plans coming soon",
+  "up.bannerSubPaymentsOff": "Your Free plan is fully active. Payment and upgrade are not open yet.",
+  "up.viewPlans": "View plan information",
+  "nav.planInfo": "Plan information (coming soon)"
 }
