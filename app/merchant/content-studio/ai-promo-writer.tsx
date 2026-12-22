@@ -95,13 +95,13 @@ export function AiPromoWriter({ defaultService = "Consultation" }: { defaultServ
             value={serviceName}
             onChange={(e) => setServiceName(e.target.value)}
             placeholder="Service (e.g. Bridal Makeup)"
-            className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-brass-500 focus:outline-none sm:col-span-2"
+            className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-zinc-300 focus:border-brass-500 focus:outline-none sm:col-span-2"
           />
           <input
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
             placeholder="Coupon (optional)"
-            className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono uppercase text-white placeholder:text-zinc-500 focus:border-brass-500 focus:outline-none"
+            className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono uppercase text-white placeholder:text-zinc-300 focus:border-brass-500 focus:outline-none"
           />
           <select
             value={language}
@@ -140,7 +140,7 @@ export function AiPromoWriter({ defaultService = "Consultation" }: { defaultServ
                 value={customModel}
                 onChange={(e) => setCustomModel(e.target.value)}
                 placeholder="Model ID (e.g. deepseek/deepseek-chat)"
-                className="flex-1 min-w-[180px] rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono text-white placeholder:text-zinc-500 focus:border-brass-500 focus:outline-none"
+                className="flex-1 min-w-[180px] rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono text-white placeholder:text-zinc-300 focus:border-brass-500 focus:outline-none"
               />
             </>
           )}
@@ -148,7 +148,7 @@ export function AiPromoWriter({ defaultService = "Consultation" }: { defaultServ
           <button
             type="submit"
             disabled={loading}
-            className="ml-auto cursor-pointer rounded-xl bg-brass-500 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-brass-400 disabled:opacity-50"
+            className="ml-auto cursor-pointer rounded-xl bg-brass-500 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-brass-400 disabled:opacity-70"
           >
             {loading ? "Writing..." : "Generate Copy"}
           </button>
@@ -164,7 +164,7 @@ export function AiPromoWriter({ defaultService = "Consultation" }: { defaultServ
       {result?.copy && (
         <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-4 space-y-2">
           <p className="whitespace-pre-wrap text-xs leading-relaxed text-zinc-200">{result.copy}</p>
-          <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-zinc-400">
+          <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-zinc-300">
             <span>Link: {result.bookingUrl}</span>
             <button
               type="button"

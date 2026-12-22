@@ -41,11 +41,45 @@ export default async function IntegrationsPage() {
       <Card className="mt-6 overflow-hidden"><div className="divide-y divide-white/[0.06]">
         {rows.map(([label, configured, detail]) => (
           <div key={label} className="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div><p className="font-bold text-white">{label}</p><p className="mt-1 text-sm text-zinc-500">{detail}</p></div>
+            <div><p className="font-bold text-white">{label}</p><p className="mt-1 text-sm leading-relaxed text-zinc-300">{detail}</p></div>
             <StatusPill value={configured ? "enabled" : "pending"} />
           </div>
         ))}
       </div></Card>
+
+      {(!social.meta || !social.linkedin || !social.scheduler) ? (
+        <Card className="mt-6 border-amber-300/50 bg-[#2b2110] p-5 text-[#fff8e1] sm:p-6">
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-200">Social Connect activation</p>
+          <h2 className="mt-2 text-xl font-black text-white">Merchant Connect বোতাম চালু করতে admin-এর পরের ধাপ</h2>
+          <p className="mt-2 max-w-4xl text-sm leading-relaxed text-amber-50">
+            Merchant-কে কোনো password, app secret বা token দিতে হবে না। নিচের platform-level setup শেষ করে credential শুধু Vercel/secure environment-এ বসালে Social পেজের সংশ্লিষ্ট Connect বোতাম চালু হবে। Secret value এই Admin পেজে দেখানো হয় না।
+          </p>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <section className="rounded-2xl border border-white/20 bg-black/25 p-4">
+              <h3 className="font-black text-white">Facebook + Instagram (Meta)</h3>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-100">
+                <li>Ajax/YounkerIT business portfolio-র অধীনে Meta Business app তৈরি করুন এবং Facebook Login for Business যোগ করুন।</li>
+                <li>OAuth callback: <code className="break-all text-amber-100">https://www.socialpark.site/api/social/oauth/meta/callback</code></li>
+                <li>Deauthorize: <code className="break-all text-amber-100">https://www.socialpark.site/api/social/deauthorize</code>; data deletion: <code className="break-all text-amber-100">https://www.socialpark.site/api/social/data-deletion</code></li>
+                <li>Privacy ও data-deletion page দিয়ে Business Verification এবং প্রয়োজনীয় permission-এর App Review শেষ করুন।</li>
+                <li>App credential/configuration Vercel Production environment-এ secureভাবে বসিয়ে redeploy করুন; তারপর test Page ও linked Instagram professional account দিয়ে immediate এবং scheduled post যাচাই করুন।</li>
+              </ol>
+            </section>
+            <section className="rounded-2xl border border-white/20 bg-black/25 p-4">
+              <h3 className="font-black text-white">LinkedIn</h3>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-100">
+                <li>LinkedIn member app-এ Sign In with LinkedIn using OpenID Connect এবং Share on LinkedIn যোগ করুন।</li>
+                <li>Redirect URL: <code className="break-all text-amber-100">https://www.socialpark.site/api/social/oauth/linkedin/callback</code></li>
+                <li>Client credential Vercel Production environment-এ secureভাবে বসিয়ে redeploy করুন; member profile test post যাচাই করুন।</li>
+                <li>Company Page posting-এর জন্য আলাদা Community Management API approval লাগবে; approval ছাড়া organization access চালু করবেন না।</li>
+              </ol>
+            </section>
+          </div>
+          <p className="mt-4 text-sm font-semibold leading-relaxed text-amber-50">
+            বর্তমান অবস্থা: Meta {social.meta ? "configured" : "pending"} · LinkedIn {social.linkedin ? "configured" : "pending"} · Scheduler {social.scheduler ? "configured" : "pending"}।
+          </p>
+        </Card>
+      ) : null}
     </>
   );
 }

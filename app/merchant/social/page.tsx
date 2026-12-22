@@ -13,7 +13,7 @@ export default async function SocialPage({
   const { supabase, merchant, role } = await requireMerchantAccess("social");
   const params = await searchParams;
   const locale = await getLocale();
-  const [{ data: connections }, { data: pending }, { data: posts }, { data: plans }, { data: subscriptions }] =
+  const [{ data: connections }, { data: pending }, { data: posts }, { data: plans }, { data: subscriptions }, { data: isPlatformAdmin }] =
     await Promise.all([
       supabase.from("social_connections")
         .select("id,platform,display_name,username,avatar_url,status,scopes,token_expires_at,last_sync_at,last_error_message,account_type")
@@ -24,6 +24,7 @@ export default async function SocialPage({
       supabase.from("plans").select("id,price_bdt,credits,sms,max_channels"),
       supabase.from("subscriptions").select("plan_id,status,verified,expires_at,submitted_at,started_at")
         .eq("merchant_id", merchant.id),
+      supabase.rpc("admin_is_admin"),
     ]);
   const postIds = (posts ?? []).map((p) => p.id);
   const [{ data: assets }, { data: targets }, { data: variants }] = postIds.length
@@ -62,6 +63,7 @@ export default async function SocialPage({
       planLabel={entitlement.planId === "free" ? "Free plan" : `${entitlement.planId[0].toUpperCase()}${entitlement.planId.slice(1)} plan`}
       channelLimit={entitlement.maxChannels}
       notice={notice}
+      isPlatformAdmin={isPlatformAdmin === true}
     />
   );
 }

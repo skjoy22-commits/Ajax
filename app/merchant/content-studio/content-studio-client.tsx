@@ -142,7 +142,7 @@ export function ContentStudioClient({
             <span className="text-[11px] font-bold uppercase tracking-wider text-brass-400">Content Studio</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white mt-1">Content Studio</h1>
-          <p className="text-xs text-zinc-400">Plan posts, schedule social media updates, and let Mitra AI craft high-converting copy.</p>
+          <p className="text-xs text-zinc-300">Plan posts, schedule social media updates, and let Mitra AI craft high-converting copy.</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -167,7 +167,7 @@ export function ContentStudioClient({
       {showHowItWorks && (
         <div className="rounded-2xl border border-brass-500/30 bg-brass-500/5 p-4 text-xs text-zinc-300 space-y-2 animate-in fade-in">
           <p className="font-bold text-white text-sm">How Content Studio Drives Client Bookings:</p>
-          <ul className="list-disc pl-5 space-y-1 text-zinc-400">
+          <ul className="list-disc pl-5 space-y-1 text-zinc-300">
             <li><strong className="text-zinc-200">AI Copywriter:</strong> Select any service from your catalog, and Mitra AI writes both Bangla and English copy with relevant hashtags.</li>
             <li><strong className="text-zinc-200">Visual Weekly Planner:</strong> Plan what goes live each day so you maintain steady social consistency on Facebook and Instagram.</li>
             <li><strong className="text-zinc-200">1-Click Clipboard:</strong> Directly copy formatted post text to paste into Meta Business Suite or WhatsApp Broadcasts.</li>
@@ -182,7 +182,7 @@ export function ContentStudioClient({
             UP TODAY · {todayLabel}
           </span>
           <h3 className="text-base font-bold text-white">{dueToday.length > 0 ? `${dueToday.length} post${dueToday.length === 1 ? "" : "s"} due today` : "Nothing due today"}</h3>
-          <p className="text-xs text-zinc-400 mt-0.5">Plan a post and it shows up here on the day so you never miss an audience touchpoint.</p>
+          <p className="text-xs text-zinc-300 mt-0.5">Plan a post and it shows up here on the day so you never miss an audience touchpoint.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -214,7 +214,7 @@ export function ContentStudioClient({
               <button
                 type="button"
                 onClick={() => setPlannerView("week")}
-                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "week" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "week" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-300 hover:text-white"
                   }`}
               >
                 Week
@@ -222,16 +222,16 @@ export function ContentStudioClient({
               <button
                 type="button"
                 onClick={() => setPlannerView("month")}
-                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "month" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${plannerView === "month" ? "bg-brass-500 text-ink-950 font-bold shadow-xs" : "text-zinc-300 hover:text-white"
                   }`}
               >
                 Month
               </button>
             </div>
-            <span className="text-xs text-zinc-400 font-mono hidden sm:inline">{weekRangeLabel}</span>
+            <span className="text-xs text-zinc-300 font-mono hidden sm:inline">{weekRangeLabel}</span>
           </div>
 
-          <span className="text-[11px] text-zinc-400 font-mono">
+          <span className="text-[11px] text-zinc-300 font-mono">
             {posts.filter((p) => p.status === "scheduled").length} Scheduled
           </span>
         </div>
@@ -249,7 +249,7 @@ export function ContentStudioClient({
                   }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${d.isToday ? "text-brass-400" : "text-zinc-400"}`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${d.isToday ? "text-brass-400" : "text-zinc-300"}`}>
                     {d.day}
                   </span>
                   <span className={`text-xs font-mono font-bold ${d.isToday ? "text-white" : "text-zinc-300"}`}>
@@ -269,7 +269,7 @@ export function ContentStudioClient({
                     </div>
                   ))}
                   {dayPosts.length === 0 && (
-                    <span className="text-[10px] text-zinc-400 italic">No posts</span>
+                    <span className="text-[10px] text-zinc-300 italic">No posts</span>
                   )}
                 </div>
 
@@ -279,7 +279,7 @@ export function ContentStudioClient({
                     setPostDate(d.fullDate);
                     setShowModal(true);
                   }}
-                  className="text-[10px] text-zinc-400 hover:text-brass-400 text-left font-semibold cursor-pointer transition"
+                  className="text-[10px] text-zinc-300 hover:text-brass-400 text-left font-semibold cursor-pointer transition"
                 >
                   + Add
                 </button>
@@ -313,7 +313,7 @@ export function ContentStudioClient({
                     }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-black/30 text-ink-950" : "bg-white/10 text-zinc-400"}`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-black/30 text-ink-950" : "bg-white/10 text-zinc-300"}`}>
                     {count}
                   </span>
                 </button>
@@ -322,7 +322,7 @@ export function ContentStudioClient({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-zinc-400 font-mono">
+            <span className="text-[11px] text-zinc-300 font-mono">
               Total {posts.length} entries
             </span>
           </div>
@@ -334,7 +334,7 @@ export function ContentStudioClient({
             <div className="rounded-xl border border-dashed border-white/[0.1] p-10 text-center space-y-2 bg-black/20">
               <span className="text-2xl block">✍️</span>
               <p className="text-xs text-zinc-300 font-semibold">No {activeTab} posts yet.</p>
-              <p className="text-[11px] text-zinc-400">Click below to start an AI-assisted draft for your store.</p>
+              <p className="text-[11px] text-zinc-300">Click below to start an AI-assisted draft for your store.</p>
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
@@ -355,18 +355,18 @@ export function ContentStudioClient({
                     <span className="rounded-md bg-brass-500/10 border border-brass-500/30 px-2 py-0.5 text-[10px] font-semibold text-brass-400">
                       {p.channel}
                     </span>
-                    <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-400">
+                    <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-300">
                       {p.theme}
                     </span>
                   </div>
-                  <span className="text-xs font-mono text-zinc-400">
+                  <span className="text-xs font-mono text-zinc-300">
                     📅 {p.scheduledDate}
                   </span>
                 </div>
 
                 <div className="rounded-lg bg-black/40 border border-white/[0.05] p-3 text-xs space-y-2 text-zinc-200">
                   <p className="leading-relaxed"><strong className="text-brass-400 font-medium">বাংলা:</strong> {p.bnCopy}</p>
-                  <p className="leading-relaxed text-zinc-400"><strong className="text-zinc-300 font-medium">English:</strong> {p.enCopy}</p>
+                  <p className="leading-relaxed text-zinc-300"><strong className="text-zinc-300 font-medium">English:</strong> {p.enCopy}</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-1 text-xs">
@@ -418,12 +418,12 @@ export function ContentStudioClient({
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div>
                 <h3 className="text-base font-bold text-white">Mitra AI Post Creator</h3>
-                <p className="text-[11px] text-zinc-400">Generate high-converting bilingual copy for your services.</p>
+                <p className="text-[11px] text-zinc-300">Generate high-converting bilingual copy for your services.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="text-zinc-400 hover:text-white text-lg cursor-pointer"
+                className="text-zinc-300 hover:text-white text-lg cursor-pointer"
               >
                 ✕
               </button>
@@ -431,7 +431,7 @@ export function ContentStudioClient({
 
             <form onSubmit={handleSavePost} className="space-y-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                   Post Title
                 </label>
                 <input
@@ -446,7 +446,7 @@ export function ContentStudioClient({
 
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Channel
                   </label>
                   <select
@@ -461,7 +461,7 @@ export function ContentStudioClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Service Focus
                   </label>
                   <input
@@ -476,7 +476,7 @@ export function ContentStudioClient({
 
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Theme / Objective
                   </label>
                   <select
@@ -491,7 +491,7 @@ export function ContentStudioClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 mb-1">
                     Schedule Date
                   </label>
                   <input
@@ -525,7 +525,7 @@ export function ContentStudioClient({
                   </div>
                   <div>
                     <span className="font-bold text-zinc-300 block mb-0.5">English Copy:</span>
-                    <p className="text-zinc-400 leading-relaxed">{generatedEn}</p>
+                    <p className="text-zinc-300 leading-relaxed">{generatedEn}</p>
                   </div>
                 </div>
               )}
@@ -534,7 +534,7 @@ export function ContentStudioClient({
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-zinc-400 hover:text-white text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-zinc-300 hover:text-white text-xs cursor-pointer"
                 >
                   Cancel
                 </button>

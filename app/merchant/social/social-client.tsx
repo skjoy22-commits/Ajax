@@ -31,7 +31,7 @@ interface Props {
   merchantId: string; businessName: string; role: string; locale: "bn" | "en";
   setup: { meta: boolean; linkedin: boolean; encryption: boolean; scheduler: boolean };
   connections: ConnectionRow[]; pending: PendingRow[]; posts: PostRow[];
-  planLabel: string; channelLimit: number; notice: string | null;
+  planLabel: string; channelLimit: number; notice: string | null; isPlatformAdmin: boolean;
 }
 
 const PLATFORM_META: Record<SocialPlatform, { label: string; color: string; connect: string; hintBn: string; hintEn: string }> = {
@@ -39,8 +39,8 @@ const PLATFORM_META: Record<SocialPlatform, { label: string; color: string; conn
   instagram: { label: "Instagram", color: "bg-gradient-to-tr from-amber-500 via-pink-600 to-purple-600", connect: "/api/social/oauth/meta/start", hintBn: "Business/Creator account, Page-এর সঙ্গে যুক্ত থাকতে হবে", hintEn: "Business/Creator account linked to a Page" },
   linkedin: { label: "LinkedIn", color: "bg-[#0A66C2]", connect: "/api/social/oauth/linkedin/start", hintBn: "Profile বা Company Page-এ পোস্ট করুন", hintEn: "Post to profile or Company Page" },
 };
-const inputCls = "min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base text-white placeholder:text-zinc-500 focus:border-brass-400 focus:outline-none sm:text-sm";
-const btnCls = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs font-black transition disabled:opacity-50";
+const inputCls = "min-h-11 w-full rounded-xl border border-white/20 bg-[#0b100e] px-3 py-2 text-base text-white placeholder:text-zinc-300 focus:border-brass-400 focus:outline-none sm:text-sm";
+const btnCls = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs font-black transition disabled:opacity-70";
 const cardCls = "rounded-3xl border border-white/[0.08] bg-[#101613]/95 p-4 shadow-[0_18px_50px_rgba(0,0,0,0.22)] sm:p-5";
 
 function statusTone(status: string) {
@@ -73,6 +73,31 @@ export function SocialClient(props: Props) {
   const [assets, setAssets] = useState<AssetRow[]>([]);
 
   const connected = props.connections.filter((c) => c.status === "connected");
+  const internalReady = props.setup.encryption && props.setup.scheduler;
+  const setupPending = !props.setup.meta || !props.setup.linkedin || !internalReady;
+  const platformGuidance: Record<SocialPlatform, { ready: boolean; statusBn: string; statusEn: string; nextBn: string; nextEn: string }> = {
+    facebook: {
+      ready: props.setup.meta && internalReady,
+      statusBn: props.setup.meta ? "Meta অ্যাপ যুক্ত হয়েছে" : "Meta অ্যাপ ও অনুমোদন বাকি",
+      statusEn: props.setup.meta ? "Meta app configured" : "Meta app and approval pending",
+      nextBn: "Ajax admin Meta Business app, Facebook Login ও প্রয়োজনীয় App Review শেষ করলে Connect বোতাম চালু হবে। তারপর আপনি নিজের Facebook দিয়ে লগইন করে ব্যবসার Page বেছে নেবেন।",
+      nextEn: "Connect activates after the Ajax admin finishes the Meta Business app, Facebook Login and required App Review. You will then sign in with Facebook and choose your business Page.",
+    },
+    instagram: {
+      ready: props.setup.meta && internalReady,
+      statusBn: props.setup.meta ? "Meta অ্যাপ যুক্ত হয়েছে" : "একই Meta অ্যাপের অনুমোদন বাকি",
+      statusEn: props.setup.meta ? "Meta app configured" : "Same Meta app approval pending",
+      nextBn: "Facebook-এর একই Meta সেটআপ শেষ হলে Connect চালু হবে। Instagram Business/Creator অ্যাকাউন্টটি Facebook Page-এর সঙ্গে যুক্ত থাকতে হবে; তারপর লগইন করে অ্যাকাউন্ট বেছে নেবেন।",
+      nextEn: "Connect activates with the same Meta setup as Facebook. Your Instagram Business/Creator account must be linked to a Facebook Page; then sign in and choose it.",
+    },
+    linkedin: {
+      ready: props.setup.linkedin && internalReady,
+      statusBn: props.setup.linkedin ? "LinkedIn অ্যাপ যুক্ত হয়েছে" : "LinkedIn অ্যাপ সেটআপ বাকি",
+      statusEn: props.setup.linkedin ? "LinkedIn app configured" : "LinkedIn app setup pending",
+      nextBn: "Ajax admin LinkedIn app-এর অনুমতি ও নিরাপদ সংযোগ চালু করলে Connect বোতাম আসবে। তারপর আপনি LinkedIn দিয়ে লগইন করে profile বেছে নেবেন। Company Page-এর জন্য আলাদা LinkedIn অনুমোদন লাগতে পারে।",
+      nextEn: "Connect activates after the Ajax admin enables the LinkedIn app and secure connection. You will then sign in with LinkedIn and choose your profile. Company Page access may need separate LinkedIn approval.",
+    },
+  };
   const filtered = useMemo(() => props.posts.filter((post) => {
     if (statusFilter !== "all" && post.status !== statusFilter) return false;
     const hay = `${post.title} ${post.caption} ${post.hashtags.join(" ")}`.toLowerCase();
@@ -200,27 +225,102 @@ export function SocialClient(props: Props) {
             <h1 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
               {L("এক জায়গা থেকে সব সোশ্যাল পোস্ট", "All social posts, one place")}
             </h1>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-300">
               {props.businessName} · {props.planLabel} · {L(`সর্বোচ্চ ${props.channelLimit}টি সংযুক্ত অ্যাকাউন্ট`, `Up to ${props.channelLimit} connected accounts`)} · Asia/Dhaka
             </p>
           </div>
-          <button type="button" onClick={() => openEditor()} className={`${btnCls} bg-brass-500 text-ink-950 hover:bg-brass-400`}>
+          <button type="button" onClick={() => openEditor()} className={`${btnCls} bg-[#e5c15c] text-[#171106] hover:bg-[#f0d27a]`}>
             + {L("নতুন পোস্ট", "New post")}
           </button>
         </div>
       </header>
 
-      {toast ? <div role="status" className="rounded-2xl border border-brass-500/35 bg-brass-500/10 px-4 py-3 text-xs font-semibold text-brass-100">{toast}</div> : null}
-      {!props.setup.meta || !props.setup.linkedin || !props.setup.scheduler || !props.setup.encryption ? (
-        <div className="rounded-2xl border border-amber-400/35 bg-amber-400/[0.08] px-4 py-3 text-xs leading-relaxed text-amber-100">
-          <strong>{L("প্ল্যাটফর্ম সেটআপ বাকি: ", "Platform setup pending: ")}</strong>
-          {!props.setup.meta ? "Meta app credentials. " : ""}
-          {!props.setup.linkedin ? "LinkedIn app credentials. " : ""}
-          {!props.setup.scheduler ? L("Scheduler secret. ", "Scheduler secret. ") : ""}
-          {!props.setup.encryption ? L("Secret encryption key (valid 32-byte base64). ", "Secret encryption key (valid 32-byte base64). ") : ""}
-          {L("ততক্ষণ পর্যন্ত খসড়া ও ক্যালেন্ডার ব্যবহার করা যাবে; ভুয়া connected/posted দেখানো হবে না।", "Drafts and calendar work meanwhile; no fake connected/posted state is shown.")}
+      {toast ? <div role="status" className="rounded-2xl border border-brass-500/35 bg-brass-500/10 px-4 py-3 text-xs font-semibold text-[#fff3c4]">{toast}</div> : null}
+      <section id="social-setup-guide" aria-labelledby="social-setup-title"
+        className={`scroll-mt-24 rounded-3xl border p-5 shadow-[0_18px_50px_rgba(0,0,0,0.28)] sm:p-6 ${setupPending ? "border-amber-300/60 bg-[#2b2110] text-[#fff8e1]" : "border-emerald-300/50 bg-[#10251b] text-[#ecfdf5]"}`}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl">
+            <p className={`text-[11px] font-black uppercase tracking-[0.18em] ${setupPending ? "text-amber-200" : "text-emerald-200"}`}>
+              {setupPending ? L("কানেক্ট এখনো চালু হয়নি", "Connect is not active yet") : L("কানেক্ট করার জন্য প্রস্তুত", "Ready to connect")}
+            </p>
+            <h2 id="social-setup-title" className="mt-2 text-xl font-black leading-snug text-white sm:text-2xl">
+              {setupPending
+                ? L("আগে Ajax admin-কে Meta ও LinkedIn অ্যাপ চালু করতে হবে", "The Ajax admin must activate the Meta and LinkedIn apps first")
+                : L("নিচের কার্ড থেকে আপনার অ্যাকাউন্ট কানেক্ট করুন", "Connect your account from a card below")}
+            </h2>
+            <p className={`mt-2 text-sm leading-relaxed ${setupPending ? "text-amber-50" : "text-emerald-50"}`}>
+              {setupPending
+                ? L("এটি আপনার Facebook, Instagram বা LinkedIn পাসওয়ার্ড দেওয়ার জায়গা নয়। Ajax-এর পক্ষ থেকে একবার অফিসিয়াল developer app ও প্ল্যাটফর্ম অনুমোদন শেষ হলে প্রতিটি কার্ডে Connect বোতাম নিজে থেকেই চালু হবে। তখন আপনি নিজের অ্যাকাউন্টে লগইন করে অনুমতি দেবেন এবং কোন Page/profile ব্যবহার হবে তা বেছে নেবেন।",
+                    "Do not enter a Facebook, Instagram or LinkedIn password here. Once Ajax completes its official developer apps and platform approvals, each card's Connect button will activate. You will then sign in to your own account, grant permission and choose the Page/profile.")
+                : L("Connect চাপলে সংশ্লিষ্ট প্ল্যাটফর্মের নিরাপদ লগইন পেজ খুলবে। অনুমতি দেওয়ার পর Ajax-এ ফিরে Page/profile বেছে নিন। পাসওয়ার্ড Ajax-এ সংরক্ষণ করা হয় না।",
+                    "Connect opens the platform's secure sign-in page. After granting permission, return to Ajax and choose the Page/profile. Ajax does not store your password.")}
+            </p>
+          </div>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-black ${setupPending ? "bg-amber-300 text-[#451a03]" : "bg-emerald-300 text-[#052e16]"}`}>
+            {setupPending ? L("Admin setup বাকি", "Admin setup pending") : L("Connect চালু", "Connect active")}
+          </span>
         </div>
-      ) : null}
+
+        <ol className="mt-5 grid gap-3 text-sm md:grid-cols-4">
+          {[
+            [L("১. Ajax admin setup", "1. Ajax admin setup"), setupPending ? L("Meta/LinkedIn developer app ও প্রয়োজনীয় review শেষ হবে।", "Meta/LinkedIn developer apps and required reviews are completed.") : L("সম্পন্ন হয়েছে।", "Completed.")],
+            [L("২. Connect বোতাম চালু", "2. Connect activates"), setupPending ? L("Setup শেষ হলেই কার্ডে Connect দেখা যাবে।", "Connect appears on the card when setup is complete.") : L("নিচের কার্ডে এখনই দেখা যাচ্ছে।", "It is available on the cards below.")],
+            [L("৩. নিজের অ্যাকাউন্টে অনুমতি", "3. Authorize your account"), L("প্ল্যাটফর্মের নিজের পেজে লগইন করে Page/profile বেছে নিন।", "Sign in on the platform's own page and choose the Page/profile.")],
+            [L("৪. পোস্ট ও শিডিউল", "4. Post and schedule"), L("এখনই খসড়া বানানো যাবে; কানেক্টের পর publish/schedule চালু হবে।", "Drafts work now; publishing/scheduling activates after connection.")],
+          ].map(([title, body]) => (
+            <li key={title} className="rounded-2xl border border-white/20 bg-black/25 p-4">
+              <strong className="block text-white">{title}</strong>
+              <span className="mt-1 block leading-relaxed text-zinc-100">{body}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {(Object.keys(platformGuidance) as SocialPlatform[]).map((platform) => {
+            const guide = platformGuidance[platform];
+            return (
+              <div key={platform} className="rounded-2xl border border-white/20 bg-black/25 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-white">{PLATFORM_META[platform].label}</strong>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${guide.ready ? "bg-emerald-300 text-[#052e16]" : "bg-amber-300 text-[#451a03]"}`}>
+                    {guide.ready ? L("Connect প্রস্তুত", "Ready to connect") : L("অপেক্ষমাণ", "Waiting")}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm font-bold text-white">{bn ? guide.statusBn : guide.statusEn}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-100">{bn ? guide.nextBn : guide.nextEn}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {!internalReady ? (
+          <p className="mt-4 rounded-2xl border border-amber-200/40 bg-black/25 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-50">
+            {L("নিরাপদ টোকেন সংরক্ষণ ও নির্ধারিত সময়ে পোস্ট পাঠানোর অভ্যন্তরীণ সেটআপও Ajax admin-কে সম্পন্ন করতে হবে। কোনো secret বা token আপনাকে এখানে বসাতে হবে না।",
+               "The Ajax admin must also finish secure token storage and scheduled-publishing setup. You do not need to enter any secret or token here.")}
+          </p>
+        ) : null}
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          {setupPending && props.isPlatformAdmin ? (
+            <a href="/admin/integrations" className={`${btnCls} bg-[#f8fafc] text-[#111827] hover:bg-white`}>
+              {L("Admin setup status ও ধাপ দেখুন", "View admin setup status and steps")} →
+            </a>
+          ) : setupPending ? (
+            <a href="/merchant/support" className={`${btnCls} bg-[#f8fafc] text-[#111827] hover:bg-white`}>
+              {L("Ajax support-কে জিজ্ঞেস করুন", "Ask Ajax support")} →
+            </a>
+          ) : null}
+          <button type="button" onClick={() => openEditor()} className={`${btnCls} border border-white/40 bg-black/20 text-white hover:bg-black/35`}>
+            {L("এখন খসড়া তৈরি করুন", "Create a draft now")}
+          </button>
+        </div>
+        {setupPending && !props.isPlatformAdmin ? (
+          <p className="mt-3 text-sm font-semibold text-amber-50">
+            {L("আপনার এখন কিছু করার দরকার নেই। Ajax admin setup শেষ করলে এই পেজেই Connect বোতাম চালু হবে; ততক্ষণ খসড়া ও ক্যালেন্ডার ব্যবহার করুন।",
+               "You do not need to do anything now. Connect will activate on this page after Ajax admin setup; use drafts and the calendar meanwhile.")}
+          </p>
+        ) : null}
+      </section>
 
       {props.pending.length ? (
         <section className={cardCls} aria-label="Select account">
@@ -228,13 +328,13 @@ export function SocialClient(props: Props) {
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {props.pending.map((account) => (
               <button key={account.id} type="button" disabled={busy === account.id} onClick={() => selectPending(account.id)}
-                className="flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left hover:border-brass-400/50 disabled:opacity-50">
+                className="flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left hover:border-brass-400/50 disabled:opacity-70">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white ${PLATFORM_META[account.platform].color}`}>
                   {account.platform === "linkedin" ? "in" : account.platform === "instagram" ? "◎" : "f"}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-white">{account.display_name}</span>
-                  <span className="block truncate text-[11px] text-zinc-400">{PLATFORM_META[account.platform].label}{account.username ? ` · @${account.username}` : ""}</span>
+                  <span className="block truncate text-[11px] text-zinc-300">{PLATFORM_META[account.platform].label}{account.username ? ` · @${account.username}` : ""}</span>
                 </span>
                 <span className="text-xs font-black text-brass-300">{L("সংযুক্ত করুন", "Connect")} →</span>
               </button>
@@ -247,7 +347,8 @@ export function SocialClient(props: Props) {
         {(Object.keys(PLATFORM_META) as SocialPlatform[]).map((platform) => {
           const meta = PLATFORM_META[platform];
           const accounts = props.connections.filter((c) => c.platform === platform && c.status !== "revoked");
-          const ready = (platform === "linkedin" ? props.setup.linkedin : props.setup.meta) && props.setup.encryption && props.setup.scheduler;
+          const guide = platformGuidance[platform];
+          const ready = guide.ready;
           return (
             <article key={platform} className={cardCls}>
               <div className="flex items-center gap-3">
@@ -256,7 +357,7 @@ export function SocialClient(props: Props) {
                 </span>
                 <div className="min-w-0">
                   <h2 className="truncate text-sm font-extrabold text-white">{meta.label}</h2>
-                  <p className="text-[11px] leading-snug text-zinc-400">{bn ? meta.hintBn : meta.hintEn}</p>
+                  <p className="text-[11px] leading-snug text-zinc-300">{bn ? meta.hintBn : meta.hintEn}</p>
                 </div>
               </div>
               <div className="mt-4 space-y-2">
@@ -266,7 +367,7 @@ export function SocialClient(props: Props) {
                       <span className="min-w-0 truncate text-xs font-bold text-white">{connection.display_name}</span>
                       <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-black ${statusTone(connection.status)}`}>{connection.status}</span>
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-zinc-500">
+                    <p className="mt-1 truncate text-[11px] text-zinc-300">
                       {connection.username ? `@${connection.username} · ` : ""}
                       {connection.token_expires_at ? `${L("মেয়াদ", "Expires")} ${new Date(connection.token_expires_at).toLocaleDateString(bn ? "bn-BD" : "en-GB")}` : L("টোকেন সক্রিয়", "Token active")}
                     </p>
@@ -274,21 +375,37 @@ export function SocialClient(props: Props) {
                     <div className="mt-2 flex gap-2">
                       <a href={meta.connect} className="inline-flex min-h-11 items-center rounded-lg px-2 text-[11px] font-black text-brass-300">{L("আবার সংযুক্ত করুন", "Reconnect")}</a>
                       <button type="button" disabled={busy === connection.id} onClick={() => disconnect(connection)}
-                        className="inline-flex min-h-11 items-center rounded-lg px-2 text-[11px] font-black text-red-300 disabled:opacity-50">
+                        className="inline-flex min-h-11 items-center rounded-lg px-2 text-[11px] font-black text-red-300 disabled:opacity-70">
                         {L("বিচ্ছিন্ন করুন", "Disconnect")}
                       </button>
                     </div>
                   </div>
                 )) : (
-                  <p className="rounded-2xl border border-dashed border-white/10 p-3 text-[11px] leading-relaxed text-zinc-500">
-                    {ready ? L("এখনো সংযুক্ত নয়।", "Not connected yet.") : L("Ajax প্ল্যাটফর্ম অ্যাপ সেটআপ বাকি।", "Ajax platform app setup pending.")}
-                  </p>
+                  <div className={`rounded-2xl border p-3.5 ${ready ? "border-emerald-300/40 bg-emerald-400/10" : "border-amber-300/50 bg-[#2b2110]"}`}>
+                    <p className="text-xs font-black text-white">
+                      {ready ? L("এখনো সংযুক্ত নয় — Connect চাপলেই শুরু হবে।", "Not connected yet — press Connect to begin.") : (bn ? guide.statusBn : guide.statusEn)}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-100">
+                      {ready
+                        ? L("প্ল্যাটফর্মের নিরাপদ পেজে লগইন করে অনুমতি দিন, তারপর Page/profile বেছে নিন।", "Sign in on the platform's secure page, grant permission, then choose the Page/profile.")
+                        : (bn ? guide.nextBn : guide.nextEn)}
+                    </p>
+                  </div>
                 )}
               </div>
-              <a href={ready ? meta.connect : undefined} aria-disabled={!ready}
-                className={`${btnCls} mt-4 w-full ${ready ? "bg-white text-ink-950 hover:bg-zinc-200" : "pointer-events-none bg-white/[0.06] text-zinc-500"}`}>
-                {ready ? `${L("সংযুক্ত করুন", "Connect")} ${meta.label}` : L("সেটআপ বাকি", "Setup pending")}
-              </a>
+              {ready ? (
+                <a href={meta.connect} className={`${btnCls} mt-4 w-full bg-[#f8fafc] text-[#111827] hover:bg-white`}>
+                  {L("সংযুক্ত করুন", "Connect")} {meta.label} →
+                </a>
+              ) : (
+                <a href={props.isPlatformAdmin ? "/admin/integrations" : "#social-setup-guide"}
+                  className={`${btnCls} mt-4 w-full border border-amber-300/70 bg-amber-300 text-[#451a03] hover:bg-amber-200`}
+                  aria-label={`${meta.label}: ${L("Connect এখনো চালু হয়নি; কারণ ও পরের ধাপ দেখুন", "Connect is not active yet; view the reason and next step")}`}>
+                  {props.isPlatformAdmin
+                    ? L("Connect চালু করতে admin ধাপ দেখুন", "View admin steps to activate Connect")
+                    : L("Connect কেন চালু হয়নি দেখুন", "Why Connect is not active yet")} →
+                </a>
+              )}
             </article>
           );
         })}
@@ -298,12 +415,12 @@ export function SocialClient(props: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-white">{L("কন্টেন্ট ক্যালেন্ডার", "Content calendar")}</h2>
-            <p className="text-[11px] text-zinc-500">{L("খসড়া, শিডিউল, প্রকাশিত ও ব্যর্থ—সব এক জায়গায়।", "Drafts, scheduled, published and failed in one place.")}</p>
+            <p className="text-[11px] text-zinc-300">{L("খসড়া, শিডিউল, প্রকাশিত ও ব্যর্থ—সব এক জায়গায়।", "Drafts, scheduled, published and failed in one place.")}</p>
           </div>
           <div className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1" role="tablist" aria-label="Calendar view">
             {(["month", "week", "list"] as const).map((item) => (
               <button key={item} type="button" role="tab" aria-selected={view === item} onClick={() => setView(item)}
-                className={`min-h-11 rounded-lg px-3 text-xs font-black capitalize ${view === item ? "bg-brass-500 text-ink-950" : "text-zinc-300"}`}>
+                className={`min-h-11 rounded-lg px-3 text-xs font-black capitalize ${view === item ? "bg-[#e5c15c] text-[#171106]" : "text-zinc-300"}`}>
                 {item === "month" ? L("মাস", "Month") : item === "week" ? L("সপ্তাহ", "Week") : L("তালিকা", "List")}
               </button>
             ))}
@@ -321,11 +438,11 @@ export function SocialClient(props: Props) {
           <div className={`mt-4 grid gap-2 ${view === "month" ? "grid-cols-2 sm:grid-cols-4 lg:grid-cols-7" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-7"}`}>
             {calendarDays.map((day) => (
               <div key={day.key} className="min-h-28 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-2.5">
-                <p className="text-[11px] font-black text-zinc-400">{day.label}</p>
+                <p className="text-[11px] font-black text-zinc-300">{day.label}</p>
                 <div className="mt-2 space-y-1.5">
                   {day.posts.map((post) => (
                     <button key={post.id} type="button" onClick={() => openEditor(post)}
-                      className="block min-h-11 w-full rounded-lg border border-brass-500/25 bg-brass-500/10 px-2 py-1.5 text-left text-[11px] font-bold leading-snug text-brass-100">
+                      className="block min-h-11 w-full rounded-lg border border-brass-500/25 bg-brass-500/10 px-2 py-1.5 text-left text-[11px] font-bold leading-snug text-[#fff3c4]">
                       {post.scheduled_at ? new Date(post.scheduled_at).toLocaleTimeString(bn ? "bn-BD" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" }) : ""} {post.title || post.caption.slice(0, 42) || L("পোস্ট", "Post")}
                     </button>
                   ))}
@@ -339,8 +456,8 @@ export function SocialClient(props: Props) {
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center">
               <p className="text-sm font-bold text-white">{L("এখনো কোনো পোস্ট নেই", "No posts yet")}</p>
-              <p className="mt-1 text-xs text-zinc-500">{L("প্রথম খসড়া তৈরি করুন; অ্যাকাউন্ট সংযুক্ত হলে সরাসরি প্রকাশ বা শিডিউল করা যাবে।", "Create your first draft; publish or schedule once an account is connected.")}</p>
-              <button type="button" onClick={() => openEditor()} className={`${btnCls} mt-4 bg-brass-500 text-ink-950`}>+ {L("নতুন পোস্ট", "New post")}</button>
+              <p className="mt-1 text-xs text-zinc-300">{L("প্রথম খসড়া তৈরি করুন; অ্যাকাউন্ট সংযুক্ত হলে সরাসরি প্রকাশ বা শিডিউল করা যাবে।", "Create your first draft; publish or schedule once an account is connected.")}</p>
+              <button type="button" onClick={() => openEditor()} className={`${btnCls} mt-4 bg-[#e5c15c] text-[#171106]`}>+ {L("নতুন পোস্ট", "New post")}</button>
             </div>
           ) : filtered.map((post) => (
             <article key={post.id} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
@@ -352,7 +469,7 @@ export function SocialClient(props: Props) {
                     {post.approval_status === "pending" ? <span className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${statusTone("pending")}`}>{L("অনুমোদন বাকি", "Approval pending")}</span> : null}
                   </div>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-zinc-300">{post.caption}</p>
-                  <p className="mt-2 text-[11px] text-zinc-500">
+                  <p className="mt-2 text-[11px] text-zinc-300">
                     {post.scheduled_at ? `${L("শিডিউল", "Scheduled")} ${new Date(post.scheduled_at).toLocaleString(bn ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka" })}` : L("খসড়া", "Draft")}
                     {post.assets.length ? ` · ${post.assets.length} ${L("মিডিয়া", "media")}` : ""}
                   </p>
@@ -378,17 +495,17 @@ export function SocialClient(props: Props) {
                   <button type="button" onClick={() => openEditor(post)} className="min-h-11 rounded-lg px-3 text-xs font-black text-brass-300">{L("সম্পাদনা", "Edit")}</button>
                 ) : null}
                 {post.approval_status === "pending" && props.role === "owner" ? (
-                  <button type="button" disabled={busy === `${post.id}:approve`} onClick={() => postAction(post, "approve")} className="min-h-11 rounded-lg px-3 text-xs font-black text-emerald-300 disabled:opacity-50">{L("অনুমোদন", "Approve")}</button>
+                  <button type="button" disabled={busy === `${post.id}:approve`} onClick={() => postAction(post, "approve")} className="min-h-11 rounded-lg px-3 text-xs font-black text-emerald-300 disabled:opacity-70">{L("অনুমোদন", "Approve")}</button>
                 ) : null}
                 {["failed", "partial"].includes(post.status) ? (
-                  <button type="button" disabled={busy === `${post.id}:retry`} onClick={() => postAction(post, "retry")} className="min-h-11 rounded-lg px-3 text-xs font-black text-amber-300 disabled:opacity-50">{L("আবার চেষ্টা", "Retry")}</button>
+                  <button type="button" disabled={busy === `${post.id}:retry`} onClick={() => postAction(post, "retry")} className="min-h-11 rounded-lg px-3 text-xs font-black text-amber-300 disabled:opacity-70">{L("আবার চেষ্টা", "Retry")}</button>
                 ) : null}
-                <button type="button" disabled={busy === `${post.id}:duplicate`} onClick={() => postAction(post, "duplicate")} className="min-h-11 rounded-lg px-3 text-xs font-black text-zinc-300 disabled:opacity-50">{L("কপি", "Duplicate")}</button>
+                <button type="button" disabled={busy === `${post.id}:duplicate`} onClick={() => postAction(post, "duplicate")} className="min-h-11 rounded-lg px-3 text-xs font-black text-zinc-300 disabled:opacity-70">{L("কপি", "Duplicate")}</button>
                 {["draft", "scheduled", "failed"].includes(post.status) ? (
-                  <button type="button" disabled={busy === `${post.id}:cancel`} onClick={() => postAction(post, "cancel")} className="min-h-11 rounded-lg px-3 text-xs font-black text-zinc-300 disabled:opacity-50">{L("বাতিল", "Cancel")}</button>
+                  <button type="button" disabled={busy === `${post.id}:cancel`} onClick={() => postAction(post, "cancel")} className="min-h-11 rounded-lg px-3 text-xs font-black text-zinc-300 disabled:opacity-70">{L("বাতিল", "Cancel")}</button>
                 ) : null}
                 {["draft", "scheduled", "cancelled"].includes(post.status) ? (
-                  <button type="button" disabled={busy === `${post.id}:delete`} onClick={() => postAction(post, "delete")} className="min-h-11 rounded-lg px-3 text-xs font-black text-red-300 disabled:opacity-50">{L("মুছুন", "Delete")}</button>
+                  <button type="button" disabled={busy === `${post.id}:delete`} onClick={() => postAction(post, "delete")} className="min-h-11 rounded-lg px-3 text-xs font-black text-red-300 disabled:opacity-70">{L("মুছুন", "Delete")}</button>
                 ) : null}
               </div>
             </article>
@@ -416,7 +533,7 @@ export function SocialClient(props: Props) {
                   <summary className="min-h-11 cursor-pointer text-xs font-black text-zinc-200">{L("প্ল্যাটফর্ম অনুযায়ী আলাদা ক্যাপশন", "Per-platform captions")}</summary>
                   <div className="mt-2 space-y-2">
                     {(Object.keys(PLATFORM_META) as SocialPlatform[]).map((platform) => (
-                      <label key={platform} className="block text-[11px] font-bold text-zinc-400">
+                      <label key={platform} className="block text-[11px] font-bold text-zinc-300">
                         {PLATFORM_META[platform].label}
                         <textarea value={variants[platform] ?? ""} rows={3}
                           onChange={(e) => setVariants((prev) => ({ ...prev, [platform]: e.target.value }))}
@@ -432,7 +549,7 @@ export function SocialClient(props: Props) {
                     className="hidden" onChange={(e) => uploadFiles(e.target.files)} />
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button type="button" disabled={busy === "upload"} onClick={() => fileRef.current?.click()}
-                      className={`${btnCls} bg-white text-ink-950 disabled:opacity-50`}>
+                      className={`${btnCls} bg-[#f8fafc] text-[#111827] hover:bg-white disabled:opacity-70`}>
                       {busy === "upload" ? L("আপলোড হচ্ছে…", "Uploading…") : L("মিডিয়া আপলোড", "Upload media")}
                     </button>
                   </div>
@@ -451,7 +568,7 @@ export function SocialClient(props: Props) {
                       ))}
                     </ul>
                   ) : null}
-                  <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+                  <p className="mt-2 text-[11px] leading-relaxed text-zinc-300">
                     {L("আপলোড করা মিডিয়া প্রকাশের জন্য পাবলিক লিংকে থাকে; সংবেদনশীল ফাইল আপলোড করবেন না।", "Uploaded media uses a public link for publishing; do not upload sensitive files.")}
                   </p>
                 </div>
@@ -477,17 +594,17 @@ export function SocialClient(props: Props) {
                           onChange={(e) => setSelected((prev) => e.target.checked ? [...prev, connection.id] : prev.filter((id) => id !== connection.id))}
                           className="h-5 w-5 accent-amber-400" />
                         <span className="min-w-0 flex-1 truncate">{connection.display_name}</span>
-                        <span className="text-[10px] uppercase text-zinc-500">{connection.platform}</span>
+                        <span className="text-[10px] uppercase text-zinc-300">{connection.platform}</span>
                       </label>
-                    )) : <p className="text-[11px] leading-relaxed text-zinc-500">{L("আগে একটি অ্যাকাউন্ট সংযুক্ত করুন। খসড়া এখনই সংরক্ষণ করা যাবে।", "Connect an account first. You can still save a draft.")}</p>}
+                    )) : <p className="text-[11px] leading-relaxed text-zinc-300">{L("আগে একটি অ্যাকাউন্ট সংযুক্ত করুন। খসড়া এখনই সংরক্ষণ করা যাবে।", "Connect an account first. You can still save a draft.")}</p>}
                   </div>
                 </div>
                 <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-3">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">{L("প্রিভিউ", "Preview")}</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-zinc-300">{L("প্রিভিউ", "Preview")}</p>
                   <p className="mt-2 text-xs font-bold text-white">{props.businessName}</p>
                   <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-zinc-300">{caption || L("ক্যাপশন এখানে দেখাবে…", "Caption preview…")}</p>
                   {linkUrl ? <p className="mt-1 break-all text-[11px] text-brass-300">{linkUrl}</p> : null}
-                  {hashtags ? <p className="mt-1 text-[11px] text-zinc-400">{hashtags}</p> : null}
+                  {hashtags ? <p className="mt-1 text-[11px] text-zinc-300">{hashtags}</p> : null}
                   {assets[0]?.media_type === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={assets[0].public_url} alt="" className="mt-3 aspect-square w-full rounded-xl object-cover" />
@@ -496,13 +613,13 @@ export function SocialClient(props: Props) {
               </aside>
             </div>
             <div className="sticky bottom-0 mt-5 flex flex-wrap gap-2 border-t border-white/[0.08] bg-[#111713] pt-4">
-              <button type="button" disabled={Boolean(busy)} onClick={() => save("draft")} className={`${btnCls} border border-white/15 text-white disabled:opacity-50`}>
+              <button type="button" disabled={Boolean(busy)} onClick={() => save("draft")} className={`${btnCls} border border-white/15 text-white disabled:opacity-70`}>
                 {L("খসড়া সংরক্ষণ", "Save draft")}
               </button>
-              <button type="button" disabled={Boolean(busy) || !scheduledLocal} onClick={() => save("scheduled")} className={`${btnCls} bg-white text-ink-950 disabled:opacity-50`}>
+              <button type="button" disabled={Boolean(busy) || !scheduledLocal} onClick={() => save("scheduled")} className={`${btnCls} bg-[#f8fafc] text-[#111827] hover:bg-white disabled:opacity-70`}>
                 {L("শিডিউল করুন", "Schedule")}
               </button>
-              <button type="button" disabled={Boolean(busy) || selected.length === 0} onClick={() => save("publish")} className={`${btnCls} bg-brass-500 text-ink-950 hover:bg-brass-400 disabled:opacity-50`}>
+              <button type="button" disabled={Boolean(busy) || selected.length === 0} onClick={() => save("publish")} className={`${btnCls} bg-[#e5c15c] text-[#171106] hover:bg-[#f0d27a] disabled:opacity-70`}>
                 {busy === "publish" ? L("প্রকাশ হচ্ছে…", "Publishing…") : L("এখনই প্রকাশ", "Publish now")}
               </button>
             </div>

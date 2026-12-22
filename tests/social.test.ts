@@ -151,3 +151,23 @@ describe("social security audit regressions", () => {
     expect(readFileSync("app/privacy/page.tsx", "utf8")).toContain("mdjoynul@younkerit.com");
   });
 });
+
+
+describe("social setup guidance and contrast regressions", () => {
+  it("explains admin setup before merchant Connect without invisible brass text", () => {
+    const client = readFileSync("app/merchant/social/social-client.tsx", "utf8");
+    const studio = readFileSync("components/social-setup-banner.tsx", "utf8");
+    const admin = readFileSync("app/admin/integrations/page.tsx", "utf8");
+    expect(client).toContain("আগে Ajax admin-কে Meta ও LinkedIn অ্যাপ চালু করতে হবে");
+    expect(client).toContain("Connect কেন চালু হয়নি দেখুন");
+    expect(client).toContain("/admin/integrations");
+    expect(client).toContain("/merchant/support");
+    expect(client).not.toContain("text-brass-100");
+    expect(client).not.toContain("text-zinc-500");
+    expect(studio).toContain("সরাসরি সোশ্যাল পোস্ট এখনো চালু হয়নি");
+    expect(studio).not.toContain("text-brass-100");
+    expect(admin).toContain("Merchant Connect বোতাম চালু করতে admin-এর পরের ধাপ");
+    expect(admin).toContain("https://www.socialpark.site/api/social/oauth/meta/callback");
+    expect(admin).toContain("https://www.socialpark.site/api/social/oauth/linkedin/callback");
+  });
+});

@@ -3,6 +3,8 @@ import { getActiveMerchant } from "@/lib/merchant-auth";
 import { redirect } from "next/navigation";
 import { ContentStudioClient } from "./content-studio-client";
 import { AiPromoWriter } from "./ai-promo-writer";
+import { socialSetup } from "@/lib/social";
+import { SocialSetupBanner } from "@/components/social-setup-banner";
 
 async function getMerchant() {
   const supabase = await createClient();
@@ -26,12 +28,12 @@ export default async function ContentStudioPage() {
     .limit(5);
 
   const primaryService = services?.[0]?.name || merchant.name;
+  const setup = socialSetup();
+  const socialReady = setup.meta && setup.linkedin && setup.encryption && setup.scheduler;
 
   return (
     <div className="max-w-5xl">
-      <div className="mb-4 rounded-2xl border border-brass-500/35 bg-brass-500/10 p-4 text-sm text-brass-100">
-        Facebook, Instagram ও LinkedIn-এ সরাসরি পোস্ট করতে <a className="font-black underline" href="/merchant/social">Social &amp; Content Calendar</a> ব্যবহার করুন।
-      </div>
+      <SocialSetupBanner socialReady={socialReady} />
       <AiPromoWriter defaultService={primaryService} />
       <ContentStudioClient initialSnippets={[]} defaultService={primaryService} />
     </div>
