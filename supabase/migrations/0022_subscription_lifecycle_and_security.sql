@@ -95,6 +95,29 @@ CREATE TABLE IF NOT EXISTS public.app_config (
   value jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- Live projects created before this migration may already have app_config
+-- with a text value and no updated_at column. Reconcile that shape without
+-- losing existing settings such as admin_email.
+ALTER TABLE public.app_config
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'app_config'
+      AND column_name = 'value'
+      AND data_type = 'text'
+  ) THEN
+    ALTER TABLE public.app_config
+      ALTER COLUMN value DROP DEFAULT,
+      ALTER COLUMN value TYPE jsonb USING to_jsonb(value),
+      ALTER COLUMN value SET DEFAULT '{}'::jsonb,
+      ALTER COLUMN value SET NOT NULL;
+  END IF;
+END
+$$;
 ALTER TABLE public.app_config ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS app_config_no_direct_access ON public.app_config;
 CREATE POLICY app_config_no_direct_access ON public.app_config FOR ALL USING (false) WITH CHECK (false);
@@ -119,8 +142,14 @@ ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS platform_admins_no_direct_access ON public.platform_admins;
 CREATE POLICY platform_admins_no_direct_access ON public.platform_admins FOR ALL USING (false) WITH CHECK (false);
 REVOKE ALL ON public.platform_admins FROM anon, authenticated;
--- No admin is seeded automatically. Insert Sheikh's platform-admin email via
--- Supabase SQL/service role during deployment; self-approval is still blocked.
+-- Preserve the existing live admin_email setting, if present, in the new
+-- platform_admins table. Self-approval is still blocked by the admin RPCs.
+INSERT INTO public.platform_admins (email, created_by)
+SELECT lower(value #>> '{}'), 'migration_0022_app_config'
+FROM public.app_config
+WHERE key = 'admin_email'
+  AND value #>> '{}' ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+ON CONFLICT (email) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Credit ledger, payment intents, secrets, WhatsApp mapping
@@ -240,12 +269,12 @@ CREATE OR REPLACE FUNCTION public.current_user_email()
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path='public','pg_temp'
 AS $$ SELECT lower(NULLIF(auth.jwt() ->> 'email','')) $$;
 
-CREATE OR REPLACE FUNCTION public.is_owner(p_merchant_id uuid)
+CREATE OR REPLACE FUNCTION public.is_owner(p_merchant uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='public','pg_temp'
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.merchants
-    WHERE id=p_merchant_id AND lower(owner_email)=public.current_user_email()
+    WHERE id=p_merchant AND lower(owner_email)=public.current_user_email()
   )
 $$;
 
@@ -667,7 +696,8 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.activate_subscription_internal(uuid,text,text) FROM PUBLIC, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.admin_pending_list()
+DROP FUNCTION IF EXISTS public.admin_pending_list();
+CREATE FUNCTION public.admin_pending_list()
 RETURNS TABLE (
   id uuid, merchant_id uuid, merchant_name text, merchant_owner_email text,
   plan_id text, trx_id text, amount_bdt numeric, payment_method text,
@@ -712,6 +742,7 @@ BEGIN
     jsonb_build_object('subscription_id',p_sub,'reason',left(COALESCE(p_reason,''),500)));
   RETURN jsonb_build_object('ok',true,'rejected',true);
 END $$;
+DROP FUNCTION IF EXISTS public.admin_set_verification(uuid,boolean);
 
 REVOKE ALL ON FUNCTION public.submit_subscription_payment(uuid,text,text,text,text),
   public.cancel_pending_subscription(uuid,uuid),
@@ -923,7 +954,7 @@ BEGIN
   INSERT INTO public.merchant_secrets (
     merchant_id, integration_key_hash, integration_key_prefix, integration_key_rotated_at, updated_at
   ) VALUES (
-    p_merchant_id, encode(digest(v_key,'sha256'),'hex'), left(v_key,12), now(), now()
+    p_merchant_id, encode(extensions.digest(v_key,'sha256'),'hex'), left(v_key,12), now(), now()
   ) ON CONFLICT (merchant_id) DO UPDATE SET
     integration_key_hash=EXCLUDED.integration_key_hash,
     integration_key_prefix=EXCLUDED.integration_key_prefix,
@@ -1293,7 +1324,7 @@ RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='public','pg_t
 AS $$
   SELECT merchant_id FROM public.merchant_secrets
   WHERE p_key IS NOT NULL AND length(p_key) BETWEEN 32 AND 160
-    AND integration_key_hash=encode(digest(p_key,'sha256'),'hex')
+    AND integration_key_hash=encode(extensions.digest(p_key,'sha256'),'hex')
 $$;
 REVOKE ALL ON FUNCTION public.merchant_id_by_integration_key(text) FROM PUBLIC, anon, authenticated;
 
