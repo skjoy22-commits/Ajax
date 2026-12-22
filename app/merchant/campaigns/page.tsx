@@ -40,6 +40,27 @@ export default async function CampaignsPage() {
     // fallback when migration not yet applied
   }
 
+  const { data: dbCampaigns, error: campaignsError } = await supabase
+    .from("marketing_campaigns")
+    .select("id, name, channel, budget_bdt, status, clicks, bookings, reach_text")
+    .eq("merchant_id", merchant.id)
+    .order("created_at", { ascending: false });
+
+  const mappedCampaigns = (dbCampaigns ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    channel: c.channel,
+    reach: c.reach_text || "Pending launch",
+    clicks: c.clicks ?? 0,
+    bookings: c.bookings ?? 0,
+    budget: `৳ ${Number(c.budget_bdt ?? 0).toLocaleString()}`,
+    status: (c.status === "active"
+      ? "Active"
+      : c.status === "completed"
+        ? "Completed"
+        : "Scheduled") as "Active" | "Scheduled" | "Completed",
+  }));
+
   const mappedCoupons =
     dbCoupons.length > 0
       ? dbCoupons.map((c) => ({
@@ -58,6 +79,8 @@ export default async function CampaignsPage() {
   return (
     <div className="max-w-5xl">
       <CampaignsClient
+        initialCampaigns={mappedCampaigns}
+        campaignsPersistenceReady={!campaignsError}
         initialCoupons={mappedCoupons}
         merchantSlug={merchant.slug}
         bookingPlural={getVerticalLabels(merchant.business_type, await getLocale()).bookingPlural}

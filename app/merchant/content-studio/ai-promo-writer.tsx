@@ -4,7 +4,7 @@ import { useState } from "react";
 
 const MODEL_PRESETS = [
   { label: "Auto (Default)", provider: "auto", model: "" },
-  { label: "Gemini 3.8 Flash", provider: "gemini", model: "gemini-3.8-flash" },
+  { label: "Gemini Flash (configured default)", provider: "gemini", model: "" },
   { label: "OpenRouter: Llama 3.3 70B (Free)", provider: "openrouter", model: "meta-llama/llama-3.3-70b-instruct:free" },
   { label: "OpenRouter: GPT-4o Mini", provider: "openrouter", model: "openai/gpt-4o-mini" },
   { label: "OpenRouter: Claude 3.5 Haiku", provider: "openrouter", model: "anthropic/claude-3.5-haiku" },

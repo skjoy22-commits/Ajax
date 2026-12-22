@@ -25,12 +25,28 @@ interface CampaignItem {
   status: "Active" | "Scheduled" | "Completed";
 }
 
+interface InitialCoupon {
+  id: string;
+  code: string;
+  discount: string;
+  type: "percentage" | "fixed";
+  validUntil: string;
+  usedCount: number;
+  maxUses: number;
+  minSpend: number;
+  status: "Active" | "Expired" | "Paused";
+}
+
 export function CampaignsClient({
+  initialCampaigns = [],
+  campaignsPersistenceReady = false,
   initialCoupons,
   merchantSlug,
   bookingPlural,
 }: {
-  initialCoupons: any[];
+  initialCampaigns?: CampaignItem[];
+  campaignsPersistenceReady?: boolean;
+  initialCoupons: InitialCoupon[];
   merchantSlug: string;
   bookingPlural?: string;
 }) {
@@ -39,7 +55,7 @@ export function CampaignsClient({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Campaigns list (empty until created)
-  const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignItem[]>(initialCampaigns);
 
   // Coupons list (loaded from Supabase)
   const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons ?? []);
@@ -110,18 +126,38 @@ export function CampaignsClient({
     showToast(`Coupon "${newCoupon.code}" created successfully!`);
   };
 
-  const handleCreateCampaign = (e: React.FormEvent) => {
+  const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cName.trim()) return;
 
+    const budget = Number(cBudget) || 0;
+    let createdId = "cmp-" + Date.now();
+    let persisted = false;
+    try {
+      const res = await fetch("/api/merchant/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cName.trim(), channel: cChannel, budget_bdt: budget }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.campaign?.id) {
+          createdId = json.campaign.id;
+          persisted = true;
+        }
+      }
+    } catch {
+      persisted = false;
+    }
+
     const newCamp: CampaignItem = {
-      id: "cmp-" + Date.now(),
+      id: createdId,
       name: cName.trim(),
       channel: cChannel,
       reach: "Pending launch",
       clicks: 0,
       bookings: 0,
-      budget: `৳ ${cBudget}`,
+      budget: `৳ ${budget.toLocaleString()}`,
       status: "Scheduled",
     };
 
@@ -129,16 +165,30 @@ export function CampaignsClient({
     setShowCampaignModal(false);
     setCName("");
     setCBudget("2000");
-    showToast(`Campaign "${newCamp.name}" scheduled!`);
+    showToast(
+      persisted
+        ? `Campaign "${newCamp.name}" scheduled and saved.`
+        : `Campaign "${newCamp.name}" is only a local draft until migration 0021 is applied.`
+    );
   };
 
-  const toggleCouponStatus = (id: string) => {
+  const toggleCouponStatus = async (id: string) => {
+    const current = coupons.find((c) => c.id === id);
+    if (!current) return;
+    const nextActive = current.status !== "Active";
     setCoupons((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, status: c.status === "Active" ? "Paused" : "Active" } : c
-      )
+      prev.map((c) => (c.id === id ? { ...c, status: nextActive ? "Active" : "Paused" } : c))
     );
-    showToast("Coupon status updated!");
+    try {
+      const res = await fetch("/api/merchant/coupons", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, active: nextActive }),
+      });
+      showToast(res.ok ? "Coupon status updated!" : "Coupon changed locally; database update failed.");
+    } catch {
+      showToast("Coupon changed locally; database update failed.");
+    }
   };
 
   return (
@@ -199,7 +249,7 @@ export function CampaignsClient({
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id as typeof activeTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === tab.id
                 ? "bg-brass-500 text-ink-950 shadow-sm"
@@ -215,6 +265,18 @@ export function CampaignsClient({
       {/* 1. CAMPAIGNS TAB */}
       {activeTab === "campaigns" && (
         <div className="space-y-4 animate-in fade-in duration-150">
+          {!campaignsPersistenceReady ? (
+            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+              Campaign storage is not active yet. New campaigns stay as local drafts until migration 0021 is approved and applied in Supabase.
+            </p>
+          ) : null}
+          {campaigns.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-10 text-center">
+              <p className="text-sm font-semibold text-white">No campaigns yet</p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-zinc-400">Schedule your first campaign to start tracking channel, budget and bookings in one place.</p>
+              <button type="button" onClick={() => setShowCampaignModal(true)} className="metallic-brass-btn mt-4 rounded-xl px-4 py-2 text-xs font-bold text-ink-950">+ Launch Campaign</button>
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {campaigns.map((c) => (
               <div key={c.id} className="rounded-2xl border border-white/[0.08] bg-[#0E1512]/90 p-5 shadow-xl space-y-3">
@@ -283,6 +345,9 @@ export function CampaignsClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
+                  {coupons.length === 0 ? (
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-zinc-400">No coupons yet. Create a promo code to share with customers.</td></tr>
+                  ) : null}
                   {coupons.map((c) => (
                     <tr key={c.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-3.5 px-4 font-mono font-black text-brass-400 text-sm tracking-wide">
@@ -333,116 +398,24 @@ export function CampaignsClient({
         </div>
       )}
 
-      {/* 3. RESEARCH TAB */}
       {activeTab === "research" && (
-        <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0E1512]/90 p-5 shadow-xl space-y-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <span>🎯</span> Target Audience Demographics
-              </h3>
-              <p className="text-xs text-zinc-300 leading-relaxed">
-                Primary segment: Women aged 22-38 in Gulshan, Banani, Dhanmondi, and Uttara seeking verified luxury parlour & beauty appointments. Peak booking times are Tuesday & Thursday evenings for weekend events.
-              </p>
-              <div className="pt-2 flex flex-wrap gap-2 text-xs">
-                <span className="bg-white/[0.05] px-2.5 py-1 rounded-lg text-zinc-300">Wedding Season (Nov–Feb)</span>
-                <span className="bg-white/[0.05] px-2.5 py-1 rounded-lg text-zinc-300">bKash Advance Ready</span>
-                <span className="bg-white/[0.05] px-2.5 py-1 rounded-lg text-zinc-300">Mobile First (92%)</span>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0E1512]/90 p-5 shadow-xl space-y-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <span>🔍</span> Competitor Pricing Benchmark
-              </h3>
-              <p className="text-xs text-zinc-300 leading-relaxed">
-                Dhaka standard for Bridal Package ranges from ৳18,000 to ৳30,000. Your current price point of ৳25,000 is situated in the premium tier, supported by verified artist portfolios and automated reminder confirmations.
-              </p>
-              <div className="rounded-xl bg-white/[0.03] p-3 text-xs flex justify-between items-center font-mono">
-                <span className="text-zinc-400">Your Average Order Value (AOV):</span>
-                <span className="font-bold text-brass-400">৳ 18,500</span>
-              </div>
-            </div>
-          </div>
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-10 text-center">
+          <p className="text-sm font-semibold text-white">No research data yet</p>
+          <p className="mx-auto mt-1 max-w-lg text-xs text-zinc-400">Audience and competitor insights will appear here only after real booking, enquiry or connected-channel data is available. Ajax will not invent market numbers.</p>
         </div>
       )}
 
-      {/* 4. GROWTH TAB */}
       {activeTab === "growth" && (
-        <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0E1512]/90 p-5 shadow-xl space-y-4">
-            <h3 className="text-sm font-bold text-white">Full Customer Acquisition Funnel</h3>
-            <div className="space-y-3 max-w-xl">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-zinc-300 font-semibold">1. Storefront Visitors (14,200)</span>
-                <span className="font-mono text-white font-bold">100%</span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div className="h-full bg-blue-500 w-full" />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-zinc-300 font-semibold">2. Service Detail Clicks (3,840)</span>
-                <span className="font-mono text-white font-bold">27.0%</span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div className="h-full bg-amber-400 w-[27%]" />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-zinc-300 font-semibold">3. Date & Slot Selected (1,120)</span>
-                <span className="font-mono text-white font-bold">7.8%</span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div className="h-full bg-brass-500 w-[7.8%]" />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-zinc-300 font-semibold">4. Confirmed Bookings with bKash Advance (38)</span>
-                <span className="font-mono text-emerald-400 font-bold">2.6%</span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div className="h-full bg-emerald-500 w-[2.6%]" />
-              </div>
-            </div>
-          </div>
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-10 text-center">
+          <p className="text-sm font-semibold text-white">No funnel data yet</p>
+          <p className="mx-auto mt-1 max-w-lg text-xs text-zinc-400">Connect analytics or collect storefront visits first. Until then, this tab stays empty instead of showing sample visitors and conversion rates.</p>
         </div>
       )}
 
-      {/* 5. GOALS TAB */}
       {activeTab === "goals" && (
-        <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="obsidian-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-zinc-400">Monthly Revenue Goal</span>
-                <span className="text-xs font-mono font-bold text-brass-400">৳ 150,000</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-white">৳ 129,500</div>
-              <div className="w-full h-3 rounded-full bg-white/[0.08] overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-brass-500 to-amber-300 w-[86%]" />
-              </div>
-              <div className="flex justify-between text-xs text-zinc-400">
-                <span>Current: 86.3%</span>
-                <span className="text-emerald-400 font-semibold">৳ 20,500 remaining to milestone</span>
-              </div>
-            </div>
-
-            <div className="obsidian-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-zinc-400">Bookings Volume Target</span>
-                <span className="text-xs font-mono font-bold text-brass-400">50 Bookings</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-white">38 Bookings</div>
-              <div className="w-full h-3 rounded-full bg-white/[0.08] overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-300 w-[76%]" />
-              </div>
-              <div className="flex justify-between text-xs text-zinc-400">
-                <span>Current: 76.0%</span>
-                <span className="text-emerald-400 font-semibold">12 bookings to target</span>
-              </div>
-            </div>
-          </div>
+        <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-10 text-center">
+          <p className="text-sm font-semibold text-white">No goals set yet</p>
+          <p className="mx-auto mt-1 max-w-lg text-xs text-zinc-400">Revenue and booking goals need a real target and period from the merchant. Sample progress has been removed.</p>
         </div>
       )}
 
@@ -481,7 +454,7 @@ export function CampaignsClient({
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Discount Type</label>
                   <select
                     value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as any)}
+                    onChange={(e) => setDiscountType(e.target.value as "percentage" | "fixed")}
                     className="w-full rounded-xl border border-white/[0.1] bg-[#080C0B] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-brass-500"
                   >
                     <option value="percentage">Percentage (%)</option>
