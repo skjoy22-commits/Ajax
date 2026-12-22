@@ -126,7 +126,7 @@ export default async function MerchantHome() {
   }
   if (!industry.selected && role === "owner") attention.push({ id: "industry", severity: "high",
     title: L("ইন্ডাস্ট্রি নির্বাচন করুন", "Select your industry"),
-    detail: L("সাইন আপের সময়ের নির্দিষ্ট সার্ভিস/ইন্ডাস্ট্রি এই অ্যাকাউন্টে সংরক্ষিত নেই। সেটিংস থেকে নির্বাচন করলে হোমপেজ ও ওয়ার্কস্পেস সেই অনুযায়ী সাজবে।", "This account has no specific signup industry stored. Choose it in Settings so the homepage and workspace match your service."),
+    detail: L("এই পুরোনো অ্যাকাউন্টে সাইন আপের ইন্ডাস্ট্রি সংরক্ষিত হয়নি। এখানেই এক ক্লিকে নির্বাচন করুন — হোমপেজে সেই নামটাই দেখাবে।", "This older account never stored a signup industry. Pick it right here in one tap — that name will show on your homepage."),
     href: "/merchant/settings#industry", action: L("নির্বাচন করুন", "Select") });
   if (ops && cnt(pendingCount) > 0) attention.push({ id: "pending", severity: "high", count: cnt(pendingCount),
     title: L(`${cnt(pendingCount)}টি বুকিং নিশ্চিত করা বাকি`, `${cnt(pendingCount)} bookings to confirm`),
@@ -300,6 +300,7 @@ export default async function MerchantHome() {
     businessName: merchant.name,
     industry: industry.label,
     industrySelected: industry.selected,
+    canEditIndustry: role === "owner",
     tagline: vl.tagline,
     roleLabel: ({ owner: L("মালিক", "Owner"), manager: "Manager", receptionist: "Receptionist", accountant: "Accountant" } as Record<string, string>)[role],
     planLabel: billingAccess ? `${planId.charAt(0).toUpperCase() + planId.slice(1)} plan` : L("ওয়ার্কস্পেস", "Workspace"),

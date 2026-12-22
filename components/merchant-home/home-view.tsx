@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { IndustryPicker } from "@/components/merchant-home/industry-picker";
 import type { AttentionItem, TrendPoint } from "@/lib/merchant-home";
 
 export interface ScheduleRow { id: string; time: string; day: string; customer: string; service: string; status: string; advance: number }
@@ -12,6 +13,7 @@ export interface HomeViewData {
   businessName: string;
   industry: string;
   industrySelected: boolean;
+  canEditIndustry: boolean;
   tagline: string;
   roleLabel: string;
   planLabel: string;
@@ -113,8 +115,10 @@ export function MerchantHomeView(d: HomeViewData) {
             <h1 className="min-w-0 break-words text-2xl font-black tracking-tight text-white sm:text-3xl">{d.businessName}</h1>
             {d.industrySelected ? (
               <span className="max-w-full truncate rounded-full border border-brass-500/35 bg-brass-500/10 px-3 py-1 text-[11px] font-bold text-brass-200" title={d.industry}>{L("ইন্ডাস্ট্রি", "Industry")}: {d.industry}</span>
+            ) : d.canEditIndustry ? (
+              <IndustryPicker locale={d.locale} variant="pill" />
             ) : (
-              <Link href="/merchant/settings#industry" className="inline-flex min-h-11 max-w-full items-center truncate rounded-full border border-amber-400/45 bg-amber-400/10 px-3 py-1 text-[11px] font-black text-amber-200 hover:bg-amber-400/20">{d.industry} →</Link>
+              <span className="inline-flex min-h-11 max-w-full items-center truncate rounded-full border border-amber-400/45 bg-amber-400/10 px-3 py-1 text-[11px] font-black text-amber-200">{d.industry}</span>
             )}
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
@@ -166,6 +170,9 @@ export function MerchantHomeView(d: HomeViewData) {
           <ul className="grid gap-2 lg:grid-cols-2">
             {d.attention.map((item) => (
               <li key={item.id}>
+                {item.id === "industry" && d.canEditIndustry ? (
+                  <IndustryPicker locale={d.locale} variant="attention" title={item.title} detail={item.detail} actionLabel={item.action} />
+                ) : (
                 <Link href={item.href} className="group flex min-h-11 items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5 transition hover:border-brass-500/35 hover:bg-white/[0.045]">
                   <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${severityStyle[item.severity]}`}>
                     {item.severity === "critical" ? L("জরুরি", "Urgent") : item.severity === "high" ? L("গুরুত্বপূর্ণ", "High") : item.severity === "medium" ? L("খেয়াল করুন", "Medium") : L("পরে", "Low")}
@@ -176,6 +183,7 @@ export function MerchantHomeView(d: HomeViewData) {
                   </span>
                   <span className="shrink-0 text-xs font-black text-brass-300 group-hover:text-brass-200">{item.action} →</span>
                 </Link>
+                )}
               </li>
             ))}
           </ul>

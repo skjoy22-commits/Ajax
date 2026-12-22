@@ -171,3 +171,35 @@ describe("Industry selection integrity", () => {
       .toMatchObject({ label: "ইন্ডাস্ট্রি নির্বাচন করুন", selected: false, source: "missing" });
   });
 });
+
+describe("Signup industry survives to homepage label (regression)", () => {
+  it("every signup selection round-trips: form value -> stored business_type -> homepage label", () => {
+    for (const option of INDUSTRY_OPTIONS) {
+      // signup form submits the template id; provision stores it verbatim
+      const stored = industrySelectionValue(option.id, "");
+      expect(isValidIndustrySelection(stored)).toBe(true);
+      const resolved = resolveIndustry(stored, "en");
+      expect(resolved.selected).toBe(true);
+      expect(resolved.value).toBe(option.id);
+      expect(resolved.label).toBe(option.name.en);
+      expect(resolveIndustry(stored, "bn").label).toBe(option.name.bn);
+    }
+  });
+
+  it("custom Other signup industry round-trips with its exact name", () => {
+    const stored = industrySelectionValue("general_service", "হোম টিউশন সার্ভিস");
+    expect(resolveIndustry(stored, "bn")).toMatchObject({
+      selected: true,
+      label: "হোম টিউশন সার্ভিস",
+    });
+  });
+
+  it("legacy seed default general_service is missing, never a fake industry", () => {
+    // Migration 0017 added business_type DEFAULT 'general_service' to
+    // merchants created before signup industry existed (e.g. Shop A).
+    const resolved = resolveIndustry("general_service", "en");
+    expect(resolved.selected).toBe(false);
+    expect(resolved.label).toBe("Select industry");
+    expect(resolved.label).not.toContain("Service Business");
+  });
+});
