@@ -95,7 +95,7 @@ export function ContentStudioClient({
     setPostTitle("");
     setGeneratedBn("");
     setGeneratedEn("");
-    showToast("Post scheduled successfully in Content Studio!");
+    showToast("Local draft saved here only. Use Social & Calendar to schedule real publishing.");
   };
 
   const filteredPosts = posts.filter((p) => p.status === activeTab);
@@ -396,11 +396,11 @@ export function ContentStudioClient({
                           setPosts((prev) =>
                             prev.map((item) => (item.id === p.id ? { ...item, status: "published" } : item))
                           );
-                          showToast(`Post marked as Published!`);
+                          showToast("Not published. Open Social & Calendar to publish to a connected account.");
                         }}
                         className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-semibold text-[11px] transition cursor-pointer"
                       >
-                        Publish Now
+                        Publish via Calendar
                       </button>
                     )}
                   </div>

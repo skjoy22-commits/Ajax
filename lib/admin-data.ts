@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { arePaymentsEnabled } from "@/lib/subscription";
+import { isValidEncryptionKey } from "@/lib/social";
 import type { AdminSnapshot } from "@/lib/admin";
 
 export async function requirePlatformAdmin() {
@@ -43,7 +44,7 @@ export function paymentReadiness(paymentsEnabled: boolean, snapshot: AdminSnapsh
     dbPaymentsEnabled: Boolean(snapshot?.payments_enabled_db),
     manualNumberConfigured: manualConfigured,
     bkashCheckoutConfigured: bkashConfigured,
-    encryptionKeyConfigured: Boolean(process.env.AJAX_SECRET_ENCRYPTION_KEY?.trim()),
+    encryptionKeyConfigured: isValidEncryptionKey(process.env.AJAX_SECRET_ENCRYPTION_KEY),
     cronSecretConfigured: Boolean(process.env.AJAX_CRON_SECRET?.trim()),
   };
 }

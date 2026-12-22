@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
+import { isValidEncryptionKey } from "@/lib/social";
 
 /**
  * App-level AES-256-GCM encryption for merchant BYOK/calendar secrets.
@@ -6,14 +7,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
  * Stored format: v1.<iv>.<authTag>.<ciphertext> (base64url parts).
  */
 function encryptionKey(): Buffer | null {
-  const raw = process.env.AJAX_SECRET_ENCRYPTION_KEY;
-  if (!raw) return null;
-  try {
-    const key = Buffer.from(raw, "base64");
-    return key.length === 32 ? key : null;
-  } catch {
-    return null;
-  }
+  const raw = process.env.AJAX_SECRET_ENCRYPTION_KEY?.trim();
+  if (!isValidEncryptionKey(raw)) return null;
+  return Buffer.from(raw!, "base64");
 }
 
 export function isSecretEncryptionConfigured(): boolean {

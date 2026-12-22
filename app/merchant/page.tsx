@@ -44,7 +44,7 @@ export default async function MerchantHome() {
     recentBookings, pipelineRows, invoiceRows, ledgerRows, accountRows, decisionsCount,
     oldestDecision, nudgesCount, supportOpen, servicesActive, servicesTotal, hoursToday,
     enquirySettings, faqAnswered, couponRows, campaignRows, smsFailed, smsPending,
-    mitraUsage7, entitlementRes, pendingSub, staffCount,
+    mitraUsage7, entitlementRes, pendingSub, staffCount, socialConnected, socialScheduled, socialFailed, socialExpired,
   ] = await Promise.all([
     q(ops ? supabase.from("bookings").select("id,start_at,status,advance_due,services(name,name_en,name_bn),customers(name,phone)").eq("merchant_id", mid).gte("start_at", todayStart.toISOString()).lt("start_at", tomorrowStart.toISOString()).neq("status", "cancelled").order("start_at").limit(101) : null),
     q(ops ? supabase.from("bookings").select("id,start_at,status,advance_due,services(name,name_en,name_bn),customers(name,phone)").eq("merchant_id", mid).gte("start_at", now.toISOString()).in("status", ["pending", "confirmed"]).order("start_at").limit(8) : null),
@@ -81,13 +81,17 @@ export default async function MerchantHome() {
     q(billingAccess ? supabase.rpc("get_merchant_entitlement", { p_merchant_id: mid }) : null),
     q(billingAccess ? supabase.from("subscriptions").select("id,plan_id,status,expires_at").eq("merchant_id", mid).eq("status", "pending").order("started_at", { ascending: false }).limit(1) : null),
     q(role === "owner" ? supabase.from("staff_members").select("id", { count: "exact", head: true }).eq("merchant_id", mid).eq("active", true) : null),
+    q(exec ? countQ("social_connections", (x) => x.eq("status", "connected")) : null),
+    q(exec ? countQ("social_posts", (x) => x.eq("status", "scheduled")) : null),
+    q(exec ? countQ("social_post_targets", (x) => x.eq("status", "failed")) : null),
+    q(exec ? countQ("social_connections", (x) => x.eq("status", "expired")) : null),
   ]);
 
   const named: Array<[string, Res]> = [
     [L("বুকিং", "bookings"), todayBookings], [L("ইনবক্স", "inbox"), threads],
     ["pipeline", pipelineRows], [L("ইনভয়েস", "invoices"), invoiceRows],
     [L("লেজার", "ledger"), ledgerRows], [L("সাপোর্ট", "support"), supportOpen],
-    [L("সার্ভিস", "services"), servicesActive], [L("ক্যাম্পেইন", "campaigns"), campaignRows],
+    [L("সার্ভিস", "services"), servicesActive], [L("ক্যাম্পেইন", "campaigns"), campaignRows], [L("সোশ্যাল", "social"), socialConnected],
   ];
   const errors = named.filter(([, r]) => r.error).map(([n]) => n);
   const rows = (r: Res): any[] => (Array.isArray(r.data) ? r.data : []);
@@ -173,6 +177,15 @@ export default async function MerchantHome() {
     detail: arePaymentsEnabled() ? L("বিলিং পেজে অবস্থা দেখুন।", "Check status on billing.") : L("পেমেন্ট বন্ধ থাকায় এটি এখন সক্রিয় হবে না।", "It will not activate while payments are off."),
     href: "/merchant/billing", action: L("বিলিং", "Billing") });
 
+  if (exec && cnt(socialFailed) > 0) attention.push({ id: "social-failed", severity: "high", count: cnt(socialFailed),
+    title: L(`${cnt(socialFailed)}টি সোশ্যাল পোস্ট ব্যর্থ হয়েছে`, `${cnt(socialFailed)} social posts failed`),
+    detail: L("কারণ দেখে ঠিক করুন বা আবার চেষ্টা করুন।", "Check the reason, fix it or retry."),
+    href: "/merchant/social", action: L("ক্যালেন্ডার", "Calendar") });
+  if (exec && cnt(socialExpired) > 0) attention.push({ id: "social-expired", severity: "high", count: cnt(socialExpired),
+    title: L(`${cnt(socialExpired)}টি সোশ্যাল সংযোগের মেয়াদ শেষ`, `${cnt(socialExpired)} social connections expired`),
+    detail: L("আবার সংযুক্ত না করলে শিডিউল পোস্ট যাবে না।", "Scheduled posts will not publish until reconnected."),
+    href: "/merchant/social", action: L("সংযুক্ত করুন", "Reconnect") });
+
   const cmp = compare(cnt(enquiry7), cnt(enquiryPrev7));
   const moneyFmt = (n: number) => `৳${Math.round(n).toLocaleString(il)}`;
   const kpis: HomeViewData["kpis"] = role === "accountant"
@@ -240,7 +253,9 @@ export default async function MerchantHome() {
   const growth: HomeViewData["growth"] = exec ? [
     { label: L("সক্রিয়/নির্ধারিত ক্যাম্পেইন", "Active/scheduled campaigns"), value: `${campaigns.filter((c) => ["active", "scheduled"].includes(c.status)).length}`, sub: `${L("মোট বাজেট রেকর্ড", "recorded budget")} ${moneyFmt(campaigns.reduce((s, c) => s + Number(c.budget_bdt || 0), 0))}`, href: "/merchant/campaigns?tab=campaigns" },
     { label: L("সক্রিয় কুপন", "Active coupons"), value: `${coupons.filter((c) => c.active).length}`, sub: `${coupons.reduce((s, c) => s + Number(c.uses_count || 0), 0)} ${L("বার ব্যবহৃত", "uses")} · ${moneyFmt(coupons.reduce((s, c) => s + Number(c.revenue_bdt || 0), 0))}`, href: "/merchant/campaigns?tab=coupons" },
-    { label: "Content Studio", value: L("খসড়া", "Drafts"), sub: L("AI লেখা তৈরি হয়; পোস্ট প্রকাশ সংযুক্ত নয়", "AI writing works; publishing not connected"), href: "/merchant/content-studio" },
+    { label: L("সোশ্যাল সংযোগ", "Social connections"), value: `${cnt(socialConnected)}`, sub: cnt(socialConnected) ? L("Facebook / Instagram / LinkedIn", "Facebook / Instagram / LinkedIn") : L("এখনো কোনো অ্যাকাউন্ট সংযুক্ত নয়", "No account connected yet"), href: "/merchant/social" },
+    { label: L("শিডিউল পোস্ট", "Scheduled posts"), value: `${cnt(socialScheduled)}`, sub: cnt(socialFailed) ? L(`${cnt(socialFailed)}টি ব্যর্থ — দেখুন`, `${cnt(socialFailed)} failed — review`) : L("ক্যালেন্ডারে অপেক্ষায়", "Waiting in calendar"), href: "/merchant/social" },
+    { label: "Content Studio", value: L("AI খসড়া", "AI drafts"), sub: L("লেখা তৈরি করে ক্যালেন্ডারে নিন", "Create copy, then move it to calendar"), href: "/merchant/content-studio" },
     { label: "Ads Studio", value: L("সংযুক্ত নয়", "Not connected"), sub: L("বিজ্ঞাপন অ্যাকাউন্ট যুক্ত হলে ফলাফল দেখাবে", "Results after ad account connection"), href: "/merchant/ads-studio" },
     { label: L("কমেন্ট", "Comments"), value: L("সংযুক্ত নয়", "Not connected"), sub: L("Facebook/Instagram কমেন্ট এখনো আসে না", "Social comments not connected yet"), href: "/merchant/comments" },
     { label: L("মিডিয়া", "Media"), value: L("লোকাল প্রিভিউ", "Local preview"), sub: L("ক্লাউড স্টোরেজ এখনো সংযুক্ত নয়", "Cloud storage not connected yet"), href: "/merchant/media" },
@@ -272,7 +287,8 @@ export default async function MerchantHome() {
   ]});
   if (exec) modules.push({ title: L("গ্রোথ", "Grow"), items: [
     { label: L("ক্যাম্পেইন ও কুপন", "Campaigns & coupons"), detail: L("সংরক্ষিত অফার", "Stored offers"), href: "/merchant/campaigns", badge: `${campaigns.length + coupons.length}` },
-    { label: "Content Studio", detail: L("AI খসড়া; প্রকাশ সংযুক্ত নয়", "AI drafts; publishing not connected"), href: "/merchant/content-studio", muted: true },
+    { label: L("সোশ্যাল ও ক্যালেন্ডার", "Social & Calendar"), detail: L("Facebook, Instagram, LinkedIn পোস্ট", "Facebook, Instagram, LinkedIn posts"), href: "/merchant/social", badge: `${cnt(socialConnected)}` },
+    { label: "Content Studio", detail: L("AI দিয়ে ক্যাপশন লিখুন", "Write captions with AI"), href: "/merchant/content-studio" },
     { label: "Ads Studio", detail: L("অ্যাকাউন্ট সংযুক্ত নয়", "Account not connected"), href: "/merchant/ads-studio", muted: true },
     { label: L("কমেন্ট", "Comments"), detail: L("সোশ্যাল সংযোগ বাকি", "Social connection pending"), href: "/merchant/comments", muted: true },
     { label: L("মিডিয়া", "Media"), detail: L("লোকাল প্রিভিউ", "Local preview"), href: "/merchant/media", muted: true },

@@ -29,6 +29,9 @@ export default async function ContentStudioPage() {
 
   return (
     <div className="max-w-5xl">
+      <div className="mb-4 rounded-2xl border border-brass-500/35 bg-brass-500/10 p-4 text-sm text-brass-100">
+        Facebook, Instagram ও LinkedIn-এ সরাসরি পোস্ট করতে <a className="font-black underline" href="/merchant/social">Social &amp; Content Calendar</a> ব্যবহার করুন।
+      </div>
       <AiPromoWriter defaultService={primaryService} />
       <ContentStudioClient initialSnippets={[]} defaultService={primaryService} />
     </div>

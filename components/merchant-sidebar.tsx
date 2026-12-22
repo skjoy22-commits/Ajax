@@ -194,6 +194,7 @@ export function MerchantSidebar({
                 { name: "Comments & Social Feed", href: "/merchant/comments", icon: "🗨️", category: "Community" },
                 { name: "Accounting & Ledger", href: "/merchant/accounting", icon: "📒", category: "Finance" },
                 { name: "Invoices & Receipts", href: "/merchant/invoices", icon: "🧾", category: "Finance" },
+                { name: "Social & Content Calendar", href: "/merchant/social", icon: "🗓️", category: "Marketing" },
                 { name: "Content Studio (AI Copywriter)", href: "/merchant/content-studio", icon: "✍️", category: "Marketing" },
                 { name: "Ads Studio (Meta & Google)", href: "/merchant/ads-studio", icon: "📢", category: "Marketing" },
                 { name: "Marketing Campaigns & Coupons", href: "/merchant/campaigns", icon: "🏷️", category: "Marketing" },
@@ -860,6 +861,21 @@ export function MerchantSidebar({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   {!collapsed && <span>{L("nav.invoices", "Invoices")}</span>}
+                </Link>
+
+                {/* Social & Content Calendar */}
+                <Link
+                  href="/merchant/social"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${pathname === "/merchant/social"
+                      ? "bg-brass-500 text-ink-900 shadow-xs font-bold"
+                      : "text-zinc-100 hover:text-white hover:bg-white/10"
+                    }`}
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  {!collapsed && <span>{vl.isBn ? "সোশ্যাল ও ক্যালেন্ডার" : "Social & Calendar"}</span>}
                 </Link>
 
                 {/* 13. Content Studio */}

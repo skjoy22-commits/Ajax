@@ -1,6 +1,8 @@
 import { Card, PageHeader, SetupRequired, Stat, StatusPill } from "@/components/admin/ui";
 import { getAdminSnapshot, paymentReadiness } from "@/lib/admin-data";
 import { formatDateTime } from "@/lib/admin";
+import { socialSetup } from "@/lib/social";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function IntegrationsPage() {
   const { snapshot, setupError, paymentsEnabled } = await getAdminSnapshot();
@@ -9,6 +11,13 @@ export default async function IntegrationsPage() {
   const readiness = paymentReadiness(paymentsEnabled, snapshot);
   const smsConfigured = Boolean(process.env.SMS_API_KEY?.trim() && process.env.SMS_ENDPOINT?.trim());
   const whatsappConfigured = Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_APP_SECRET?.trim() && process.env.WHATSAPP_VERIFY_TOKEN?.trim());
+  const social = socialSetup();
+  const supabase = await createClient();
+  const [{ count: socialConnections }, { count: socialScheduled }, { count: socialFailed }] = await Promise.all([
+    supabase.from("social_connections").select("id", { count: "exact", head: true }).eq("status", "connected"),
+    supabase.from("social_posts").select("id", { count: "exact", head: true }).eq("status", "scheduled"),
+    supabase.from("social_post_targets").select("id", { count: "exact", head: true }).eq("status", "failed"),
+  ]);
   const aiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.OPENROUTER_API_KEY?.trim());
   const rows = [
     ["SMS provider", smsConfigured, `${snapshot.usage.sms_sent_30d} sent / ${snapshot.usage.sms_failed_30d} failed in 30d`],
@@ -17,6 +26,9 @@ export default async function IntegrationsPage() {
     ["Manual bKash/Nagad", readiness.manualNumberConfigured, "Number কখনো Admin UI-তে দেখানো হয় না"],
     ["bKash checkout", readiness.bkashCheckoutConfigured, "Credentials configured কিনা শুধু boolean signal"],
     ["Cron secret", readiness.cronSecretConfigured, "Edge Function last-run status safely queryable নয়; unknown ধরা হয়েছে"],
+    ["Meta (Facebook + Instagram)", social.meta, `${socialConnections ?? 0} connected account(s); app review আলাদা gate`],
+    ["LinkedIn", social.linkedin, "Organization posting partner approval আলাদা gate"],
+    ["Social scheduler", social.scheduler, `${socialScheduled ?? 0} scheduled post(s), ${socialFailed ?? 0} failed target(s)`],
   ] as const;
   return (
     <>
